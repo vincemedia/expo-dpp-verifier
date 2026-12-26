@@ -1,0 +1,83 @@
+export type Network = 'main' | 'test'
+export const SAMPLE_KEY = '01/09522156492290/21/792B7797E3D8'
+export const SAMPLE = 'https://dpp.bsvblockchain.tech/passport/' + SAMPLE_KEY
+export const SIGNED_SAMPLE = 'https://dpp.bsvb.net/' + SAMPLE_KEY
+const resolvers = new Set(['dpp.bsvblockchain.tech', 'dpp.bsvb.net', 'dpp-proof.bsvb.net', 'id.gs1.org'])
+export class InputError extends Error {}
+export class EvidenceError extends Error {}
+export type Identity = {
+  requested: string
+  exact?: string
+  key?: string
+  gtin?: string
+  serial?: string
+  validDigit?: boolean
+  discover: boolean
+}
+
+export function parseInput(text: string): Identity {
+  const invalid = new InputError('Enter a passport link or a GS1 path with both a 14-digit GTIN and a serial number.')
+  const value = text.trim()
+  if (
+    !value ||
+    value.length > 1024 ||
+    /[\s\\\u0000-\u001f\u007f]/.test(value) ||
+    /(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(value)
+  )
+    throw invalid
+  const bare = /^\/?01\//.test(value)
+  if (!bare && !/^https?:\/\//i.test(value)) throw invalid
+  let url: URL
+  try {
+    url = new URL(bare ? 'https://id.gs1.org/' + value.replace(/^\//, '') : value)
+  } catch {
+    throw invalid
+  }
+  if (url.username || url.password || !url.hostname) throw invalid
+  const own = resolvers.has(url.host) && url.protocol === 'https:'
+  const path = url.pathname.replace(/\/$/, '')
+  const requested = bare ? path.slice(1) : url.origin + path
+  const idPath = own ? path.replace(/^\/passport\/01\//, '/01/') : path
+  const exact = bare ? undefined : url.origin + idPath
+  const match = /\/01\/(\d{14})\/21\/([^/]+)$/.exec(idPath)
+  if (!match) {
+    if (!bare && /^\/(?:u|passport)\/[a-zA-Z0-9._~-]+$/.test(path) && !path.endsWith('/01'))
+      return { requested, exact, discover: false }
+    throw invalid
+  }
+  const gtin = match[1]!
+  let serial: string
+  try {
+    serial = decodeURIComponent(match[2]!)
+  } catch {
+    throw invalid
+  }
+  if (!serial || serial.length > 80 || /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(serial)) throw invalid
+  const validDigit = [...gtin].reduce((sum, d, i) => sum + Number(d) * (i % 2 === 0 ? 3 : 1), 0) % 10 === 0
+  return {
+    requested,
+    exact,
+    key: match[0].slice(1),
+    serial,
+    gtin,
+    validDigit,
+    discover: bare || (own && idPath === match[0])
+  }
+}
+
+export function bindSubject(input: Identity, subjects: string[], byKey: boolean) {
+  const unique = [...new Set(subjects)]
+  if (unique.length !== 1)
+    throw new EvidenceError('Several passports were returned. Use the full signed passport ID to choose one.')
+  const subject = unique[0]!
+  if (!byKey && input.exact === subject) return subject
+  if (byKey && input.discover && input.key) {
+    let resolved: Identity | undefined
+    try {
+      resolved = parseInput(subject)
+    } catch {}
+    if (resolved?.exact === subject && resolved.key === input.key && new URL(subject).pathname === '/' + input.key)
+      return subject
+  }
+  throw new EvidenceError('The returned passport does not match the requested item. Check the label and serial number.')
+}

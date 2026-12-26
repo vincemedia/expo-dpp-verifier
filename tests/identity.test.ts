@@ -1,0 +1,35 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { parseInput, bindSubject, SAMPLE, SIGNED_SAMPLE, SAMPLE_KEY } from '../src/identity'
+test('page address is distinct from signed ID and only its exact item can resolve', () => {
+  const i = parseInput(SAMPLE + '?private=ignored#abc')
+  assert.equal(i.requested, SAMPLE)
+  assert.equal(i.exact, 'https://dpp.bsvblockchain.tech/' + SAMPLE_KEY)
+  assert.equal(bindSubject(i, [SIGNED_SAMPLE], true), SIGNED_SAMPLE)
+  assert.throws(() => bindSubject(i, [SIGNED_SAMPLE + 'Z'], true))
+  assert.throws(() => bindSubject(i, [SIGNED_SAMPLE, i.exact!], true))
+  assert.throws(() => bindSubject(i, [SIGNED_SAMPLE], false))
+})
+test('unrelated hosts cannot substitute a matching product code', () => {
+  const i = parseInput('https://shop.example/' + SAMPLE_KEY)
+  assert.throws(() => bindSubject(i, [SIGNED_SAMPLE], true))
+  assert.equal(bindSubject(i, [i.exact!], false), i.exact)
+})
+test('read historical identifiers while reporting bad check digits', () => {
+  assert.equal(parseInput('/' + SAMPLE_KEY).validDigit, true)
+  assert.equal(parseInput(SAMPLE_KEY.replace('290/', '291/')).validDigit, false)
+})
+test('reject unrelated links, credentials, malformed codes and dot segments', () => {
+  for (const value of [
+    '',
+    'javascript:alert(0)',
+    'https://example.com',
+    'https://a@b/' + SAMPLE_KEY,
+    '01/123/21/42',
+    SAMPLE + '/%2E%2e',
+    SAMPLE + '%00',
+    SAMPLE + '%EF',
+    '01/09522156492290'
+  ])
+    assert.throws(() => parseInput(value))
+})
