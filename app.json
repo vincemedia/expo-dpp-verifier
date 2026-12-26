@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "DPP Verifier", "slug": "expo-dpp-verifier", "scheme": "dpp-verifier",
+    "version": "1.0.0", "icon": "./assets/dpp.png", "userInterfaceStyle": "automatic",
+    "ios": { "bundleIdentifier": "com.vincemedia.dppverifier", "supportsTablet": true, "infoPlist": {"NSCameraUsageDescription":"Scan a QR code to check its product passport."} },
+    "android": { "package": "com.vincemedia.dppverifier", "allowBackup":false, "blockedPermissions":["android.permission.RECORD_AUDIO","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.SYSTEM_ALERT_WINDOW"] },
+    "plugins": [
+      ["expo-camera", {"cameraPermission":"Scan a QR code to check its product passport.", "recordAudioAndroid":false, "microphonePermission":false}],
+      "expo-font",
+      ["expo-splash-screen",{"image":"./assets/dpp.png","imageWidth":84,"backgroundColor":"#F5F4F2","dark":{"backgroundColor":"#0E1020"}}]
+    ]
+  }
+}
