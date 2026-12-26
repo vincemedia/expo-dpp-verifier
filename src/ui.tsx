@@ -1,0 +1,342 @@
+import React, { useState, type ReactNode } from 'react'
+import {
+  Pressable,
+  Text,
+  View,
+  ScrollView,
+  useColorScheme,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  type TextStyle,
+  type StyleProp,
+  type ViewStyle
+} from 'react-native'
+import { Image } from 'expo-image'
+import { ArrowLeft, ChevronDown, ChevronRight, Check, Copy, type LucideIcon } from 'lucide-react-native'
+import * as Clipboard from 'expo-clipboard'
+import { Outfit_600SemiBold } from '@expo-google-fonts/outfit/600SemiBold'
+import { Geist_400Regular } from '@expo-google-fonts/geist/400Regular'
+import { Geist_600SemiBold } from '@expo-google-fonts/geist/600SemiBold'
+import { GeistMono_400Regular } from '@expo-google-fonts/geist-mono/400Regular'
+export const fonts = {
+  Display: Outfit_600SemiBold,
+  Body: Geist_400Regular,
+  Strong: Geist_600SemiBold,
+  Mono: GeistMono_400Regular
+}
+export const useColors = () =>
+  useColorScheme() === 'dark'
+    ? {
+        page: '#0F1222',
+        card: '#1B2034',
+        ink: '#F4F4F5',
+        dim: '#A7AEC5',
+        line: '#343A51',
+        ice: '#232E52',
+        brand: '#A3BDFF',
+        button: '#3458EF',
+        success: '#64DBB0',
+        mint: '#11382F',
+        danger: '#FFA5A5',
+        rose: '#432334',
+        warning: '#FFCB79',
+        cream: '#392F20',
+        sample: '#FF98CE',
+        bright: '#2F49D6'
+      }
+    : {
+        page: '#F5F4F2',
+        card: '#FFFFFF',
+        ink: '#25252A',
+        dim: '#62636C',
+        line: '#E0E0E3',
+        ice: '#E4EAFF',
+        brand: '#193ED7',
+        button: '#2446EF',
+        success: '#097054',
+        mint: '#DEF5EB',
+        danger: '#AF2941',
+        rose: '#FDE5E9',
+        warning: '#925009',
+        cream: '#FFF0D5',
+        sample: '#AF166A',
+        bright: '#2144ED'
+      }
+export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 12 }
+export const grow: ViewStyle = { flex: 1, minWidth: 0 }
+const sizes = {
+  body: [16, 23],
+  title: [32, 38],
+  heading: [22, 28],
+  label: [16, 22],
+  small: [14, 20],
+  caption: [12, 17],
+  mono: [13, 20],
+  tag: [11, 16]
+} as const
+export function T({
+  children,
+  kind = 'body',
+  color,
+  style,
+  selectable = false,
+  lines
+}: {
+  children: ReactNode
+  kind?: keyof typeof sizes
+  color?: string
+  style?: TextStyle
+  selectable?: boolean
+  lines?: number
+}) {
+  const c = useColors(),
+    [fontSize, lineHeight] = sizes[kind],
+    display = kind === 'title' || kind === 'heading'
+  return (
+    <Text
+      selectable={selectable}
+      numberOfLines={lines}
+      accessibilityRole={display ? 'header' : undefined}
+      style={{
+        fontFamily: display
+          ? 'Display'
+          : kind === 'label' || kind === 'tag'
+            ? 'Strong'
+            : kind === 'mono'
+              ? 'Mono'
+              : 'Body',
+        color: color ?? c.ink,
+        fontSize,
+        lineHeight,
+        letterSpacing: kind === 'tag' ? 1 : display ? -0.55 : -0.12,
+        ...style
+      }}
+    >
+      {children}
+    </Text>
+  )
+}
+type Action = { onPress: () => void; label: string; disabled?: boolean }
+export function Tap({
+  onPress,
+  label,
+  children,
+  style,
+  disabled,
+  selected,
+  expanded
+}: { children: ReactNode; style?: StyleProp<ViewStyle>; selected?: boolean; expanded?: boolean } & Action) {
+  const c = useColors(),
+    [focused, focus] = useState(false)
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled, selected, expanded }}
+      onFocus={() => focus(true)}
+      onBlur={() => focus(false)}
+      style={({ pressed }) => [
+        { minHeight: 46, justifyContent: 'center', borderRadius: 12 },
+        style,
+        focused && { outlineColor: c.brand, outlineWidth: 2 },
+        { opacity: disabled ? 0.42 : pressed ? 0.66 : 1 }
+      ]}
+    >
+      {children}
+    </Pressable>
+  )
+}
+export function Button({
+  icon: Icon,
+  label,
+  onPress,
+  disabled,
+  secondary = false
+}: { icon: LucideIcon; secondary?: boolean } & Action) {
+  const c = useColors(),
+    color = secondary ? c.brand : '#FFF'
+  return (
+    <Tap
+      {...{ onPress, disabled, label }}
+      style={{
+        ...row,
+        minHeight: 55,
+        paddingHorizontal: 13,
+        paddingVertical: 13,
+        backgroundColor: secondary ? c.card : c.button,
+        borderWidth: secondary ? 1 : 0,
+        borderColor: c.line,
+        borderRadius: 13,
+        gap: 9
+      }}
+    >
+      <Icon size={22} color={color} />
+      <T kind="label" color={color} style={{ flexShrink: 1, textAlign: 'center' }}>
+        {label}
+      </T>
+    </Tap>
+  )
+}
+export function IconButton({ icon: Icon, label, onPress }: { icon: LucideIcon } & Action) {
+  const c = useColors()
+  return (
+    <Tap
+      label={label}
+      onPress={onPress}
+      style={{ width: 46, alignItems: 'center', backgroundColor: c.card, borderRadius: 23 }}
+    >
+      <Icon color={c.ink} size={21} strokeWidth={1.85} />
+    </Tap>
+  )
+}
+export function Panel({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  const c = useColors()
+  return (
+    <View
+      style={{
+        backgroundColor: c.card,
+        borderRadius: 20,
+        paddingHorizontal: 18,
+        paddingVertical: 16,
+        gap: 10,
+        ...style
+      }}
+    >
+      {children}
+    </View>
+  )
+}
+export function Divider() {
+  const c = useColors()
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.line }} />
+}
+export function Header({ title, back, right }: { title: string; back?: () => void; right?: ReactNode }) {
+  return (
+    <View style={{ ...row, gap: 10, marginBottom: 6 }}>
+      {back ? (
+        <IconButton icon={ArrowLeft} label="Back" onPress={back} />
+      ) : (
+        <Image source={require('../assets/passcheck.png')} style={{ height: 37, width: 37, borderRadius: 8 }} />
+      )}
+      <T kind="heading" style={{ ...grow, fontSize: 21 }}>
+        {title}
+      </T>
+      {right}
+    </View>
+  )
+}
+export function Page({ children }: { children: ReactNode }) {
+  return (
+    <KeyboardAvoidingView style={grow} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 36,
+          gap: 16,
+          width: '100%',
+          maxWidth: 620,
+          alignSelf: 'center',
+          flexGrow: 1
+        }}
+      >
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  )
+}
+export function Fold({
+  icon: Icon,
+  title,
+  subtitle,
+  children,
+  open = false,
+  color
+}: {
+  icon: LucideIcon
+  title: string
+  subtitle?: string
+  children: ReactNode
+  open?: boolean
+  color?: string
+}) {
+  const c = useColors(),
+    [show, set] = useState(open),
+    Chevron = show ? ChevronDown : ChevronRight
+  return (
+    <View>
+      <Tap
+        label={title + (subtitle ? ', ' + subtitle : '')}
+        expanded={show}
+        onPress={() => set(!show)}
+        style={{ ...row, minHeight: 53, paddingVertical: 8 }}
+      >
+        <Icon size={21} color={color ?? c.brand} strokeWidth={1.9} />
+        <View style={grow}>
+          <T kind="label">{title}</T>
+          {subtitle && (
+            <T kind="small" color={color ?? c.dim}>
+              {subtitle}
+            </T>
+          )}
+        </View>
+        <Chevron size={19} color={c.dim} />
+      </Tap>
+      {show && <View style={{ gap: 10, paddingBottom: 14, paddingTop: 5 }}>{children}</View>}
+    </View>
+  )
+}
+export function Value({ label, value, copy = false }: { label: string; value: string; copy?: boolean }) {
+  const c = useColors(),
+    [copied, set] = useState(false),
+    Icon = copied ? Check : Copy
+  return (
+    <View style={{ ...row, justifyContent: 'space-between' }}>
+      <View style={grow}>
+        <T kind="caption" color={c.dim}>
+          {label}
+        </T>
+        <T selectable kind={copy ? 'mono' : 'body'}>
+          {value}
+        </T>
+      </View>
+      {copy && (
+        <Tap
+          label={'Copy ' + label}
+          style={{ width: 46, alignItems: 'center' }}
+          onPress={async () => {
+            await Clipboard.setStringAsync(value)
+            set(true)
+            setTimeout(() => set(false), 1800)
+          }}
+        >
+          <Icon size={18} color={c.brand} />
+        </Tap>
+      )}
+    </View>
+  )
+}
+export function stamp(iso: string, dateOnly = false) {
+  const d = new Date(iso)
+  if (!Number.isFinite(d.getTime())) return 'Date unavailable'
+  return d.toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    ...(!dateOnly ? { hour: '2-digit', minute: '2-digit' } : {})
+  })
+}
+export function ProductImage({ size = 72 }: { size?: number }) {
+  return (
+    <Image
+      source={require('../assets/hearth.webp')}
+      style={{ width: size, height: size, borderRadius: 14, backgroundColor: '#F3F3F7' }}
+    />
+  )
+}
