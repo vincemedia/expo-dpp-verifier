@@ -1,0 +1,40 @@
+# Passcheck
+
+Check a product's public digital passport on Android or iOS. Use a QR code, paste a GS1 Digital Link, enter an exact passport ID, or tap **Hearth 10** to run a real mainnet check on a historical sample. No account or wallet is needed.
+
+## Run locally
+
+Use Node 24, npm and the native tools for the platform. Android requires JDK 17, Android SDK 36 and an emulator or device. For iOS use macOS, Xcode, CocoaPods and a simulator or signed device. The native projects are generated from the Expo configuration.
+
+```sh
+npm ci
+npm run android
+# or
+npm run ios
+```
+
+Check the [sample product page](https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8) against [Try sample](https://dpp.bsvblockchain.tech/verify). The homepage sample uses the same lookup and verifier as pasted links. The **?** button switches networks. Mainnet is the default and the sample always uses mainnet. For an opaque public identifier choose **Enter an exact passport ID instead**. A link of the form `passcheck://check?link=<URL-encoded passport link>` prefills manual entry and requires confirmation.
+
+## Read the result
+
+The phone looks up a signed subject through the selected public index. Known resolver links can fall back to a GS1 key only when the exact lookup is empty. The returned subject must be unique and match that key. Other operators' links keep their own origin. Inspect the requested and signed identifiers under **Product details**.
+
+The five history checks cover author signatures, the signed publisher policy at entry time, predecessor links, inclusion against public block headers and raw transaction copies from WhatsOnChain. The first four come from the standard report. The fifth is a separate comparison. A passing summary also requires a matching subject and valid record format. A later spend or conflicting observation is flagged. Explorer availability and rate limits can change what is checkable. No output observation can prove absence of newer events.
+
+**Full evidence report** shows all 16 findings from [the working draft](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/spec/verification.md). The reader checks token history for record versions 1 and 2. It does not retrieve separate credential, claim, anchor or private acceptance packages, validate product profiles, or supply an issuer authority list. Missing evidence stays visible. In particular, successful checks cannot establish the authenticity of a physical item, legal ownership or regulatory compliance. The public index may omit entries, the header and copy checks rely on the same explorer, and a label can be copied.
+
+## Privacy and offline use
+
+The selected index receives the public identifier and supplies its signed policy. WhatsOnChain receives block heights and transaction references. Neither receives camera images. Use only public identifiers. Up to 20 recent reports are stored in the app's local AsyncStorage, subject to a size limit. History is unencrypted and can be cleared or individually deleted. A saved report is a dated observation. A fresh check needs internet access. Sharing sends a JSON report containing the public identifiers, journey, transaction references, checks and observation times to the destination you choose. It is not a signed certificate or an independently replayable evidence package.
+
+## Verify the build
+
+```sh
+npm run check
+npm test
+npm run test:live
+```
+
+The offline suite includes the 20 unmodified [evidence v2 vectors](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/fixtures/evidence-v2.json) and recorded public Hearth 10 index data under tests/fixtures. The live test uses the real index, signed publisher policy and explorer. It expects the historical three-entry sample and all five checks to pass. Services and records may change. The app does not import test fixtures.
+
+See the [design and benchmark notes](docs/design/2026-12-27-dpp-verifier-design.md) for the trust model and product decisions. This is a private development build. The Passcheck icon comes from the BSVA battery demo. Hearth artwork comes from the BSVA DPP reference project under the licence in assets. The Expo foundation is adapted from BSV Browser. Preserve the licence and attribution files when redistributing.
