@@ -1,0 +1,401 @@
+import React, { useState } from 'react'
+import { View, Alert, Share } from 'react-native'
+import { File, Paths } from 'expo-file-system'
+import * as Sharing from 'expo-sharing'
+import {
+  CircleCheck,
+  CircleX,
+  CircleMinus,
+  CircleHelp,
+  FileText,
+  Clock3,
+  OctagonAlert,
+  Box,
+  Info,
+  Layers,
+  ChevronRight,
+  Share2,
+  RefreshCw,
+  ShieldCheck,
+  PackageOpen,
+  Trash2,
+  ArrowRight,
+  History
+} from 'lucide-react-native'
+import { identify } from './identity'
+import { core, outcome, statusOf, type Finding, type Result } from './verify'
+import { descriptions, labels, limit, freshness, exportReport, titles, explanation } from './findings'
+import {
+  T,
+  Panel,
+  Page,
+  Header,
+  Fold,
+  Divider,
+  Value,
+  ProductImage,
+  Button,
+  Tap,
+  IconButton,
+  useColors,
+  row,
+  grow,
+  stamp
+} from './ui'
+const reasons: Record<string, string> = {
+  'no-evidence': 'No supporting evidence was supplied.',
+  'policy-missing': 'No authority policy was supplied.',
+  'schema-unavailable': 'No profile validator was selected for this record.',
+  'not-selected': 'No trusted policy or source was selected.',
+  'publisher-policy-invalid': 'The publisher policy could not be authenticated.',
+  'header-source-unavailable': 'The block header service did not answer.',
+  'proof-absent': 'The index did not supply every inclusion proof.',
+  'not-inspected': 'Inspection stopped at an earlier problem.'
+}
+const icons = { pass: CircleCheck, fail: CircleX, unknown: CircleHelp, 'not-applicable': CircleMinus }
+function CheckRow({ r, id }: { r: Result; id: Finding }) {
+  const c = useColors(),
+    state = statusOf(r, id),
+    Icon = icons[state],
+    color = state === 'pass' ? c.success : state === 'fail' ? c.danger : c.dim
+  const [title, description] = descriptions[id],
+    check = r.report.checks.find(k => k.name === id)
+  return (
+    <Fold icon={Icon} title={title} subtitle={labels[state]} color={color} open={state === 'fail'}>
+      <T kind="small">{description}</T>
+      {check?.reasonCode && (
+        <T kind="small" color={color}>
+          {reasons[check.reasonCode] ?? check.reasonCode.replaceAll('-', ' ')}
+        </T>
+      )}
+      {id === 'copies' &&
+        r.entries.map((e, i) => (
+          <T kind="small" key={e.id}>
+            Entry {i + 1} · {labels[e.copy]}
+          </T>
+        ))}
+      {check?.scope?.stateIndex != null && <T kind="small">Entry {check.scope.stateIndex + 1}</T>}
+      {!!check?.evidenceRefs.length && (
+        <T kind="caption" color={c.dim}>
+          {check.evidenceRefs.length} evidence references in the export
+        </T>
+      )}
+    </Fold>
+  )
+}
+function Checks({ r, ids }: { r: Result; ids: readonly Finding[] }) {
+  return (
+    <Panel style={{ gap: 0, paddingVertical: 5 }}>
+      {ids.map((id, i) => (
+        <React.Fragment key={id}>
+          {i > 0 && <Divider />}
+          <CheckRow r={r} id={id} />
+        </React.Fragment>
+      ))}
+    </Panel>
+  )
+}
+async function shareReport(r: Result, saved: boolean) {
+  try {
+    const contents = JSON.stringify(exportReport(r, saved), null, 2)
+    if (!(await Sharing.isAvailableAsync())) {
+      await Share.share({ message: contents })
+      return
+    }
+    const file = new File(Paths.cache, 'Passcheck-' + Date.now() + '.json')
+    file.create()
+    file.write(contents)
+    await Sharing.shareAsync(file.uri, {
+      mimeType: 'application/json',
+      UTI: 'public.json',
+      dialogTitle: 'Share verification report'
+    })
+  } catch {
+    Alert.alert('Could not share the report', 'Try again or check your device’s sharing settings.')
+  }
+}
+function useVerdict(r: Result) {
+  const c = useColors(),
+    state = outcome(r)
+  return {
+    title: titles[state],
+    Icon: state === 'passed' ? CircleCheck : state === 'failed' ? CircleX : OctagonAlert,
+    color: state === 'passed' ? c.success : state === 'failed' ? c.danger : c.warning,
+    bg: state === 'passed' ? c.mint : state === 'failed' ? c.rose : c.cream
+  }
+}
+export function PastRow({ r, open, remove }: { r: Result; open: () => void; remove?: () => void }) {
+  const c = useColors(),
+    { Icon, title, color } = useVerdict(r),
+    id = identify(r.subject)
+  return (
+    <View style={{ ...row, gap: 6 }}>
+      <Tap
+        style={{ ...row, ...grow, paddingVertical: 7 }}
+        onPress={open}
+        label={'Saved report for ' + r.name + ', ' + title + ', ' + stamp(r.report.checkedAt)}
+      >
+        {r.sample ? <ProductImage size={54} /> : <Box color={c.brand} size={25} />}
+        <View style={grow}>
+          <T kind="label" lines={1}>
+            {r.name}
+          </T>
+          <T kind="caption" lines={1} color={c.dim}>
+            {r.network === 'test' ? 'Testnet · ' : ''}
+            {id.serial ?? r.subject}
+          </T>
+          <T kind="caption" color={c.dim}>
+            {stamp(r.report.checkedAt)}
+          </T>
+        </View>
+        <Icon size={20} color={color} />
+        {!remove && <ChevronRight color={c.dim} size={18} />}
+      </Tap>
+      {remove && (
+        <Tap label={'Delete ' + r.name} onPress={remove} style={{ width: 44, alignItems: 'center' }}>
+          <Trash2 color={c.danger} size={19} />
+        </Tap>
+      )}
+    </View>
+  )
+}
+export function HistoryPage({
+  items,
+  open,
+  remove,
+  back
+}: {
+  items: Result[]
+  open: (r: Result) => void
+  remove: (r?: Result) => void
+  back: () => void
+}) {
+  const c = useColors()
+  return (
+    <Page>
+      <Header title="History" back={back} />
+      {items.length ? (
+        <>
+          <T color={c.dim}>Saved on this device. Open a report to check for updates.</T>
+          <Panel>
+            {items.map((r, i) => (
+              <React.Fragment key={r.network + r.subject}>
+                {i > 0 && <Divider />}
+                <PastRow r={r} open={() => open(r)} remove={() => remove(r)} />
+              </React.Fragment>
+            ))}
+          </Panel>
+          <Tap label="Clear history" style={row} onPress={() => remove()}>
+            <Trash2 color={c.danger} size={19} />
+            <T color={c.danger}>Clear history</T>
+          </Tap>
+        </>
+      ) : (
+        <Panel style={{ paddingVertical: 28 }}>
+          <History size={36} color={c.brand} />
+          <T kind="heading">No checks yet</T>
+          <T color={c.dim}>Your last 20 reports will appear here. You can read them offline.</T>
+          <Button label="Check a passport" icon={ArrowRight} onPress={back} />
+        </Panel>
+      )}
+    </Page>
+  )
+}
+function Identity({ r }: { r: Result }) {
+  const c = useColors(),
+    id = identify(r.subject)
+  return (
+    <Panel style={{ gap: 8 }}>
+      <View style={row}>
+        {r.sample ? <ProductImage size={78} /> : <Box size={32} color={c.brand} />}
+        <View style={grow}>
+          <T kind="tag" color={r.sample ? c.sample : c.brand}>
+            {r.sample ? 'SAMPLE · ' : ''}
+            {r.network === 'main' ? 'MAINNET' : 'TESTNET'}
+          </T>
+          <T kind="heading" lines={3}>
+            {r.name}
+          </T>
+          {id.serial && (
+            <T kind="mono" color={c.dim}>
+              SN {id.serial}
+            </T>
+          )}
+        </View>
+      </View>
+      <Divider />
+      <Fold icon={PackageOpen} title="Product details">
+        <T kind="small" color={c.dim}>
+          {r.sample
+            ? 'Hearth 10 is a historical sample with fictional data. Its product profile is no longer supported.'
+            : 'The following values come from the supplied record. They have not been independently confirmed.'}
+        </T>
+        {id.gtin && <Value label="GTIN" value={id.gtin} copy />}
+        {id.gtin && (
+          <T color={id.validDigit ? c.dim : c.warning} kind="small">
+            {id.validDigit
+              ? 'GTIN check digit matches.'
+              : 'GTIN check digit does not match. Historical identifiers can still be checked.'}
+          </T>
+        )}
+        {id.serial && <Value label="Serial number" value={id.serial} copy />}
+        {r.facts.map(([key, v]) => (
+          <Value label={key} value={v} key={key} />
+        ))}
+        <Value label="Signed passport ID" value={r.subject} copy />
+        {r.requested !== r.subject && <Value label="Requested identifier" value={r.requested} copy />}
+      </Fold>
+    </Panel>
+  )
+}
+function Journey({ r }: { r: Result }) {
+  const c = useColors()
+  return (
+    <Panel style={{ paddingVertical: 6, gap: 0 }}>
+      {r.entries.map((e, i) => (
+        <React.Fragment key={e.id}>
+          {i > 0 && <Divider />}
+          <Fold
+            icon={i ? Clock3 : Box}
+            title={
+              e.op === 'ISSUE'
+                ? 'Passport issued'
+                : e.op === 'RETIRE'
+                  ? 'Passport retired'
+                  : e.op === 'TRANSFER'
+                    ? 'Passport transferred'
+                    : e.note || 'Record updated'
+            }
+            subtitle={stamp(e.time)}
+          >
+            <Value label="Operation" value={e.op} />
+            {e.block != null && <Value label="Block height" value={String(e.block)} />}
+            <Value label="Transaction ID" value={e.id} copy />
+            <Value label="Author key" value={e.actor} copy />
+            <T kind="small" color={c.dim}>
+              Transaction copy · {labels[e.copy]}
+            </T>
+          </Fold>
+        </React.Fragment>
+      ))}
+    </Panel>
+  )
+}
+export function Report({
+  r,
+  saved,
+  back,
+  recheck,
+  remove,
+  another
+}: {
+  r: Result
+  saved: boolean
+  back: () => void
+  recheck: () => void
+  remove: () => void
+  another: () => void
+}) {
+  const c = useColors(),
+    { title, Icon, color, bg } = useVerdict(r),
+    [full, setFull] = useState(false)
+  const passed = core.filter(id => statusOf(r, id) === 'pass').length
+  const state = r.report.observations.latestState
+  const share = () => shareReport(r, saved)
+  if (full)
+    return (
+      <Page key="full">
+        <Header
+          title="Evidence report"
+          back={() => setFull(false)}
+          right={<IconButton label="Share report" icon={Share2} onPress={share} />}
+        />
+        <T kind="heading">{r.name}</T>
+        <T color={c.dim}>
+          {saved ? 'Saved · ' : ''}
+          {stamp(r.report.checkedAt)} · {r.network === 'main' ? 'Mainnet' : 'Testnet'}
+        </T>
+        <T>
+          The standard has {r.report.checks.length} findings. A missing check is not a pass. Comparing transaction
+          copies is an additional check.
+        </T>
+        <Panel>
+          <Value label="Requested identifier" value={r.requested} copy />
+          <Value label="Signed passport ID" value={r.subject} copy />
+          <Value label="Public index" value={r.source} copy />
+          <Value
+            label="Publisher policy supplied"
+            value={r.policyVersion ? 'Version ' + r.policyVersion : 'Unavailable'}
+          />
+          <Value label="Headers, spend status and copies" value="WhatsOnChain" />
+          <Value label="Protocol" value="@bsv/dpp-protocol 0.3.0-beta.14" />
+        </Panel>
+        <Checks r={r} ids={r.report.checks.map(k => k.name)} />
+        <T kind="heading">Additional comparison</T>
+        <Checks r={r} ids={['copies']} />
+        <Button icon={Share2} label="Share JSON report" onPress={share} />
+      </Page>
+    )
+  return (
+    <Page key="result">
+      <Header
+        title="Check result"
+        back={back}
+        right={<IconButton label="Share report" icon={Share2} onPress={share} />}
+      />
+      {saved && (
+        <Panel style={{ gap: 4 }}>
+          <T kind="label" color={c.warning}>
+            Saved report · {stamp(r.report.checkedAt)}
+          </T>
+          <T kind="small">This result hasn’t been refreshed. Latest status unknown.</T>
+          <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
+        </Panel>
+      )}
+      <Panel style={{ backgroundColor: bg, paddingVertical: 20 }}>
+        <View style={row}>
+          <Icon size={28} color={color} />
+          <T kind="heading" color={color} style={grow}>
+            {title}
+          </T>
+        </View>
+        <T>{explanation(r)}</T>
+        <T kind="small" color={color}>
+          {passed} of 5 passed · {r.entries.length} {r.entries.length === 1 ? 'entry' : 'entries'}
+        </T>
+        {!saved && (
+          <T kind="caption" color={c.dim}>
+            Checked on this device · {stamp(r.report.checkedAt)}
+          </T>
+        )}
+      </Panel>
+      <Identity r={r} />
+      <View style={{ ...row, alignItems: 'flex-start' }}>
+        <Info color={c.dim} size={18} />
+        <T kind="small" color={c.dim} style={grow}>
+          Issuer authority and product data were not checked. {limit}
+        </T>
+      </View>
+      <T kind="heading">History checks</T>
+      <Checks r={r} ids={core} />
+      <Button secondary label="Full evidence report" icon={FileText} onPress={() => setFull(true)} />
+      <T kind="heading">Product journey</T>
+      <Journey r={r} />
+      <View style={{ ...row, alignItems: 'flex-start' }}>
+        <Layers color={c.dim} size={18} />
+        <T kind="small" style={grow} color={c.dim}>
+          {saved ? 'At the time of this check · ' : ''}
+          {freshness[state]}
+        </T>
+      </View>
+      <Button secondary icon={Share2} label="Share JSON report" onPress={share} />
+      <Button icon={ShieldCheck} label="Check another passport" onPress={another} />
+      <Tap label="Delete saved report" onPress={remove} style={row}>
+        <Trash2 color={c.danger} size={17} />
+        <T color={c.danger} kind="small">
+          Delete saved report
+        </T>
+      </Tap>
+    </Page>
+  )
+}
