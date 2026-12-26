@@ -1,0 +1,400 @@
+import React, { useState, useRef } from 'react'
+import { View, TextInput, Linking, useWindowDimensions, ActivityIndicator } from 'react-native'
+import { CameraView, useCameraPermissions } from 'expo-camera'
+import * as Clipboard from 'expo-clipboard'
+import {
+  ScanLine,
+  ClipboardPaste,
+  ArrowUpRight,
+  ArrowRight,
+  History,
+  CircleHelp,
+  ShieldCheck,
+  Link2,
+  Flashlight,
+  FlashlightOff,
+  Camera,
+  Keyboard,
+  ChevronRight,
+  FileSearch,
+  Clock3,
+  Layers3,
+  LockKeyhole,
+  Globe2
+} from 'lucide-react-native'
+import { SAMPLE, parseInput, InputError, type Network } from './identity'
+import {
+  T,
+  Header,
+  Tap,
+  Button,
+  Page,
+  Panel,
+  IconButton,
+  ProductImage,
+  useColors,
+  row,
+  grow,
+  Divider,
+  Fold
+} from './ui'
+import { PassportArt } from './PassportArt'
+
+type StartActions = { scan: () => void; paste: () => void; history: () => void; info: () => void; sample: () => void }
+export function Home({
+  actions,
+  children,
+  network
+}: {
+  actions: StartActions
+  children: React.ReactNode
+  network: Network
+}) {
+  const c = useColors(),
+    { height } = useWindowDimensions()
+  return (
+    <Page>
+      <Header
+        title="Passcheck"
+        right={
+          <>
+            <IconButton icon={History} label="History" onPress={actions.history} />
+            <IconButton icon={CircleHelp} label="How it works and network" onPress={actions.info} />
+          </>
+        }
+      />
+      <View style={{ gap: 14 }}>
+        <View style={{ alignItems: 'center', paddingTop: height < 720 ? 0 : 8, paddingBottom: 8, gap: 8 }}>
+          <PassportArt height={Math.min(218, Math.max(122, height * 0.236))} />
+          <T kind="title" style={{ textAlign: 'center', marginTop: 6 }}>
+            Check a passport
+          </T>
+          <T color={c.dim} style={{ textAlign: 'center', maxWidth: 310 }}>
+            Scan a product’s QR code or paste its link to check its digital passport.
+          </T>
+        </View>
+        {network === 'test' && (
+          <Tap label="Switch network" onPress={actions.info} style={{ alignItems: 'center' }}>
+            <T kind="label" color={c.warning}>
+              Testnet selected · Change
+            </T>
+          </Tap>
+        )}
+        <View style={{ gap: 10 }}>
+          <Button label="Scan QR code" onPress={actions.scan} icon={ScanLine} />
+          <Button secondary label="Paste or type a link" onPress={actions.paste} icon={Link2} />
+        </View>
+      </View>
+      <View style={{ gap: 11, marginTop: 10 }}>
+        <T kind="heading">Try a sample</T>
+        <Tap
+          label="Check Hearth 10 sample on mainnet"
+          onPress={actions.sample}
+          style={{ ...row, padding: 14, borderRadius: 20, backgroundColor: c.card }}
+        >
+          <ProductImage size={74} />
+          <View style={{ ...grow, gap: 2 }}>
+            <T kind="tag" color={c.sample}>
+              SAMPLE · MAINNET
+            </T>
+            <T kind="heading" style={{ fontSize: 20 }}>
+              Hearth 10
+            </T>
+            <T color={c.dim} kind="small">
+              Home battery
+            </T>
+          </View>
+          <View style={{ padding: 10, borderRadius: 30, backgroundColor: c.ice }}>
+            <ArrowRight size={20} color={c.brand} />
+          </View>
+        </Tap>
+      </View>
+      {children}
+      <Tap label="How Passcheck works" onPress={actions.info} style={{ ...row, gap: 7, marginTop: 'auto' }}>
+        <ShieldCheck color={c.dim} size={17} />
+        <T kind="small" color={c.dim}>
+          Checked on this device
+        </T>
+        <ChevronRight size={15} color={c.dim} />
+      </Tap>
+    </Page>
+  )
+}
+type NetworkControl = { network: Network; change: (n: Network) => void }
+export function NetworkChoice({ network, change }: NetworkControl) {
+  const c = useColors()
+  return (
+    <View style={{ gap: 9 }}>
+      <T kind="label">Network</T>
+      <View style={{ ...row, backgroundColor: c.ice, padding: 4, borderRadius: 15, gap: 4 }}>
+        {(['main', 'test'] as const).map(n => (
+          <Tap
+            key={n}
+            label={n === 'main' ? 'Mainnet' : 'Testnet'}
+            selected={network === n}
+            onPress={() => change(n)}
+            style={{ ...grow, alignItems: 'center', backgroundColor: network === n ? c.card : 'transparent' }}
+          >
+            <T kind="label" color={network === n ? c.brand : c.dim}>
+              {n === 'main' ? 'Mainnet' : 'Testnet'}
+            </T>
+          </Tap>
+        ))}
+      </View>
+    </View>
+  )
+}
+type Check = (text: string, network: Network, exact?: boolean) => void
+export function Manual({
+  back,
+  check,
+  network,
+  change,
+  initial = '',
+  exactMode = false
+}: { back: () => void; check: Check; initial?: string; exactMode?: boolean } & NetworkControl) {
+  const c = useColors(),
+    [text, set] = useState(initial),
+    [exact, setExact] = useState(exactMode),
+    [error, setError] = useState(''),
+    [focused, focus] = useState(false)
+  const input = useRef<TextInput>(null)
+  const paste = async () => {
+    try {
+      const value = await Clipboard.getStringAsync()
+      if (value) {
+        set(value.trim())
+        setError('')
+      } else setError('Your clipboard is empty. Type a link instead.')
+    } catch {
+      setError('Paste from the keyboard instead.')
+    }
+  }
+  return (
+    <Page>
+      <Header title="Enter a passport" back={back} />
+      <T color={c.dim}>
+        {exact
+          ? 'Use the exact public ID recorded by the issuer. It will be sent to the selected public index.'
+          : 'Use the product link from the label or enter the GS1 path with its serial number.'}
+      </T>
+      <Panel>
+        <View style={row}>
+          <T kind="label" style={grow}>
+            {exact ? 'Passport ID' : 'Passport link'}
+          </T>
+          <Tap label="Paste from clipboard" onPress={paste} style={{ ...row, gap: 6 }}>
+            <ClipboardPaste size={17} color={c.brand} />
+            <T kind="label" color={c.brand}>
+              Paste
+            </T>
+          </Tap>
+        </View>
+        <TextInput
+          ref={input}
+          accessibilityLabel={exact ? 'Passport ID' : 'Passport link'}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType={exact ? 'default' : 'url'}
+          placeholder={exact ? 'Exact public identifier' : 'https://…/01/…/21/…'}
+          placeholderTextColor={c.dim}
+          multiline
+          value={text}
+          onFocus={() => focus(true)}
+          onBlur={() => focus(false)}
+          onChangeText={v => {
+            set(v)
+            setError('')
+          }}
+          style={{
+            fontFamily: 'Body',
+            fontSize: 16,
+            color: c.ink,
+            borderWidth: 1.5,
+            borderColor: focused ? c.brand : c.line,
+            borderRadius: 12,
+            padding: 14,
+            minHeight: 116,
+            maxHeight: 210,
+            textAlignVertical: 'top'
+          }}
+        />
+        {error && (
+          <T color={c.danger} kind="small">
+            {error}
+          </T>
+        )}
+        <Tap
+          label="Toggle exact ID entry"
+          onPress={() => {
+            setExact(!exact)
+            setError('')
+          }}
+          style={{ alignSelf: 'flex-start' }}
+        >
+          <T color={c.brand} kind="small">
+            {exact ? 'Use a passport link instead' : 'Enter an exact passport ID instead'}
+          </T>
+        </Tap>
+        <NetworkChoice network={network} change={change} />
+      </Panel>
+      <Button
+        label="Check passport"
+        disabled={!text.trim()}
+        icon={FileSearch}
+        onPress={() => check(text, network, exact)}
+      />
+      <Tap onPress={() => check(SAMPLE, 'main')} label="Try the Hearth 10 sample" style={{ ...row, gap: 5 }}>
+        <T color={c.brand}>Try the Hearth 10 sample</T>
+        <ArrowUpRight color={c.brand} size={17} />
+      </Tap>
+    </Page>
+  )
+}
+export function Scan({
+  back,
+  paste,
+  check,
+  network
+}: {
+  back: () => void
+  paste: () => void
+  check: Check
+  network: Network
+}) {
+  const c = useColors(),
+    [permission, ask] = useCameraPermissions(),
+    [torch, light] = useState(false),
+    [error, setError] = useState(''),
+    held = useRef(false)
+  const Light = torch ? FlashlightOff : Flashlight
+  const onCode = ({ data }: { data: string }) => {
+    if (held.current) return
+    held.current = true
+    try {
+      parseInput(data)
+      check(data, network)
+    } catch (e) {
+      setError(
+        e instanceof InputError
+          ? 'This QR code isn’t a supported passport link. No data was sent.'
+          : 'Could not read this label.'
+      )
+    }
+  }
+  return (
+    <Page>
+      <Header title="Scan QR code" back={back} />
+      {!permission ? (
+        <ActivityIndicator color={c.brand} />
+      ) : permission.granted && !error ? (
+        <>
+          <View style={{ aspectRatio: 1, overflow: 'hidden', borderRadius: 24, backgroundColor: '#101224' }}>
+            <CameraView
+              style={grow}
+              facing="back"
+              enableTorch={torch}
+              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+              onBarcodeScanned={onCode}
+              onMountError={() => setError('The camera is unavailable. You can paste a link instead.')}
+            />
+            <View
+              pointerEvents="none"
+              style={{ position: 'absolute', inset: '13%', borderRadius: 22, borderWidth: 2, borderColor: 'white' }}
+            />
+          </View>
+          <T color={c.dim} style={{ textAlign: 'center' }}>
+            Fit one product QR code inside the frame. We’ll check it on {network === 'main' ? 'mainnet' : 'testnet'}.
+          </T>
+          <Button
+            icon={Light}
+            label={torch ? 'Turn off flashlight' : 'Turn on flashlight'}
+            secondary
+            onPress={() => light(!torch)}
+          />
+        </>
+      ) : (
+        <Panel style={{ gap: 16, paddingVertical: 24 }}>
+          <Camera size={36} color={c.brand} />
+          <T kind="heading">{error ? 'Scan interrupted' : 'Camera access'}</T>
+          <T color={c.dim}>
+            {error || 'Passcheck reads QR codes on your device. Camera images are never uploaded or saved.'}
+          </T>
+          {error ? (
+            <Button
+              label="Scan again"
+              icon={ScanLine}
+              onPress={() => {
+                held.current = false
+                setError('')
+              }}
+            />
+          ) : (
+            <Button
+              icon={Camera}
+              label={permission.canAskAgain ? 'Allow camera access' : 'Open settings'}
+              onPress={() => (permission.canAskAgain ? void ask() : void Linking.openSettings())}
+            />
+          )}
+        </Panel>
+      )}
+      <Button icon={Keyboard} secondary label="Paste or type a link" onPress={paste} />
+    </Page>
+  )
+}
+export function About({ back, network, change }: { back: () => void } & NetworkControl) {
+  const c = useColors()
+  return (
+    <Page>
+      <Header title="About Passcheck" back={back} />
+      <Panel>
+        <NetworkChoice network={network} change={change} />
+        <T kind="small" color={c.dim}>
+          Choose mainnet for published records or testnet for development. Hearth 10 always uses mainnet.
+        </T>
+      </Panel>
+      <T kind="heading">How it works</T>
+      <Panel>
+        <Fold icon={ShieldCheck} title="What can I trust?" open>
+          <T>
+            A match means the supplied records agree with their signatures, history and public proof. A copied label can
+            lead to the same record.
+          </T>
+          <T color={c.dim}>
+            Compare the product’s serial number with its passport. The checks cannot establish genuine goods, ownership
+            or compliance.
+          </T>
+        </Fold>
+        <Divider />
+        <Fold icon={Globe2} title="Where is my data sent?">
+          <T>
+            The BSVA public index receives the passport ID. WhatsOnChain receives block heights and transaction
+            references. Both services see your network address. Passcheck never opens the website in a QR code.
+          </T>
+        </Fold>
+        <Divider />
+        <Fold icon={Clock3} title="How fresh is a result?">
+          <T>
+            The latest output is checked for a later spend. A public source can lag behind, miss an event or be offline.
+            Recheck before relying on a saved result.
+          </T>
+        </Fold>
+        <Divider />
+        <Fold icon={LockKeyhole} title="What stays on my device?">
+          <T>
+            Up to 20 recent public reports are kept here. Delete one or clear them all from History. No sign-in, wallet
+            or payment is required.
+          </T>
+        </Fold>
+        <Divider />
+        <Fold icon={Layers3} title="Supported passports">
+          <T>
+            BSV Association DPP working draft, record versions 1 and 2. Scan an uncompressed GS1 item link, paste its
+            path or enter any exact public passport ID. Only the selected public index is queried.
+          </T>
+          <T kind="mono">dpp-protocol 0.3.0-beta.14</T>
+        </Fold>
+      </Panel>
+    </Page>
+  )
+}
