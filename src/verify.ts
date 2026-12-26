@@ -1,0 +1,192 @@
+import { Beef, Transaction } from '@bsv/sdk'
+import {
+  chainFromBeef,
+  findDppOutputs,
+  verifyPassportEvidence,
+  type CheckStatus,
+  type EvidenceCheckName,
+  type EvidenceReport
+} from '@bsv/dpp-protocol'
+import { bindSubject, EvidenceError, parseInput, SIGNED_SAMPLE, type Network } from './identity'
+import { cancelled, connections, NotFound, sources } from './sources'
+
+export type Entry = {
+  id: string
+  out: number
+  time: string
+  op: string
+  note?: string
+  actor: string
+  block?: number
+  copy: CheckStatus
+}
+export type Result = {
+  network: Network
+  requested: string
+  subject: string
+  name: string
+  sample: boolean
+  facts: [string, string][]
+  entries: Entry[]
+  report: EvidenceReport
+  source: string
+  policyVersion?: number
+}
+export type Progress = (status: string, step: number) => void
+export const core = ['actorSignatures', 'publisherSignatures', 'linkage', 'inclusion', 'copies'] as const
+export type Finding = EvidenceCheckName | 'copies'
+export function statusOf(result: Result, name: Finding): CheckStatus {
+  if (name !== 'copies') return result.report.checks.find(c => c.name === name)?.status ?? 'unknown'
+  if (result.entries.some(e => e.copy === 'fail')) return 'fail'
+  return result.entries.length && result.entries.every(e => e.copy === 'pass') ? 'pass' : 'unknown'
+}
+export function outcome(r: Result) {
+  const statuses = [...core, 'subjectBinding', 'recordEncoding'] as const
+  if (r.report.checks.some(c => c.status === 'fail') || statusOf(r, 'copies') === 'fail') return 'failed'
+  if (r.report.observations.latestState === 'superseded' || r.report.observations.latestState === 'conflicting')
+    return 'review'
+  if (!statuses.every(k => statusOf(r, k) === 'pass')) return 'partial'
+  return 'passed'
+}
+function object(text: string): Record<string, unknown> {
+  try {
+    const value = JSON.parse(text)
+    if (value && typeof value === 'object' && !Array.isArray(value)) return value
+  } catch {}
+  return {}
+}
+const label = (v: unknown) =>
+  typeof v === 'string'
+    ? v
+        .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
+        .trim()
+        .slice(0, 160)
+    : ''
+function product(text: string, sample: boolean) {
+  const data = object(text)
+  const name = label(data.modelName) || label(data.productName) || label(data.name) || 'Product passport'
+  const facts: [string, string][] = []
+  const fields = [
+    ['category', 'Category'],
+    ['brandName', 'Brand'],
+    ['manufacturerName', 'Manufacturer'],
+    ['model', 'Model'],
+    ['profile', 'Profile'],
+    ['chemistry', 'Chemistry'],
+    ['massKg', 'Mass', ' kg'],
+    ['renewableShare', 'Renewable content', '%'],
+    ['warrantyUntil', 'Warranty until']
+  ] as const
+  for (const field of fields) {
+    const v = data[field[0]]
+    if ((typeof v === 'number' && Number.isFinite(v)) || label(v))
+      facts.push([field[1], (typeof v === 'number' ? String(v) : label(v)) + (field[2] ?? '')])
+  }
+  if (sample && data.carbonFootprint != null && label(data.carbonFootprint))
+    facts.push(['Carbon footprint', label(data.carbonFootprint) + ' kg CO₂e/kWh'])
+  return { name, facts }
+}
+function unpack(answer: unknown) {
+  const outputs = (answer as { outputs?: unknown })?.outputs
+  if (!Array.isArray(outputs)) throw new EvidenceError('The index returned an unsupported evidence format.')
+  if (outputs.length > 100) throw new EvidenceError('This history exceeds the 100-entry mobile limit.')
+  const beef = new Beef()
+  const subjects: string[] = []
+  const ids = new Set<string>()
+  try {
+    for (const output of outputs) {
+      const bytes = output?.beef
+      if (!Array.isArray(bytes) || !bytes.length || bytes.some(b => !Number.isInteger(b) || b < 0 || b > 255))
+        throw Error()
+      const tx = Transaction.fromBEEF(bytes)
+      const refs = findDppOutputs(tx)
+      if (refs.length !== 1 || refs[0]!.outputIndex !== output.outputIndex || ids.has(tx.id('hex'))) throw Error()
+      ids.add(tx.id('hex'))
+      subjects.push(refs[0]!.state.passportId)
+      beef.mergeBeef(bytes)
+    }
+  } catch {
+    throw new EvidenceError(
+      'These entries could not be decoded as distinct passport records. No match can be confirmed.'
+    )
+  }
+  return { beef, subjects, ids }
+}
+export async function verify(
+  text: string,
+  network: Network,
+  signal: AbortSignal,
+  progress: Progress = () => {},
+  provider = connections(network, signal)
+): Promise<Result> {
+  const input = parseInput(text)
+  progress('Finding the passport', 0)
+  let byKey = !input.exact
+  let found = unpack(await provider.lookup(input.exact ? { passportId: input.exact } : { gs1Key: input.key! }))
+  if (!found.subjects.length && !byKey && input.discover && input.key) {
+    byKey = true
+    found = unpack(await provider.lookup({ gs1Key: input.key }))
+  }
+  if (!found.subjects.length)
+    throw new NotFound('This index has no entries for this passport. Check the network and serial number.')
+  const subject = bindSubject(input, found.subjects, byKey)
+  let chain: Transaction[]
+  try {
+    chain = chainFromBeef(found.beef, subject)
+    if (
+      chain.length !== found.ids.size ||
+      chain.some(tx => !found.ids.has(tx.id('hex')) || findDppOutputs(tx).length !== 1)
+    )
+      throw Error()
+  } catch {
+    throw new EvidenceError('The supplied entries do not form one complete history for this passport.')
+  }
+  cancelled(signal)
+  progress('Checking the publisher policy', 1)
+  const publisherPolicy = await provider.policy()
+  cancelled(signal)
+  progress('Checking signatures and block proofs', 2)
+  const report = await verifyPassportEvidence(
+    { tokenHistory: chain },
+    { passportId: subject, source: byKey ? 'established-binding' : 'request-context' },
+    {
+      policyId: 'bsva-public-' + network,
+      publisherPolicy,
+      chainTracker: provider.chainTracker,
+      observers: [provider.observer],
+      managedAcceptance: { required: true }
+    }
+  )
+  cancelled(signal)
+  const entries: Entry[] = []
+  for (const tx of chain) {
+    const id = tx.id('hex')
+    const { state, outputIndex } = findDppOutputs(tx)[0]!
+    progress('Comparing transaction ' + (entries.length + 1) + ' of ' + chain.length, 3)
+    const hex = await provider.copy(id)
+    cancelled(signal)
+    entries.push({
+      id,
+      out: outputIndex,
+      time: state.timestamp,
+      op: state.op,
+      actor: state.actorIdentityKey,
+      note: label(object(state.eventData).note) || undefined,
+      block: tx.merklePath?.blockHeight,
+      copy: hex == null ? 'unknown' : hex === tx.toHex().toLowerCase() ? 'pass' : 'fail'
+    })
+  }
+  const last = findDppOutputs(chain[chain.length - 1]!)[0]!.state
+  const sample = network === 'main' && subject === SIGNED_SAMPLE
+  return {
+    network,
+    requested: input.requested,
+    subject,
+    sample,
+    ...product(last.payloadPublic, sample),
+    entries,
+    report,
+    source: sources[network].index,
+    policyVersion: publisherPolicy?.chain.at(-1)?.policyVersion
+  }
+}
