@@ -33,3 +33,9 @@ test('reject unrelated links, credentials, malformed codes and dot segments', ()
   ])
     assert.throws(() => parseInput(value))
 })
+import { exactInput } from '../src/identity'
+test('opaque identifiers are explicit and never rewritten', () => {
+  assert.throws(() => parseInput('urn:example:passport:1'))
+  assert.equal(exactInput('urn:example:passport:1').exact, 'urn:example:passport:1')
+  assert.throws(() => exactInput('ü'.repeat(257)))
+})

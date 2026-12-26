@@ -81,3 +81,18 @@ export function bindSubject(input: Identity, subjects: string[], byKey: boolean)
   }
   throw new EvidenceError('The returned passport does not match the requested item. Check the label and serial number.')
 }
+
+// An explicit manual mode handles opaque IDs without submitting arbitrary QR text.
+export function exactInput(value: string): Identity {
+  const id = value.trim()
+  if (!id || /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(id) || new TextEncoder().encode(id).length > 512)
+    throw new InputError('Enter the exact public passport ID, up to 512 bytes.')
+  return { requested: id, exact: id, discover: false }
+}
+export function identify(value: string): Identity {
+  try {
+    return parseInput(value)
+  } catch {
+    return exactInput(value)
+  }
+}

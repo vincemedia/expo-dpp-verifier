@@ -7,7 +7,7 @@ import {
   type EvidenceCheckName,
   type EvidenceReport
 } from '@bsv/dpp-protocol'
-import { bindSubject, EvidenceError, parseInput, SIGNED_SAMPLE, type Network } from './identity'
+import { bindSubject, EvidenceError, parseInput, exactInput, SIGNED_SAMPLE, type Network } from './identity'
 import { cancelled, connections, NotFound, sources } from './sources'
 
 export type Entry = {
@@ -22,6 +22,7 @@ export type Entry = {
 }
 export type Result = {
   network: Network
+  exact: boolean
   requested: string
   subject: string
   name: string
@@ -117,9 +118,10 @@ export async function verify(
   network: Network,
   signal: AbortSignal,
   progress: Progress = () => {},
-  provider = connections(network, signal)
+  provider = connections(network, signal),
+  exact = false
 ): Promise<Result> {
-  const input = parseInput(text)
+  const input = exact ? exactInput(text) : parseInput(text)
   progress('Finding the passport', 0)
   let byKey = !input.exact
   let found = unpack(await provider.lookup(input.exact ? { passportId: input.exact } : { gs1Key: input.key! }))
@@ -180,6 +182,7 @@ export async function verify(
   const sample = network === 'main' && subject === SIGNED_SAMPLE
   return {
     network,
+    exact,
     requested: input.requested,
     subject,
     sample,
