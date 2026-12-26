@@ -103,3 +103,44 @@ test('refuse unknown subjects, empty, duplicated and malformed answer sets', asy
   )
   await assert.rejects(run({ lookup: async () => ({ outputs: [{ beef: [999] }] }) }), EvidenceError)
 })
+
+import { mergeHistory, readHistory } from '../src/history'
+import { exportReport } from '../src/findings'
+import { connections, SourceError } from '../src/sources'
+test('history limits, network isolation and export retain original observations', async () => {
+  const r = await run()
+  const items = mergeHistory([r], r)
+  assert.equal(items.length, 1)
+  assert.equal(mergeHistory(items, { ...r, network: 'test' }).length, 2)
+  const many = Array.from({ length: 25 }, (_, i) => ({ ...r, subject: r.subject + i }))
+  assert.equal(mergeHistory(many, r).length, 20)
+  assert.deepEqual(readHistory('bad data'), [])
+  const saved = readHistory(JSON.stringify(items))[0]!
+  const exported = exportReport(saved, true)
+  assert.equal(exported.checkedAt, r.report.checkedAt)
+  assert.equal(exported.view, 'saved')
+  assert.equal(exported.historyChecks.length, 5)
+  assert.equal(exported.evidenceReport.checks.length, 16)
+})
+test('unrelated QR text never reaches the lookup and a cancelled run cannot emit a report', async () => {
+  let requests = 0
+  const signal = new AbortController()
+  const lookup = async () => {
+    requests++
+    return hearth
+  }
+  await assert.rejects(verify('https://unrelated.example', 'main', signal.signal, undefined, { ...service, lookup }))
+  assert.equal(requests, 0)
+  signal.abort()
+  await assert.rejects(
+    verify(SIGNED_SAMPLE, 'test', signal.signal, undefined, connections('test', signal.signal)),
+    SourceError
+  )
+})
+test('testnet reads go to a dedicated index and use its own trust anchor', async t => {
+  const get = t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ outputs: [] })))
+  await assert.rejects(verify(SIGNED_SAMPLE, 'test', new AbortController().signal), NotFound)
+  assert.equal(get.mock.calls.length, 2)
+  assert.ok(get.mock.calls.every(c => String(c.arguments[0]) === sources.test.index + '/lookup'))
+  assert.notEqual(Object.values(sources.main.operators)[0], Object.values(sources.test.operators)[0])
+})
