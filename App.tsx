@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, BackHandler, Keyboard, Linking, View, AppState } from 'react-native'
+import { ActivityIndicator, Alert, BackHandler, Keyboard, Linking, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
 import { useFonts } from 'expo-font'
@@ -75,14 +75,10 @@ function Reader() {
     }
     void Linking.getInitialURL().then(onLink)
     const sub = Linking.addEventListener('url', e => onLink(e.url))
-    const state = AppState.addEventListener('change', s => {
-      if (s === 'active') show(previous => (previous === 'scan' ? 'scan' : previous))
-    })
     return () => {
       current = false
       active.current?.abort()
       sub.remove()
-      state.remove()
     }
   }, [])
   const home = () => {

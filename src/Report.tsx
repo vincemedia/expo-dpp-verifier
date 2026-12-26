@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { View, Alert, Share } from 'react-native'
+import React, { useState, useEffect } from 'react'
+import { View, Alert, Share, BackHandler } from 'react-native'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import {
@@ -299,6 +299,14 @@ export function Report({
   const c = useColors(),
     { title, Icon, color, bg } = useVerdict(r),
     [full, setFull] = useState(false)
+  useEffect(() => {
+    if (!full) return
+    const handler = BackHandler.addEventListener('hardwareBackPress', () => {
+      setFull(false)
+      return true
+    })
+    return () => handler.remove()
+  }, [full])
   const passed = core.filter(id => statusOf(r, id) === 'pass').length
   const state = r.report.observations.latestState
   const share = () => shareReport(r, saved)

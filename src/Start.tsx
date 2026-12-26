@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react'
-import { View, TextInput, Linking, useWindowDimensions, ActivityIndicator } from 'react-native'
+import React, { useState, useRef, useEffect } from 'react'
+import { View, TextInput, Linking, AppState, useWindowDimensions, ActivityIndicator } from 'react-native'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import * as Clipboard from 'expo-clipboard'
 import {
@@ -263,10 +263,17 @@ export function Scan({
   network: Network
 }) {
   const c = useColors(),
-    [permission, ask] = useCameraPermissions(),
+    [permission, ask, refresh] = useCameraPermissions(),
     [torch, light] = useState(false),
     [error, setError] = useState(''),
     held = useRef(false)
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', s => {
+      if (s === 'active') void refresh()
+      else light(false)
+    })
+    return () => listener.remove()
+  }, [refresh])
   const Light = torch ? FlashlightOff : Flashlight
   const onCode = ({ data }: { data: string }) => {
     if (held.current) return
