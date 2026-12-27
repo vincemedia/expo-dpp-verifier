@@ -1,63 +1,378 @@
+<div align="center">
+
+<img src="assets/passcheck.png" width="82" height="82" alt="">
+
 # Passcheck
 
-Check a product's public digital passport on Android or iOS. Use a QR code, paste a GS1 Digital Link, enter an exact passport ID, or tap **Hearth 10** to run a real mainnet check on a historical sample. No account or wallet is needed.
+### See the history behind a product’s QR code.
 
-<p>
-  <img src="docs/screenshots/home-ios.png" width="23%" alt="Passcheck home on iOS">
-  <img src="docs/screenshots/verified.png" width="23%" alt="Live Hearth 10 result on Android">
-  <img src="docs/screenshots/journey.png" width="23%" alt="History checks and product journey">
-  <img src="docs/screenshots/evidence.png" width="23%" alt="Detailed evidence in dark mode">
-</p>
+<a href="docs/media/passcheck.mp4"><img src="docs/media/passcheck.gif" width="100%" alt="Passcheck checks a Hearth 10 battery passport on an iPhone. Five history checks pass. The reader opens the product journey, inspects unchecked issuer authority and returns to a dated report."></a>
 
-## Run locally
+**[▶ Watch the 24-second tour](docs/media/passcheck.mp4)** · [Follow the screenshots](#a-tour-of-passcheck) · [Open the sample label](docs/hearth-10.png)
 
-Use Node 24, npm and the native tools for the platform. Android requires JDK 17, Android SDK 36 and an emulator or device. For iOS use macOS, Xcode, CocoaPods and a simulator or signed device. The native projects are generated from the Expo configuration.
+[![iOS and Android](https://img.shields.io/badge/iOS_%2B_Android-React_Native-213992?style=flat-square)](app.json)
+[![Expo 57](https://img.shields.io/badge/Expo-57-2446EF?style=flat-square)](package.json)
+[![BSVA DPP](https://img.shields.io/badge/BSVA_DPP-records_v1_%2B_v2-097054?style=flat-square)](#how-verification-works)
+[![Device QA](https://img.shields.io/badge/QA-simulator_results-754381?style=flat-square)](docs/qa.md)
+
+**[First check](#your-first-check) · [Results](#what-the-result-means) · [Run locally](#run-passcheck-locally) · [Questions](#questions-people-ask) · [Technical guide](#how-verification-works)**
+
+</div>
+
+## What is Passcheck?
+
+Imagine you’re looking at a home battery. The label gives you a model and serial number. You want to know when this particular unit was installed, whether it received a firmware update and how much of that story you can check.
+
+Passcheck reads a **digital product passport** on your iPhone or Android phone. It checks the public history, puts the events in order and shows where evidence is missing. You can use it without an account, wallet or payment.
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**1. Read the label**
+
+Scan a QR code or paste the product link. No camera access is needed to try the sample.
+
+</td>
+<td width="33%" valign="top">
+
+**2. Check the history**
+
+See which checks passed. Compare the serial number on screen with the one on the product.
+
+</td>
+<td width="33%" valign="top">
+
+**3. Inspect the evidence**
+
+Open a service event, look up a missing check or share the full report as a JSON file.
+
+</td>
+</tr>
+</table>
+
+> [!IMPORTANT]
+> A copied QR code can lead to a genuine record. **Five passing history checks do not prove that the item in your hands is authentic.** Passcheck also leaves issuer authority, product claims, ownership and legal compliance unverified.
+
+## Your first check
+
+<table>
+<tr>
+<td width="69%" valign="top">
+
+**Already have Passcheck?** Tap **Hearth 10** under **Try a sample**. The app reads the public mainnet record each time. You can also scan the QR code alongside these instructions from a second screen.
+
+1. Look for **History checks passed** and **5 of 5 passed · 3 entries**.
+2. Open **Product details**. The sample serial ends in **E3D8**.
+3. Scroll to **Product journey**. Open the last entry to find the firmware update and its transaction ID.
+4. Open **Full evidence report → Not checked → Issuer authority**. Read why a valid signature alone cannot establish the issuer’s authority.
+
+**No app installed yet?** [Build it locally](#run-passcheck-locally) or open the [BSVA web verifier](https://dpp.bsvblockchain.tech/verify) and choose **Try sample** to compare the same public history.
+
+</td>
+<td width="31%" align="center" valign="middle">
+
+<a href="docs/hearth-10.png"><img src="docs/hearth-10.png" width="242" alt="Scan this QR code with Passcheck to open the Hearth 10 example on mainnet"></a>
+
+**[Hearth 10](https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8)**<br>
+<sub>Historical sample · Mainnet</sub>
+
+</td>
+</tr>
+</table>
+
+Copy this address into **Paste or type a link** if you’re using one phone.
+
+```text
+https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8
+```
+
+Hearth 10 contains fictional product details in a real public record. The figures below describe the captured check. Public sources and the record can change.
+
+## What the result means
+
+| Result | What happened | What to do next |
+| --- | --- | --- |
+| **History checks passed** | All five checks passed, the record format was valid and the passport ID matched. | Compare the serial number and open the product journey. |
+| **Checks incomplete** | Some required evidence was missing or a service could not supply it. | Open the affected check, then use **Check again** if the problem may be temporary. |
+| **Review needed** | A source reported a later spend or conflicting history. A newer record may exist. | Ask the issuer for an up-to-date passport before relying on this one. |
+| **Checks failed** | At least one finding failed or a public transaction copy differed. | Open the failed finding. Ask the issuer to explain the discrepancy. |
+
+### Why does the sample say both 5 and 16?
+
+The **five history checks** answer a narrow question. Do the entries link together, carry the expected signatures, have block inclusion proofs and match the public transaction copies?
+
+The **[16 evidence findings](docs/screenshots/evidence.png)** cover a wider range of questions from the BSVA working draft. Four of the history checks come from those findings. Passcheck compares transaction copies separately.
+
+| What the sample showed | Count | How to read it |
+| --- | ---: | --- |
+| Passed | 7 | The available evidence supported each finding. |
+| Not checked | 8 | Evidence or a trust policy was missing. This includes issuer authority and the product data. |
+| Not applicable | 1 | No external credential was supplied for the credential proof check. |
+| Failed | 0 | No examined finding failed in this run. |
+
+## A tour of Passcheck
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/screenshots/home-ios.png" alt="Home screen with scan, paste and Hearth 10 actions"></td>
+<td width="33%" valign="top"><img src="docs/screenshots/enter.png" alt="Manual entry showing the serial number extracted from a pasted GS1 link"></td>
+<td width="33%" valign="top"><img src="docs/screenshots/checking.png" alt="Progress showing the phone checking signatures and block proofs"></td>
+</tr>
+<tr>
+<td valign="top"><strong>Start where you are.</strong> Use the camera, enter an address or try the sample.</td>
+<td valign="top"><strong>Check the serial.</strong> Review the number in the link before sending a lookup.</td>
+<td valign="top"><strong>Follow the check.</strong> See which step is running and cancel at any time.</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/screenshots/verified.png" alt="Hearth 10 result with five passing checks and a warning about physical authenticity"></td>
+<td width="33%" valign="top"><img src="docs/screenshots/journey.png" alt="Three events from passport issue to installation and a firmware update"></td>
+<td width="33%" valign="top"><img src="docs/screenshots/unchecked.png" alt="Filtered evidence report with the reason issuer authority was not checked"></td>
+</tr>
+<tr>
+<td valign="top"><strong>Read the result.</strong> The banner covers the recorded history. Open any check for an explanation.</td>
+<td valign="top"><strong>Trace an event.</strong> Each numbered step opens its operation, author key and transaction details.</td>
+<td valign="top"><strong>Explore the gaps.</strong> Filter by status, open a reason and return to your place in the result.</td>
+</tr>
+</table>
+
+<details>
+<summary><strong>Saved reports, sharing and dark mode</strong></summary>
+
+<table>
+<tr>
+<td width="33%"><img src="docs/screenshots/saved.png" alt="Saved result showing its timestamp and Check again action"></td>
+<td width="33%"><img src="docs/screenshots/dark-home.png" alt="Android home using the phone’s dark theme"></td>
+<td width="33%"><img src="docs/screenshots/dark-result.png" alt="Android result in dark mode after scanning the Hearth 10 QR"></td>
+</tr>
+</table>
+
+Open **History** using the clock arrow at the top of the home screen. A saved report shows its original check time. **Check again** starts a fresh lookup. A completed check replaces the older result for the same signed ID and network.
+
+Use the share icon to hand the full JSON report to the system share sheet. Filters only change what you see on screen. The export includes all findings, public identifiers, journey entries, recorded product details and observation times.
+
+The app follows the phone’s light or dark appearance. It also responds to the system text size.
+
+</details>
+
+## Run Passcheck locally
+
+This private repository contains the standalone Expo app. It has no application server to deploy, no wallet setup and no secrets to generate. The sample needs internet access to the public services listed below.
+
+### 1. Prepare one platform
+
+| Target | Local tools | Camera testing |
+| --- | --- | --- |
+| Android | Node.js 24, npm, JDK 17, Android Studio with SDK 36, a running emulator or a connected device | Use a real camera or configure the emulator’s virtual rear camera. |
+| iOS | Node.js 24, npm, macOS, Xcode, CocoaPods and a booted simulator or signed phone | A simulator without a rear camera offers manual entry. Use a phone to scan a physical label. |
+
+### 2. Install the project
 
 ```sh
+git clone https://github.com/vincemedia/expo-dpp-verifier.git
+cd expo-dpp-verifier
 npm ci
+```
+
+### 3. Start the app
+
+Run the command for your target. Expo generates the native project from [app.json](app.json) and launches a local development build.
+
+```sh
 npm run android
-# or
+```
+
+```sh
 npm run ios
 ```
 
-Check the [sample product page](https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8) against [Try sample](https://dpp.bsvblockchain.tech/verify). The homepage sample uses the same lookup and verifier as pasted links. The **?** button switches networks. Mainnet is the default and the sample always uses mainnet. For an opaque public identifier choose **Enter an exact passport ID instead**. A link of the form `passcheck://check?link=<URL-encoded passport link>` prefills manual entry and requires confirmation.
+Select **Hearth 10** to [run the first check](#your-first-check). For subsequent JavaScript changes, use `npm start` with the installed development build. Rebuild the native app after changing native dependencies or configuration.
 
-## Read the result
+<details>
+<summary><strong>Choose a specific emulator or simulator</strong></summary>
 
-The phone looks up a signed subject through the selected public index. Known resolver links can fall back to a GS1 key only when the exact lookup is empty. The returned subject must be unique and match that key. Other operators' links keep their own origin. Inspect the requested and signed identifiers under **Product details**.
+```sh
+adb devices
+npm run android -- --device
+```
 
-The five history checks cover author signatures, the signed publisher policy at entry time, predecessor links, inclusion against public block headers and raw transaction copies from WhatsOnChain. The first four come from the standard report. The fifth is a separate comparison. A passing summary also requires a matching subject and valid record format. A later spend or conflicting observation is flagged. Explorer availability and rate limits can change what is checkable. No output observation can prove absence of newer events.
+```sh
+xcrun simctl list devices available
+npm run ios -- --device
+```
 
-**Full evidence report** shows all 16 findings from [the working draft](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/spec/verification.md). The reader checks token history for record versions 1 and 2. It does not retrieve separate credential, claim, anchor or private acceptance packages, validate product profiles, or supply an issuer authority list. Missing evidence stays visible. In particular, successful checks cannot establish the authenticity of a physical item, legal ownership or regulatory compliance. The public index may omit entries, the header and copy checks rely on the same explorer, and a label can be copied.
+Choose the target from Expo’s device list. If you have more than one device running, pass its identifier to Maestro when running the [mobile QA flows](docs/qa.md).
+
+</details>
+
+<details>
+<summary><strong>Open the sample from another app</strong></summary>
+
+The `passcheck://check?link=` scheme accepts a URL-encoded passport link. Passcheck fills in the form for review. The user must confirm the lookup. Opening another link replaces the current entry and keeps the selected network.
+
+```sh
+LINK='passcheck://check?link=https%3A%2F%2Fdpp.bsvblockchain.tech%2Fpassport%2F01%2F09522156492290%2F21%2F792B7797E3D8'
+
+# Android
+adb shell am start -a android.intent.action.VIEW -d "$LINK" com.vincemedia.dppverifier
+
+# iOS with one booted simulator
+xcrun simctl openurl booted "$LINK"
+```
+
+</details>
+
+## Questions people ask
+
+<details>
+<summary><strong>Can I scan any product QR code?</strong></summary>
+
+Passcheck reads supported public passports on the BSV Association indexes. A QR that points to a shop, menu or ordinary web page may have no passport. Passcheck does not open the scanned website. Unsupported QR text stays on the device.
+
+For a GS1 Digital Link, supply a 14-digit product code and a serial number. A bare path such as `01/09522156492290/21/792B7797E3D8` also works. If an issuer gave you a different public identifier, choose **Enter an exact passport ID instead**. This mode sends the identifier you enter to the selected index. Keep private information out of it.
+
+</details>
+
+<details>
+<summary><strong>Why are the scanned link and signed ID different?</strong></summary>
+
+A product page can display a record stored under another identifier. On Hearth 10 the page starts with `dpp.bsvblockchain.tech/passport/`. The signed ID starts with `dpp.bsvb.net/`. Each carries the same product code and serial. Open **Product details** to compare them.
+
+The reader only tries this lookup for recognised resolver paths or a bare item key. A mismatch or ambiguous result blocks verification. [See the matching rules](src/identity.ts).
+
+</details>
+
+<details>
+<summary><strong>What if I see “No passport found” or “Source unavailable”?</strong></summary>
+
+| Message | Next step |
+| --- | --- |
+| No passport found | Check the serial and the network. A public index can omit records. Ask the issuer for the exact ID. |
+| Source unavailable | Restore connectivity and tap **Try again**. If available, open the dated saved report in the meantime. |
+| Check blocked | Passcheck could not safely bind or read the supplied records. Check the original label and ask the issuer to review the ID or history. |
+| Scan interrupted | Fit one code inside the frame or paste the link. If camera access was denied, use the device settings to grant it. |
+
+</details>
+
+<details>
+<summary><strong>Can I use a test passport?</strong></summary>
+
+Yes. Choose **Testnet** in the entry form or under **? → Network**. A testnet reminder appears on the home screen. The Hearth 10 shortcut always uses mainnet. Results on different networks are kept separately.
+
+</details>
+
+<details>
+<summary><strong>Who can see my scans?</strong></summary>
+
+The camera reads the QR on your device. Passcheck does not save or upload camera frames. The selected public index receives the passport ID or item key. WhatsOnChain receives block heights and transaction references. Both services can see your network address.
+
+Passcheck keeps up to 20 recent reports in local, unencrypted app storage, subject to a size limit. Delete individual results with the bin icon or use **Clear history**. This leaves public records unchanged.
+
+Sharing creates a temporary JSON file in the app cache. Deleting a report removes temporary exports. At startup Passcheck also cleans up exports older than a day. Copies saved by other apps are outside Passcheck’s control.
+
+</details>
+
+## Words you will see
+
+| Term | Plain meaning |
+| --- | --- |
+| **Digital product passport (DPP)** | A record about a product. It can include events such as issue, installation or service. |
+| **GS1 Digital Link** | A web address carrying product identifiers. In the example, `01` introduces the product code and `21` introduces the serial. |
+| **GTIN** | The product code shared by units of the same trade item. The serial distinguishes an individual unit. |
+| **Issuer** | The party that makes a claim about a product. A signature identifies a key. Authorisation to speak for a brand needs separate evidence. |
+| **Publisher** | A service permitted by a signed policy to countersign entries during a particular period. |
+| **Mainnet / testnet** | The public production network and a separate network used for testing. |
+| **Index** | A lookup service that returns public records for an identifier. |
+| **Transaction ID** | A reference to a specific transaction. Copy it from an event to inspect the public record. |
+| **JSON** | A structured text file you can open in an editor or process in another application. |
+
+---
+
+## How verification works
+
+The app implements the public token-history path for record versions 1 and 2 of the [BSVA DPP working draft](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/spec/verification.md). It uses `@bsv/dpp-protocol@0.3.0-beta.14` and `@bsv/sdk@4.1.2`. The [package manifest](package.json) and [lockfile](package-lock.json) pin the implementation.
+
+```mermaid
+flowchart LR
+  A["QR, link or exact ID"] --> B["Match the item"]
+  B --> C["Check the history on the phone"]
+  D["Public index"] -->|"Signed records and policy"| C
+  E["WhatsOnChain"] -->|"Headers, copies and spend status"| C
+  C --> F["Five checks and product journey"]
+  C --> G["16 evidence findings"]
+  F --> H["Dated local report"]
+  G --> H
+```
+
+### The five history checks
+
+| Check | What the phone examines |
+| --- | --- |
+| Author signatures | Whether the author signature matches the public key in each entry. |
+| Publisher permission | Whether each countersignature was authorised under the signed publisher policy at the recorded time. |
+| History links | Whether successive records follow the preceding entry under the applicable record rules. |
+| Block inclusion | Whether each supplied proof matches the Merkle root in the public block header returned by the explorer. |
+| Transaction copies | Whether the transaction bytes from the index match a second copy from WhatsOnChain. This comparison sits outside the standard findings. |
+
+A passing result also requires the expected subject and valid record encoding. Any failed finding takes precedence. A reported later spend or conflicting observation triggers review. If the latest state is unknown, the historical checks can still pass. No observation proves that a newer entry cannot exist.
+
+<details>
+<summary><strong>Identifier binding, sources and operational limits</strong></summary>
+
+The reader starts with an exact lookup when the input supplies an ID. For an eligible resolver, an empty result permits a second lookup by GS1 key. The index must return a unique matching subject. An unrelated host cannot substitute its own record through this fallback.
+
+| Network | Public index and signed policy | Explorer API |
+| --- | --- | --- |
+| Mainnet | [dpp-overlay.bsvb.net/publisher-policy](https://dpp-overlay.bsvb.net/publisher-policy) | `api.whatsonchain.com/v1/bsv/main` |
+| Testnet | [dpp-overlay-testnet.bsvb.net/publisher-policy](https://dpp-overlay-testnet.bsvb.net/publisher-policy) | `api.whatsonchain.com/v1/bsv/test` |
+
+The phone queries `/lookup` and retrieves `/publisher-policy` from the selected index. Network-specific operator keys live in [sources.ts](src/sources.ts). The app caps histories at 100 entries and applies a 12-second timeout per request. Explorer reads are spaced out. Temporary throttling receives bounded retries. An unavailable comparison remains unchecked.
+
+</details>
+
+<details>
+<summary><strong>What is outside this reader’s scope?</strong></summary>
+
+Passcheck does not retrieve external credential, claim, anchor or private acceptance packages. It has no product profile validator or independent issuer-authority list. These limitations remain visible in the evidence report. The shared JSON describes the observations. It carries no independent signature and lacks the raw evidence needed to replay the entire check.
+
+</details>
 
 ## Trust model
 
-Passcheck is a read-only native app. Users trust the installed bundle to run the checks and display the result accurately. It has no wallet permissions, grouped grants, keys, payment or signing paths. Neither the app nor an index can move a user's funds through Passcheck. The reader never submits transactions or decides payment finality. A zero-confirmation entry lacks the block proof required for a passing inclusion check. The app relies on public headers and does not model miner collusion or verify the entire header chain. The index and explorer can withhold data, disagree or be unavailable. A cached report is a local snapshot with no independent signature.
+Users trust the installed native bundle to request the right records, perform the checks and display them accurately. Passcheck has no wallet permissions, grouped grants, keys, signing or payment paths. Neither the app nor an index can move a user’s funds through Passcheck.
 
-## Privacy and offline use
+The app never submits transactions or decides payment finality. A zero-confirmation entry lacks the block proof required for a passing inclusion check. Passcheck relies on public headers and does not verify the entire header chain or model miner collusion. One explorer supplies both headers and transaction copies. Public services may withhold data, disagree or be unavailable. A cached result records what the phone observed at its displayed time.
 
-The selected index receives the public identifier and supplies its signed policy. WhatsOnChain receives block heights and transaction references. Neither receives camera images. Use only public identifiers. Up to 20 recent reports are stored in the app's local AsyncStorage, subject to a size limit. History is unencrypted and can be cleared or individually deleted. A saved report is a dated observation. A fresh check needs internet access. Sharing sends a JSON report containing the public identifiers, journey, transaction references, checks and observation times to the destination you choose. The app removes its temporary share files when deleting a report and cleans up files older than a day on startup. Copies saved by other apps are outside its control. The export is not a signed certificate or an independently replayable evidence package.
+## Development and QA
 
-## Verify the build
+| Command | What it covers |
+| --- | --- |
+| `npm run check` | TypeScript checks for the app and tests. |
+| `npm test` | Offline tests including the [20 BSVA evidence vectors](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/fixtures/evidence-v2.json), identifier matching, damaged history, network selection, rate limits and cancellation. |
+| `npm run test:live` | The real Hearth 10 lookup, signed policy and explorer checks. Expects the three-entry history and five passing checks. |
+| `maestro test e2e/sample.yaml` | The sample on an installed standalone build, including the evidence filter and return navigation. |
 
-See [mobile QA](docs/qa.md) for the simulator matrix, coverage and reproducible Maestro commands.
+[Mobile QA and known limits](docs/qa.md) · [Design decisions and benchmarks](docs/design/2026-12-27-dpp-verifier-design.md)
 
-```sh
-npm run check
-npm test
-npm run test:live
-```
+<details>
+<summary><strong>Where to make changes</strong></summary>
 
-The npm overrides are scoped to Expo fingerprinting and SVG selector parsing. They pin patched versions of minimatch and css-select beyond their parents' declared ranges. Recheck both native bundles, fingerprint generation and the SVG adapter after changing them. Remove the overrides when the upstream dependencies include those fixes.
+| Area | Source |
+| --- | --- |
+| Navigation, cancellation and storage | [App.tsx](App.tsx) · [history.ts](src/history.ts) |
+| Label scanning, manual entry and help | [Start.tsx](src/Start.tsx) · [identity.ts](src/identity.ts) |
+| Public reads and evidence verification | [sources.ts](src/sources.ts) · [verify.ts](src/verify.ts) |
+| Progress, findings and report export | [Checking.tsx](src/Checking.tsx) · [Report.tsx](src/Report.tsx) · [findings.ts](src/findings.ts) |
+| Appearance and reusable controls | [ui.tsx](src/ui.tsx) · [PassportArt.tsx](src/PassportArt.tsx) |
+| Recorded evidence and automated flows | [Test fixtures](tests/fixtures) · [Maestro flows](e2e) |
 
-The offline suite includes the 20 unmodified [evidence v2 vectors](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/fixtures/evidence-v2.json) and recorded public Hearth 10 index data under tests/fixtures. The live test uses the real index, signed publisher policy and explorer. It expects the historical three-entry sample and all five checks to pass. Services and records may change. The app does not import test fixtures.
+The app does not import test fixtures. The npm overrides pin patched versions of minimatch for Expo fingerprinting and css-select for SVG parsing beyond their parents’ declared ranges. Recheck fingerprint generation, SVG selector matching and both native bundles before changing them. Remove the overrides when upstream releases include the fixes.
 
-With a standalone build installed, run `maestro test e2e/sample.yaml` on a connected emulator or simulator. The flow opens the mainnet sample, checks the model and five passing results, then opens the full evidence report. To test the camera separately, display the [Hearth 10 QR code](docs/hearth-10.png) on another screen and scan it in Passcheck. The QR contains only the sample product URL.
+</details>
 
-### Device checks
+## Credits and licences
 
-- Android API 36 emulator with a virtual rear camera. The sample shortcut and the QR scan each returned five passing checks for three entries. Checked the journey, evidence, theme change, camera denial and native sharing sheet. In airplane mode after restart, the [saved report](docs/screenshots/saved.png) retained its timestamp and a live recheck reported source unavailability.
-- iPhone 17 Pro simulator running iOS 26.5. The live sample Maestro flow passed.
-- These checks used mainnet. The test suite checks routing for testnet separately. A live testnet passport and real phone cameras still need device testing.
-
-See the [design and benchmark notes](docs/design/2026-12-27-dpp-verifier-design.md) for the trust model and product decisions. This is a private development build. The Passcheck icon comes from the BSVA battery demo. Hearth artwork comes from the BSVA DPP reference project under the licence in assets. The Expo foundation is adapted from BSV Browser. Preserve the licence and attribution files when redistributing.
+Passcheck adapts the Expo foundation of [BSV Browser](https://github.com/bsv-blockchain/bsv-browser). The icon comes from the BSVA battery demo and the Hearth 10 artwork from the BSVA DPP reference project. Preserve the [licence](LICENSE), [notice](NOTICE), [patent terms](PATENTS) and [asset licence](assets/LICENSE) when redistributing.
