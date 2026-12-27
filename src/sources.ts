@@ -14,6 +14,11 @@ export const sources = {
   }
 }
 const hexId = /^[a-f0-9]{64}$/i
+export function transactionUrl(network: Network, id: string) {
+  if (!hexId.test(id)) return
+  const host = network === 'main' ? 'whatsonchain.com' : network === 'test' ? 'test.whatsonchain.com' : undefined
+  if (host) return 'https://' + host + '/tx/' + id.toLowerCase()
+}
 export class SourceError extends Error {}
 export class NotFound extends Error {}
 export function cancelled(signal: AbortSignal) {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { View, Alert, Share, Modal, StyleSheet, TextInput, Keyboard } from 'react-native'
+import { View, Alert, Share, Modal, StyleSheet, TextInput, Keyboard, Linking } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Circle } from 'react-native-svg'
 import { File, Paths } from 'expo-file-system'
@@ -22,11 +22,13 @@ import {
   ShieldCheck,
   PackageOpen,
   Barcode,
+  ExternalLink,
   Trash2,
   ArrowRight,
   History
 } from 'lucide-react-native'
 import { identify } from './identity'
+import { transactionUrl } from './sources'
 import { core, outcome, statusOf, type Finding, type Result } from './verify'
 import { descriptions, labels, limit, freshness, exportReport, titles, explanation } from './findings'
 import {
@@ -342,6 +344,18 @@ function Identity({ r }: { r: Result }) {
     </Panel>
   )
 }
+function TransactionLink({ network, id }: { network: Result['network']; id: string }) {
+  const url = transactionUrl(network, id)
+  if (!url) return null
+  const open = async () => {
+    try {
+      await Linking.openURL(url)
+    } catch {
+      Alert.alert('Could not open WhatsOnChain', 'Copy the transaction ID above and search for it on WhatsOnChain.')
+    }
+  }
+  return <Button secondary icon={ExternalLink} label="View on WhatsOnChain" onPress={open} />
+}
 function Journey({ r }: { r: Result }) {
   const c = useColors()
   return (
@@ -386,10 +400,12 @@ function Journey({ r }: { r: Result }) {
             <Value label="Operation" value={e.op} />
             {e.block != null && <Value label="Block height" value={String(e.block)} />}
             <Value label="Transaction ID" value={e.id} copy />
+            <Value label="Passport output" value={String(e.out)} />
             <Value label="Author key" value={e.actor} copy />
             <T kind="small" color={c.dim}>
               Transaction copy · {labels[e.copy]}
             </T>
+            <TransactionLink network={r.network} id={e.id} />
           </Fold>
         </View>
       ))}

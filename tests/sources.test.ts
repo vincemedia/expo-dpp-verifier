@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { connections, retryDelay, SourceError } from '../src/sources'
+import { connections, retryDelay, SourceError, transactionUrl } from '../src/sources'
+
+test('journey links only open the correct network explorer for a transaction ID', () => {
+  const id = 'ab'.repeat(32)
+  assert.equal(transactionUrl('main', id), 'https://whatsonchain.com/tx/' + id)
+  assert.equal(transactionUrl('test', id.toUpperCase()), 'https://test.whatsonchain.com/tx/' + id)
+  for (const bad of ['', id.slice(1), id + '?redirect=x', 'https://example.com', 'x'.repeat(64)])
+    assert.equal(transactionUrl('main', bad), undefined)
+})
 
 test('increase retry delays and respect a longer delay in either Retry-After format', () => {
   assert.equal(retryDelay(null, 0), 2500)
