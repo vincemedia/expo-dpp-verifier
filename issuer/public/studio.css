@@ -912,3 +912,9 @@ h1 {
 #label {
   scroll-margin-top: 94px;
 }
+
+.mapping {border-bottom:1px solid var(--line);padding:.75rem 0;overflow-wrap:anywhere}
+.mapping summary {cursor:pointer;min-height:44px;padding:.6rem 0}
+.mapping .row {flex-wrap:wrap;gap:.5rem}
+.mapping label {min-height:44px}
+dialog pre {white-space:pre-wrap;overflow-wrap:anywhere}

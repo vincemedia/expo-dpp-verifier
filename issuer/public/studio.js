@@ -1,4 +1,6 @@
+import { mappingForm, mapCatalogue } from './mapping.js'
 import {
+  readiness,
   guide as draftGuide,
   practiceStep,
   sampleSerial,
@@ -270,7 +272,7 @@ async function inspect() {
  <strong>Serial ${h(item.serial)}</strong><p class="mono">GTIN ${h(item.gtin)}</p>${printable ? '<p>Scan to check the history</p>' : ''}</div>
  ${svg ? btn('expand', 'Enlarge QR', 'plain expand', 'expand') : ''}
  <p role="status">${msg}</p>
- ${!data.live && svg && ok ? phoneForm(confirmed(checked.tip)) : ''}
+ ${!data.live && svg && ok ? phoneForm(confirmed(checked.tip), item.events.length > 1) : ''}
  <details class="findings" ${checked.checks.some(([, s]) => s === 'fail') ? 'open' : ''}><summary>Check results</summary><ul>${findings}</ul></details>
  <p class="sub">${h(fmt(checked.checked))} · ${checked.issuerRevoked ? 'Issuer signing key revoked' : checked.authority === 'fail' ? 'Issuer authority failed' : checked.authority === 'pass' ? 'Issuer recognised by this installation' : 'Issuer authority unconfirmed'}</p>
  <div class="actions">${printable ? btn('print', 'Print label', '', 'print') : ''}
@@ -436,6 +438,16 @@ async function createDrafts() {
     await showInbox(id)
   }
 }
+async function catalogueRows() {
+  const csv = $('#csv').value
+  if (!csv || csv.length > 240000) throw Error('Choose or paste a CSV smaller than 240 KB first.')
+  const { parse } = await import('/csv-parser.js')
+  try {
+    return parse(csv, { bom: true, skip_empty_lines: true, max_record_size: 4096, to: 102 })
+  } catch {
+    throw Error('Check CSV quotes and the number of columns in each row.')
+  }
+}
 async function action(key) {
   const [go, arg] = key.split(':')
   switch (go) {
@@ -454,6 +466,26 @@ async function action(key) {
       return showInbox()
     case 'batch':
       return showInbox(arg)
+    case 'map-columns': {
+      const rows = await catalogueRows()
+      if (!rows[0]?.length || rows[0].length > 50) throw Error('Paste a CSV with up to 50 columns first.')
+      dialog(
+        'Map catalogue columns',
+        mappingForm(rows[0]),
+        btn('cancel', 'Cancel', 'secondary') + btn('use-columns', 'Apply mapping')
+      )
+      return
+    }
+    case 'use-columns': {
+      const rows = await catalogueRows()
+      const targets = Array.from(modal.querySelectorAll('.mapping input:checked'), el => el.value)
+      $('#csv').value = mapCatalogue(rows, targets)
+      $('#mapping-status').textContent =
+        'Mapped ' + (rows.length - 1) + ' rows. Check the remaining fields before sending.'
+      modal.close()
+      $('#csv').focus()
+      return
+    }
     case 'template':
       return download('passcheck.csv', sampleSheet(data), 'text/csv')
     case 'fill':
@@ -520,6 +552,13 @@ async function action(key) {
       $('#search').value = ''
       list()
       break
+    case 'practice-update': {
+      const current = practiceStep(data, confirmed)
+      if (current?.step !== 4) return
+      selected = current.item
+      edit(false)
+      return
+    }
     case 'practice': {
       const current = practiceStep(data, confirmed)
       if (!current) return
@@ -624,11 +663,7 @@ async function action(key) {
       )
       break
     case 'help':
-      dialog(
-        'Before you print',
-        `<ol class="steps"><li>1. Use your licensed product numbers and a domain you control.</li><li>2. Set up separate Testnet and Mainnet workspaces with a registered publisher, a funded wallet and secure storage.</li><li>3. Rehearse with fictional data, then approve each real transaction. Check the public history from a second device before releasing a label.</li></ol><p>Registration permits publishing. Issuer authority requires a separate independent review.</p>`,
-        btn('cancel', 'Got it')
-      )
+      dialog('Before you print', readiness(data), btn('cancel', 'Got it'))
       break
   }
 }
@@ -689,7 +724,7 @@ document.addEventListener('submit', e => {
         return
       }
       sessionStorage.setItem('practice:' + selected.tip, 'matched')
-      form.outerHTML = phoneForm(true)
+      form.outerHTML = phoneForm(true, selected.events.length > 1)
       $('#label .complete button')?.focus()
       return
     }
@@ -729,6 +764,8 @@ void run(async () => {
 })
 
 document.addEventListener('change', e => {
+  if (e.target.matches('.mapping input'))
+    e.target.closest('details').querySelector('strong').textContent = e.target.value || 'Skip'
   if (e.target.matches('[data-select-item]')) return board.select(e.target)
   if (e.target.id !== 'csv-file') return
   const file = e.target.files[0],

@@ -23,3 +23,27 @@ test('the practice guide resumes without overwriting items or appearing for live
     assert.equal(matchesPhone({ ...check, ...change }, item.tip, 'ABC123'), false)
   assert.equal(matchesPhone(check, item.tip, '000000'), false)
 })
+import { mapCatalogue, suggestions, mappingForm } from '../public/mapping.js'
+import { parse } from 'csv-parse/sync'
+test('the updated QR needs its own match after the original', () => {
+  const data = {
+    live: false,
+    models: [{ gtin: 'test' }],
+    items: [{ gtin: 'test', status: 'draft', tip: 'new', events: [{ id: 'old' }, { id: 'new' }] }]
+  }
+  assert.equal(practiceStep(data, (tip: string) => tip === 'old')?.step, 5)
+  assert.equal(practiceStep(data, () => true)?.step, 6)
+  assert.equal(practiceStep(data, () => false)?.step, 3)
+})
+test('mapping preserves text, quotes and zeros, drops unselected columns and rejects ambiguity', () => {
+  const headers = ['GTIN-14', 'Serial Number', 'Product name', '<script>']
+  const rows = [headers, ['001', '000023', 'Box, "Blue"', 'private']]
+  assert.doesNotMatch(mappingForm(headers), /<script>/)
+  const output = mapCatalogue(rows, suggestions(headers))
+  assert.deepEqual(parse(output), [
+    ['gtin', 'serial', 'name'],
+    ['001', '000023', 'Box, "Blue"']
+  ])
+  assert.throws(() => mapCatalogue(rows, ['gtin', 'serial', 'serial', '']))
+  assert.throws(() => mapCatalogue(rows, ['gtin', '', '', '']))
+})

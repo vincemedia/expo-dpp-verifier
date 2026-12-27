@@ -226,6 +226,7 @@ export function application(
     res.sendFile(resolve('../node_modules/@expo-google-fonts/outfit/600SemiBold/Outfit_600SemiBold.ttf'))
   )
   app.get('/logo.png', (_, res) => res.sendFile(resolve('../assets/passcheck.png')))
+  app.get('/csv-parser.js', (_, res) => res.sendFile(resolve('node_modules/csv-parse/dist/esm/sync.js')))
   app.use(express.static(resolve('public')))
   app.use((err: any, _req: any, res: any, _next: any) => {
     if (err instanceof Problem) return res.status(err.status).json({ error: err.message })

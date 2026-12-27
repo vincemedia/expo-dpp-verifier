@@ -24,6 +24,7 @@ export function inbox(response, data) {
  <label>Batch ID<input required name="batchId" pattern="[A-Za-z0-9_\\-]{1,64}" maxlength="64" value="import-${crypto.randomUUID().slice(0, 8)}"><small>Reuse this ID to retry the same import.</small></label>
  <label>Choose a CSV file<input type="file" id="csv-file" accept=".csv,text/csv"></label>
  <label>Or paste rows with headers<textarea required id="csv" name="csv" placeholder="gtin,serial" spellcheck="false"></textarea></label>
+ <div class="row">${btn('map-columns', 'Map my columns', 'secondary', 'arrow')}<small id="mapping-status" role="status">Match catalogue headers and skip private fields before sending.</small></div>
  <details><summary>Which columns do I need?</summary><p>For saved products, use gtin and serial. For new products, fill out the template. Repeat product details for each serial. ${data.live ? 'Use your licensed item reference or full GTIN on Mainnet. Testnet requires nine reference digits. Studio supplies the business name and contact.' : 'Use nine reference digits. Only use fictional details.'}</p></details>
  <button>Validate & review</button><small>No passports are signed during import.</small></form>
  <div class="stack"><section class="card"><h2>Saved batches</h2>${rows || '<p>Your first validated batch will appear here. Return anytime to finish it.</p>'}${btn('imports', 'Refresh batches', 'plain')}</section>
