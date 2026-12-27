@@ -14,7 +14,7 @@ import {
   Keyboard as Keys
 } from 'lucide-react-native'
 import { Home, Manual, Scan, About } from './src/Start'
-import { HistoryPage, PastRow, Report } from './src/Report'
+import { HistoryPage, PastRow, Report, pruneExports } from './src/Report'
 import { Page, T, Panel, Header, Tap, Button, useColors, row, grow, fonts } from './src/ui'
 import { InputError, EvidenceError, SAMPLE, type Network } from './src/identity'
 import { SourceError, NotFound } from './src/sources'
@@ -40,17 +40,23 @@ function Reader() {
     request = useRef<Request>({ text: '', network: 'main', exact: false })
   const historyRef = useRef<Result[]>([])
   const store = async (items: Result[]) => {
+    const previous = historyRef.current
     historyRef.current = items
     setHistory(items)
     try {
       if (items.length) await AsyncStorage.setItem(historyKey, JSON.stringify(items))
       else await AsyncStorage.removeItem(historyKey)
     } catch {
+      if (historyRef.current === items) {
+        historyRef.current = previous
+        setHistory(previous)
+      }
       Alert.alert('Storage unavailable', 'The change could not be saved to this device.')
     }
   }
   useEffect(() => {
     let current = true
+    pruneExports()
     AsyncStorage.getItem(historyKey)
       .then(raw => {
         if (current) {
@@ -124,7 +130,11 @@ function Reader() {
       setSaved(false)
       from.current = 'home'
       show('report')
-      await store(mergeHistory(historyRef.current, r))
+      try {
+        await store(mergeHistory(historyRef.current, r))
+      } catch {
+        Alert.alert('Report not saved', 'This report is too large for local history. You can still share it.')
+      }
     } catch (err) {
       if (controller.signal.aborted) return
       setError(err)
@@ -151,6 +161,7 @@ function Reader() {
           text: 'Delete',
           style: 'destructive',
           onPress: () => {
+            pruneExports(true)
             void store(r ? historyRef.current.filter(i => i !== r) : [])
             if (screen === 'report') {
               setResult(undefined)
@@ -220,6 +231,7 @@ function Reader() {
         <Report
           r={result}
           saved={saved}
+          stored={history.includes(result)}
           back={back}
           recheck={() => check(result.requested, result.network, result.exact)}
           remove={() => remove(result)}

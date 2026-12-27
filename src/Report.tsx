@@ -95,6 +95,19 @@ function Checks({ r, ids }: { r: Result; ids: readonly Finding[] }) {
     </Panel>
   )
 }
+// Android can finish the chooser before the recipient has opened its file.
+// Keep recent handoffs available, then clean only our exports on startup or deletion.
+export function pruneExports(all = false) {
+  try {
+    for (const file of Paths.cache.list()) {
+      if (!(file instanceof File)) continue
+      const match = /^Passcheck-(\d+)\.json$/.exec(file.name)
+      if (match && (all || Date.now() - Number(match[1]) > 86400000)) file.delete()
+    }
+  } catch {
+    // The OS may already have evicted a temporary file.
+  }
+}
 async function shareReport(r: Result, saved: boolean) {
   try {
     const contents = JSON.stringify(exportReport(r, saved), null, 2)
@@ -284,6 +297,7 @@ function Journey({ r }: { r: Result }) {
 export function Report({
   r,
   saved,
+  stored,
   back,
   recheck,
   remove,
@@ -291,6 +305,7 @@ export function Report({
 }: {
   r: Result
   saved: boolean
+  stored: boolean
   back: () => void
   recheck: () => void
   remove: () => void
@@ -398,12 +413,14 @@ export function Report({
       </View>
       <Button secondary icon={Share2} label="Share JSON report" onPress={share} />
       <Button icon={ShieldCheck} label="Check another passport" onPress={another} />
-      <Tap label="Delete saved report" onPress={remove} style={row}>
-        <Trash2 color={c.danger} size={17} />
-        <T color={c.danger} kind="small">
-          Delete saved report
-        </T>
-      </Tap>
+      {stored && (
+        <Tap label="Delete saved report" onPress={remove} style={row}>
+          <Trash2 color={c.danger} size={17} />
+          <T color={c.danger} kind="small">
+            Delete saved report
+          </T>
+        </Tap>
+      )}
     </Page>
   )
 }

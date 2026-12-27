@@ -144,3 +144,32 @@ test('testnet reads go to a dedicated index and use its own trust anchor', async
   assert.ok(get.mock.calls.every(c => String(c.arguments[0]) === sources.test.index + '/lookup'))
   assert.notEqual(Object.values(sources.main.operators)[0], Object.values(sources.test.operators)[0])
 })
+
+test('discard corrupt saved rows independently, including invalid render values and mismatched subjects', async () => {
+  const valid = await run()
+  const check = valid.report.checks[0]!
+  const reports = [
+    null,
+    { ...valid, network: 'test' },
+    { ...valid, subject: '' },
+    { ...valid, facts: [null] },
+    { ...valid, entries: [null] },
+    { ...valid, entries: [{ ...valid.entries[0], note: {} }] },
+    { ...valid, report: { ...valid.report, checkedAt: 'bad time' } },
+    ...[{ name: 'unknown' }, { status: 'broken' }, { evidenceRefs: null }, { reasonCode: 4 }].map(change => ({
+      ...valid,
+      report: { ...valid.report, checks: [{ ...check, ...change }, ...valid.report.checks.slice(1)] }
+    })),
+    valid
+  ]
+  const restored = readHistory(JSON.stringify(reports))
+  assert.equal(restored.length, 1)
+  assert.equal(restored[0]!.subject, valid.subject)
+  assert.equal(outcome(restored[0]!), 'passed')
+})
+test('an oversized report cannot evict readable history or overflow storage', async () => {
+  const valid = await run()
+  const history = [valid]
+  assert.throws(() => mergeHistory(history, { ...valid, facts: [['note', 'a'.repeat(420000)]] }), RangeError)
+  assert.deepEqual(history, [valid])
+})
