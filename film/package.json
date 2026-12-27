@@ -1,0 +1,11 @@
+{
+  "name": "passcheck-film",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.88"
+  }
+}
