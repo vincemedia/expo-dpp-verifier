@@ -6,9 +6,11 @@
 
 ### See the history behind a product’s QR code.
 
-<a href="docs/media/passcheck.mp4"><img src="docs/media/passcheck.gif" width="100%" alt="Passcheck checks a Hearth 10 battery passport on an iPhone. Five history checks pass. The reader opens the product journey, inspects unchecked issuer authority and returns to a dated report."></a>
+<a href="docs/media/passcheck.mp4"><img src="docs/media/passcheck.gif" width="270" alt="Watch Passcheck find the installation date of a Hearth 10 battery and show which parts of its passport could be verified."></a>
 
-**[▶ Watch the 24-second tour](docs/media/passcheck.mp4)** · [Follow the screenshots](#a-tour-of-passcheck) · [Open the sample label](docs/hearth-10.png)
+**[▶ Watch the 64-second explainer](docs/media/passcheck.mp4)** · [English captions](docs/media/passcheck.vtt) · [24-second silent tour](docs/media/passcheck-quick.mp4)
+
+[Follow the screenshots](#a-tour-of-passcheck) · [Open the sample label](docs/hearth-10.png) · [How we made the film](film/README.md)
 
 [![iOS and Android](https://img.shields.io/badge/iOS_%2B_Android-React_Native-213992?style=flat-square)](app.json)
 [![Expo 57](https://img.shields.io/badge/Expo-57-2446EF?style=flat-square)](package.json)
