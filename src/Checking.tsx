@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { ActivityIndicator, View } from 'react-native'
+import { useMotion } from './EmptyArt'
+import { Animated, ActivityIndicator, View } from 'react-native'
 import { Check, Circle, X } from 'lucide-react-native'
 import { type Network } from './identity'
 import { Button, Header, Page, Panel, T, useColors, grow, row } from './ui'
@@ -22,6 +23,7 @@ export function Checking({
   cancel: () => void
 }) {
   const c = useColors()
+  const { beat } = useMotion()
   const [delayed, setDelayed] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => setDelayed(true), 12000)
@@ -30,7 +32,22 @@ export function Checking({
   return (
     <Page header={<Header title="Checking passport" back={cancel} />}>
       <View style={{ flexGrow: 1, justifyContent: 'center', gap: 20 }}>
-        <PassportArt height={124} />
+        <View accessible={false} style={{ alignItems: 'center' }}>
+          <PassportArt height={124} />
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              height: 3,
+              top: 60,
+              borderRadius: 2,
+              width: 124,
+              backgroundColor: c.brand,
+              opacity: beat.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, 0.65, 0, 0.65, 0] }),
+              transform: [{ translateY: beat.interpolate({ inputRange: [0, 0.5, 1], outputRange: [-51, 51, -51] }) }]
+            }}
+          />
+        </View>
         <View style={{ alignItems: 'center', gap: 6 }}>
           <T kind="tag" color={c.brand}>
             {network === 'test' ? 'TEST MODE · ' : ''}STEP {stage.n + 1} OF {steps.length}

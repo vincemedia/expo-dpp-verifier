@@ -9,7 +9,7 @@ const center = { alignItems: 'center', justifyContent: 'center' } as const
 const absolute = { position: 'absolute' } as const
 
 // The same two beats as bsv-desktop. Only native opacity and transforms change per frame.
-function useMotion() {
+export function useMotion() {
   const [motion] = useState(() => ({ beat: new Animated.Value(0.5), drift: new Animated.Value(0.5) }))
   useEffect(() => {
     let active = AppState.currentState === 'active'

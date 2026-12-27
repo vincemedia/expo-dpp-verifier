@@ -5,6 +5,12 @@ import Svg, { Circle } from 'react-native-svg'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import {
+  Pin,
+  PinOff,
+  Stamp,
+  ArrowLeftRight,
+  Archive,
+  FilePenLine,
   CircleCheck,
   CircleX,
   CircleMinus,
@@ -31,12 +37,15 @@ import {
   type LucideIcon,
   History
 } from 'lucide-react-native'
+import { ProductArt } from './ProductArt'
 import { ShareCard } from './ShareCard'
 import { Offline } from './Offline'
 import { identify } from './identity'
 import { EmptyState } from './EmptyState'
 import { filterHistory, type HistoryFilter } from './history'
 import {
+  recency,
+  differences,
   labelDifference,
   recheckSummary,
   shareSummary,
@@ -145,10 +154,11 @@ function CheckOverview({ r }: { r: Result }) {
       </Fold>
       <Divider />
       <Fold icon={Info} title="What can’t this prove?">
+        <CheckRow id="issuerAuthority" r={r} />
+        <CheckRow id="schema" r={r} />
         <T kind="small">Anyone can copy a QR code. Even a matching serial number can appear on a fake item.</T>
         <T kind="small" color={c.dim}>
-          Passcheck can’t confirm the product details are true or the company had the right to issue this passport. It
-          can’t prove ownership or that the product meets legal standards.
+          Passcheck can’t prove ownership, that product details are true or that the product meets legal standards.
         </T>
       </Fold>
     </Panel>
@@ -215,9 +225,11 @@ export function PastRow({ r, open, remove }: { r: Result; open: () => void; remo
       <Tap
         style={{ ...row, ...grow, paddingVertical: 7 }}
         onPress={open}
-        label={'Saved report for ' + r.name + ', ' + title + ', ' + stamp(r.report.checkedAt)}
+        label={
+          'Saved report for ' + r.name + (r.pinned ? ', Pinned' : '') + ', ' + title + ', ' + stamp(r.report.checkedAt)
+        }
       >
-        {r.sample ? <ProductImage size={54} /> : <Box color={c.brand} size={25} />}
+        {r.sample ? <ProductImage size={54} /> : <ProductArt r={r} size={54} />}
         <View style={grow}>
           <T kind="label" lines={1}>
             {r.name}
@@ -227,6 +239,7 @@ export function PastRow({ r, open, remove }: { r: Result; open: () => void; remo
             {id.serial ?? r.subject}
           </T>
           <T kind="caption" color={c.dim}>
+            {r.pinned ? '★ ' : ''}
             {stamp(r.report.checkedAt)}
           </T>
           {remove && (
@@ -523,12 +536,25 @@ function LabelCheck({ serial, sample }: { serial: string; sample: boolean }) {
 }
 
 function Identity({ r }: { r: Result }) {
+  const highlights = r.facts
+    .filter(([key]) =>
+      [
+        'Manufacturer',
+        'Brand',
+        'Model',
+        'Guarantee',
+        'Warranty until',
+        'Renewable content',
+        'Recycled content'
+      ].includes(key)
+    )
+    .slice(0, 4)
   const c = useColors(),
     id = identify(r.subject)
   return (
     <Panel style={{ gap: 8 }}>
       <View style={row}>
-        {r.sample ? <ProductImage size={78} /> : <Box size={32} color={c.brand} />}
+        {r.sample ? <ProductImage size={78} /> : <ProductArt r={r} />}
         <View style={grow}>
           <T kind="tag" color={r.sample ? c.sample : c.brand}>
             {r.sample ? 'FICTIONAL SAMPLE' : r.network === 'main' ? 'PRODUCT' : 'TEST PASSPORT'}
@@ -547,6 +573,15 @@ function Identity({ r }: { r: Result }) {
       {id.serial && (
         <>
           <LabelCheck serial={id.serial} sample={r.sample} />
+          <Divider />
+        </>
+      )}
+      {highlights.length > 0 && (
+        <>
+          <T kind="tag" color={c.dim}>
+            AS REPORTED
+          </T>
+          <T kind="small">{highlights.map(([key, v]) => key + ' · ' + v).join('\n')}</T>
           <Divider />
         </>
       )}
@@ -587,10 +622,11 @@ function TransactionLink({ network, id }: { network: Result['network']; id: stri
   return <Button secondary icon={ExternalLink} label="View on WhatsOnChain" onPress={open} />
 }
 function Journey({ r, previous }: { r: Result; previous?: Result }) {
+  const [shown, show] = useState(5)
   const c = useColors()
   return (
     <Panel style={{ paddingVertical: 6, gap: 0 }}>
-      {r.entries.map((e, i) => (
+      {r.entries.slice(0, shown).map((e, i) => (
         <View key={e.id} style={{ paddingVertical: 5 }}>
           {i > 0 && (
             <View style={{ position: 'absolute', left: 15, top: 0, height: 35, width: 2, backgroundColor: c.ice }} />
@@ -611,9 +647,16 @@ function Journey({ r, previous }: { r: Result; previous?: Result }) {
                   justifyContent: 'center'
                 }}
               >
-                <T kind="label" maxFontSizeMultiplier={1.2} color={c.brand}>
-                  {i + 1}
-                </T>
+                {React.createElement(
+                  e.op === 'ISSUE'
+                    ? Stamp
+                    : e.op === 'RETIRE'
+                      ? Archive
+                      : e.op === 'TRANSFER'
+                        ? ArrowLeftRight
+                        : FilePenLine,
+                  { size: 17, color: c.brand }
+                )}
               </View>
             }
             title={journeyTitle(e)}
@@ -626,6 +669,15 @@ function Journey({ r, previous }: { r: Result; previous?: Result }) {
               .join(' · ')}
             color={e.copy === 'fail' ? c.danger : e.copy === 'unknown' ? c.warning : undefined}
           >
+            <T kind="small">
+              {e.op === 'ISSUE'
+                ? 'This entry started the passport.'
+                : e.op === 'TRANSFER'
+                  ? 'Control of the passport changed hands.'
+                  : e.op === 'RETIRE'
+                    ? 'The passport was taken out of use.'
+                    : 'The publisher added information to the passport.'}
+            </T>
             <Value label="Operation" value={e.op} />
             {e.note && e.op !== 'UPDATE' && <Value label="Recorded note" value={e.note} />}
             {e.block != null && <Value label="Block height" value={String(e.block)} />}
@@ -639,6 +691,9 @@ function Journey({ r, previous }: { r: Result; previous?: Result }) {
           </Fold>
         </View>
       ))}
+      {shown < r.entries.length && (
+        <Button secondary label="Show more entries" icon={History} onPress={() => show(shown + 10)} />
+      )}
     </Panel>
   )
 }
@@ -648,6 +703,8 @@ export function Report({
   preserved,
   saved,
   stored,
+  pinned,
+  pin,
   back,
   recheck,
   remove,
@@ -658,6 +715,8 @@ export function Report({
   preserved: boolean
   saved: boolean
   stored: boolean
+  pinned: boolean
+  pin: () => void
   back: () => void
   recheck: () => void
   remove: () => void
@@ -669,6 +728,7 @@ export function Report({
   const close = () => setDetail(null)
   const full = detail !== null
   const passed = core.filter(id => statusOf(r, id) === 'pass').length
+  const changes = previous ? differences(previous, r) : []
   const state = r.report.observations.latestState
   const share = () => shareReport(r, saved)
   const summaryText = shareSummary(r, saved)
@@ -780,6 +840,10 @@ export function Report({
               </View>
             </View>
             <T>{explanation(r)}</T>
+            <T kind="small" color={state === 'observed' && r.entries.at(-1)?.op !== 'RETIRE' ? c.dim : c.warning}>
+              {recency(r)}
+              {saved && Date.now() - Date.parse(r.report.checkedAt) > 86400000 ? ' · Over a day old' : ''}
+            </T>
             <View style={{ ...row, gap: 8, alignItems: 'flex-start' }}>
               <Info color={c.ink} size={17} />
               <T kind="small" style={grow}>
@@ -800,6 +864,23 @@ export function Report({
               </T>
             </View>
           )}
+          {!!changes.length && !saved && (
+            <Panel>
+              <Fold icon={History} title="What changed?" open>
+                {changes.map(({ key, from, to }) => (
+                  <View key={key} style={{ gap: 4 }}>
+                    <T kind="label">{key}</T>
+                    <T kind="small" color={c.dim}>
+                      {from}
+                    </T>
+                    <T kind="small" color={c.brand}>
+                      → {to}
+                    </T>
+                  </View>
+                ))}
+              </Fold>
+            </Panel>
+          )}
           {preserved && (
             <T kind="small" color={c.warning}>
               This incomplete check is shown here only. Your earlier report is still in History.
@@ -819,6 +900,14 @@ export function Report({
             </Panel>
           )}
           <Identity r={r} />
+          {stored && (
+            <Button
+              secondary
+              icon={pinned ? PinOff : Pin}
+              label={pinned ? 'Unpin from history' : 'Pin to history'}
+              onPress={pin}
+            />
+          )}
           <CheckOverview r={r} />
           <T kind="heading">Product journey</T>
           <Journey r={r} previous={previous} />

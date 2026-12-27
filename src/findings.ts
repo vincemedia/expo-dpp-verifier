@@ -94,7 +94,7 @@ export const titles = {
 export function explanation(r: Result) {
   switch (outcome(r)) {
     case 'passed':
-      return 'The history matches this passport and the public records we found.'
+      return 'The history matches the public records we found. Now compare the serial number with the label.'
     case 'partial':
       return 'We couldn’t check everything. Try again later. An incomplete check doesn’t mean the item is fake.'
     case 'failed':

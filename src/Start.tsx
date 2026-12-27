@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { View, Platform, TextInput, Linking, AppState, useWindowDimensions, ActivityIndicator } from 'react-native'
+import * as Haptics from 'expo-haptics'
 import { Offline } from './Offline'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import * as Clipboard from 'expo-clipboard'
@@ -120,6 +121,12 @@ export function Home({
     { width, height, fontScale } = useWindowDimensions()
   const { picking, choose, photoError } = usePhoto(actions.review)
   const returning = !!children
+  const [lesson, setLesson] = useState(0)
+  const lessons = [
+    'Try a fictional battery with a real history. No camera needed.',
+    'Look for five checks. They tell you if the history matches the public records.',
+    'Compare the serial number on the result with the label. Even a real QR code can be copied.'
+  ]
   return (
     <Page
       header={
@@ -211,6 +218,27 @@ export function Home({
           </View>
         </Tap>
       </View>
+      {!returning && (
+        <Panel>
+          <Fold icon={FileSearch} title="Guide me through the sample">
+            <T kind="tag" color={c.brand}>
+              {lesson + 1} / 3
+            </T>
+            <T>{lessons[lesson]}</T>
+            <Button
+              secondary
+              icon={ArrowRight}
+              label={lesson < 2 ? 'Next' : 'Check Hearth 10'}
+              onPress={() => (lesson < 2 ? setLesson(lesson + 1) : actions.sample())}
+            />
+            {lesson > 0 && (
+              <Tap label="Previous step" onPress={() => setLesson(lesson - 1)}>
+                <T color={c.brand}>Previous step</T>
+              </Tap>
+            )}
+          </Fold>
+        </Panel>
+      )}
       {children}
       <Tap label="How Passcheck works" onPress={actions.info} style={{ ...row, gap: 7, marginTop: 'auto' }}>
         <ShieldCheck color={c.dim} size={17} />
@@ -510,7 +538,9 @@ export function Scan({
     held.current = true
     light(false)
     try {
-      check(parseInput(data).requested, network)
+      const link = parseInput(data).requested
+      void Haptics.selectionAsync().catch(() => {})
+      check(link, network)
     } catch {
       setError('code')
     }
@@ -668,6 +698,20 @@ export function About({ back, network, change }: { back: () => void } & NetworkC
             Compare the serial number on the item with the one in the passport. If they differ, check for typos and ask
             the seller before you rely on the record.
           </T>
+        </Fold>
+        <Divider />
+        <Fold icon={CircleHelp} title="Words you might see">
+          <T kind="label">GTIN</T>
+          <T>The product code. Many items share it. A serial number picks out one item.</T>
+          <T kind="label">Digital signature</T>
+          <T>
+            A way to check who signed an entry with a particular key and whether it changed later. The key alone can’t
+            name a company.
+          </T>
+          <T kind="label">Block</T>
+          <T>A batch of public records. Its height tells you where it sits in the chain.</T>
+          <T kind="label">Mainnet / Testnet</T>
+          <T>Mainnet is the live network. Testnet is for practice and development.</T>
         </Fold>
         <Divider />
         <Fold icon={Globe2} title="Where is my data sent?">

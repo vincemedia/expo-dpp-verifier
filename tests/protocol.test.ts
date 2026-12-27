@@ -441,3 +441,37 @@ test('pins survive rechecks and the 20 item limit', async () => {
   assert.equal(mergeHistory(rows, r)[0]!.pinned, true)
   assert.equal(togglePin(rows, r)[0]!.pinned, false)
 })
+
+import { recency, differences } from '../src/findings'
+test('a later retirement and changed facts remain visible even with matching history', async () => {
+  const r = await run()
+  const second = {
+    ...r,
+    entries: [...r.entries, { ...r.entries.at(-1)!, op: 'RETIRE' }],
+    facts: [...r.facts, ['Model', 'A2'] as [string, string]]
+  }
+  assert.equal(recency(second), 'Passport retired')
+  assert.ok(differences(r, second).some(c => c.to === 'Passport retired'))
+  assert.ok(differences(r, second).some(c => c.to === 'A2'))
+})
+test('100-entry reports fit, search, compare and export within a bounded local budget', async t => {
+  const r = await run()
+  const full = {
+    ...r,
+    entries: Array.from({ length: 100 }, (_, i) => ({
+      ...r.entries[0]!,
+      id: i.toString(16).padStart(64, '0'),
+      note: 'a'.repeat(160)
+    }))
+  }
+  const start = performance.now()
+  const items = mergeHistory([], full)
+  for (let i = 0; i < 50; i++) {
+    assert.equal(searchHistory(items, 'Hearth').length, 1)
+    assert.deepEqual(differences(full, full), [])
+    assert.equal(JSON.parse(JSON.stringify(exportReport(full, true))).journey.length, 100)
+  }
+  const elapsed = performance.now() - start
+  t.diagnostic('50 report operations in ' + Math.round(elapsed) + ' ms on host')
+  assert.ok(elapsed < 3000)
+})

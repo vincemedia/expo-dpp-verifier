@@ -13,8 +13,18 @@ import { HistoryPage, PastRow, Report, pruneExports } from './src/Report'
 import { Page, T, Panel, Header, Tap, Fold, Button, useColors, row, grow, fonts } from './src/ui'
 import { InputError, EvidenceError, incomingLink, SAMPLE, type Network } from './src/identity'
 import { connections, SourceError, NotFound } from './src/sources'
-import { verify, type Result } from './src/verify'
-import { readHistory, mergeHistory, historyKey, savedFor, keepPrevious, type HistoryFilter } from './src/history'
+import * as Haptics from 'expo-haptics'
+import { verify, outcome, type Result } from './src/verify'
+import {
+  togglePin,
+  sameProduct,
+  readHistory,
+  mergeHistory,
+  historyKey,
+  savedFor,
+  keepPrevious,
+  type HistoryFilter
+} from './src/history'
 
 type Route = 'home' | 'scan' | 'manual' | 'about' | 'history' | 'report' | 'checking' | 'error'
 type Request = { text: string; network: Network; exact: boolean; previous?: Result }
@@ -135,6 +145,11 @@ function Reader() {
         { exact, previous }
       )
       if (controller.signal.aborted) return
+      void Haptics.notificationAsync(
+        outcome(r) === 'passed' && r.entries.at(-1)?.op !== 'RETIRE'
+          ? Haptics.NotificationFeedbackType.Success
+          : Haptics.NotificationFeedbackType.Warning
+      ).catch(() => {})
       setResult(r)
       setSaved(false)
       setComparison(previous)
@@ -174,7 +189,7 @@ function Reader() {
           style: 'destructive',
           onPress: () => {
             pruneExports(true)
-            void store(r ? historyRef.current.filter(i => i !== r) : [])
+            void store(r ? historyRef.current.filter(i => !sameProduct(i, r)) : [])
             if (screen === 'report') {
               setResult(undefined)
               back()
@@ -203,6 +218,8 @@ function Reader() {
   }
   const args = { back, network, change, check }
   if ((!loaded && !fontError) || !ready) return <ActivityIndicator style={grow} color={c.brand} />
+  const stored =
+    result && history.find(item => sameProduct(result, item) && item.report.checkedAt === result.report.checkedAt)
   switch (screen) {
     case 'home':
       return (
@@ -221,7 +238,7 @@ function Reader() {
             <View style={{ gap: 4 }}>
               <View style={row}>
                 <T kind="heading" style={grow}>
-                  Recent checks
+                  {history.some(item => item.pinned) ? 'Pinned and recent' : 'Recent checks'}
                 </T>
                 <Tap label="View history" style={{ ...row, gap: 5 }} onPress={list}>
                   <T color={c.brand} kind="small">
@@ -266,9 +283,20 @@ function Reader() {
         <Report
           r={result}
           previous={comparison}
-          preserved={!saved && !history.includes(result) && history.some(r => keepPrevious(r, result))}
+          preserved={!saved && !stored && history.some(r => keepPrevious(r, result))}
           saved={saved}
-          stored={history.includes(result)}
+          stored={!!stored}
+          pinned={!!stored?.pinned}
+          pin={() => {
+            try {
+              void store(togglePin(historyRef.current, result))
+            } catch {
+              Alert.alert(
+                'Can’t pin this report',
+                'Keep up to five pins. Unpin another report or free up space in History.'
+              )
+            }
+          }}
           back={back}
           recheck={() => check(result.requested, result.network, result.exact, result)}
           remove={() => remove(result)}
