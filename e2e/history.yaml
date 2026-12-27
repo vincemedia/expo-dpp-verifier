@@ -1,0 +1,35 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- tapOn: "History"
+- tapOn: "Saved report for Hearth 10.*"
+- assertVisible: "Saved report · .*"
+- tapOn: "Product details"
+- scrollUntilVisible:
+    element: "Copy Serial number"
+- tapOn: "Copy Serial number"
+- scrollUntilVisible:
+    element: "Passport issued.*"
+- tapOn: "Passport issued.*"
+- scrollUntilVisible:
+    element: "Copy Transaction ID"
+- scrollUntilVisible:
+    element: "Full evidence report"
+    direction: UP
+- tapOn: "Full evidence report"
+- assertVisible: "Evidence report"
+- assertVisible: "Saved · .*"
+- tapOn: "Back"
+- assertVisible: "Check result"
+- tapOn: "Back"
+- assertVisible: "History"
+- tapOn: "Delete Hearth 10"
+- tapOn: "(?i)cancel"
+- assertVisible: "Delete Hearth 10"
+- tapOn: "Delete Hearth 10"
+- tapOn: "(?i)delete"
+- assertNotVisible: "Delete Hearth 10"
+- stopApp
+- launchApp
+- tapOn: "History"
+- assertNotVisible: "Delete Hearth 10"

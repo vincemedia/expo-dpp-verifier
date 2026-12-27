@@ -1,0 +1,12 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- tapOn: "Scan QR code"
+- extendedWaitUntil:
+    visible: "Scan interrupted"
+    timeout: 10000
+- tapOn: "Scan again"
+- assertVisible: "Scan interrupted"
+- tapOn: "Paste or type a link"
+- assertVisible:
+    id: "passport-input"

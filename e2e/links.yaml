@@ -1,0 +1,19 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- openLink: "passcheck://check?link=https%3A%2F%2Fexample.com%2Fpassport%2FFIRST"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible:
+    id: "passport-input"
+- tapOn: "Toggle exact ID entry"
+- tapOn: "Testnet"
+- openLink: "passcheck://check?link=https%3A%2F%2Fexample.com%2Fpassport%2FSECOND"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Passport link"
+- assertVisible:
+    text: "Testnet"
+    selected: true

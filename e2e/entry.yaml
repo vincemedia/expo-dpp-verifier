@@ -1,0 +1,35 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- tapOn: "How it works and network"
+- tapOn: "Testnet"
+- tapOn: "Back"
+- assertVisible: "Switch network"
+- tapOn: "Paste or type a link"
+- tapOn:
+    id: "passport-input"
+- inputText: "https://example.com/unrelated"
+- hideKeyboard
+- tapOn: "Check passport"
+- assertVisible: "Link not recognised"
+- tapOn: "Edit link or network"
+- assertVisible:
+    id: "passport-input"
+- tapOn: "Toggle exact ID entry"
+- tapOn: "Check passport"
+- extendedWaitUntil:
+    visible: "No passport found"
+    timeout: 30000
+- tapOn: "Edit link or network"
+- assertVisible: "Passport ID"
+- tapOn: "Back"
+- tapOn: "Switch network"
+- tapOn: "Mainnet"
+- tapOn: "Back"
+- tapOn:
+    text: "Check Hearth 10 sample on mainnet"
+    waitToSettleTimeoutMs: 100
+- tapOn:
+    text: "Cancel check"
+    waitToSettleTimeoutMs: 100
+- assertVisible: "Check a passport"
