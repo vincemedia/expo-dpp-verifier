@@ -726,7 +726,7 @@ details {
   .grid > *:not(.label),
   .no-print,
   #error,
-  .label > :not(.ticket) {
+  #label > :not(.ticket) {
     display: none !important;
   }
   .grid,
@@ -830,4 +830,51 @@ h1 {
 }
 .title > div {
   min-width: 0;
+}
+#monitor-filters button {
+  font-size: 14px;
+}
+#monitor-filters [aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--card);
+}
+.report-line {
+  justify-content: flex-start;
+  margin-top: 8px;
+}
+.choice input {
+  flex: none;
+}
+.sheet {
+  display: none;
+}
+@media print {
+  body:not(.printing) main,
+  body:has(.sheet) main {
+    display: none !important;
+  }
+  body.printing .sheet {
+    display: block;
+    font-size: 0;
+  }
+  .sheet .ticket {
+    display: inline-block;
+    vertical-align: top;
+    break-inside: avoid;
+    width: 64mm;
+    overflow-wrap: anywhere;
+    font-size: 11pt;
+  }
+  .sheet .ticket h2 {
+    margin: 2mm auto;
+    font-size: 13pt;
+  }
+  .sheet .ticket p {
+    font-size: 10pt;
+    margin: 1mm auto;
+  }
+  .sheet .ticket img {
+    width: 51mm;
+    margin: 2mm auto;
+  }
 }

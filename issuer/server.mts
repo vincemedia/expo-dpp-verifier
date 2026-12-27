@@ -181,9 +181,29 @@ export function application(
     res.json(await current.done)
   })
   app.post('/api/reconcile', async (req, res) => res.json(await w.reconcile(req.body.id)))
+  app.get('/api/checks', async (_, res) => res.json(await w.records.list('check')))
   app.post('/api/check', async (req, res) => {
-    const { code, ...result } = await w.inspect(req.body.id)
-    res.json({ ...result, svg: code ? svg(code) : null })
+    const id = req.body.id
+    const record = await w.get(id)
+    const tip = record.states.at(-1)!.txid
+    const key = 'check:' + id
+    try {
+      const { code, ...result } = await w.inspect(id)
+      if (result.tip !== tip || (await w.get(id)).states.at(-1)!.txid !== tip)
+        throw new Problem('Passport changed during verification. Check again.', 409)
+      const { printable, ...details } = result
+      const summary = { ...details, labelBlocked: w.live && w.network === 'main' && !printable }
+      await w.records.save(key, summary)
+      res.json(req.body.summary === true ? summary : { ...summary, printable, svg: code ? svg(code) : null })
+    } catch (error) {
+      await w.records.save(key, {
+        subject: id,
+        tip,
+        checked: new Date().toISOString(),
+        publicCheck: error instanceof Problem && error.status === 409 ? 'review' : 'unavailable'
+      })
+      throw error
+    }
   })
   app.post('/api/evidence', async (req, res) => {
     const result = bundleFor(await w.get(req.body.id), w.network)

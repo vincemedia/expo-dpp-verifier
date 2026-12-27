@@ -1,3 +1,4 @@
+import { dashboard } from './dashboard.js'
 import { h, btn, icon, pairs, info, fmt, kinds, tag } from './ui.js'
 import { inbox, batchView, sampleSheet } from './imports.js'
 const $ = s => document.querySelector(s)
@@ -378,6 +379,14 @@ async function write(decision) {
   // while its preview loads. inspect drops responses for an old detail view.
   if (!data.live) void inspect().catch(error)
 }
+let board
+async function openBoard(scope) {
+  selected = inspection = undefined
+  await load()
+  const rows = await api('checks')
+  board = dashboard({ data, scope, rows, render, api, heading, back })
+  board.show()
+}
 let batch
 async function showInbox(id) {
   selected = inspection = undefined
@@ -415,6 +424,17 @@ async function createDrafts() {
 async function action(key) {
   const [go, arg] = key.split(':')
   switch (go) {
+    case 'dashboard':
+      return openBoard()
+    case 'batch-checks':
+      return openBoard(batch)
+    case 'filter':
+      return board.filter(arg)
+    case 'check-items':
+      return board.runChecks(false)
+    case 'print-items':
+      return board.runChecks(true)
+
     case 'imports':
       return showInbox()
     case 'batch':
@@ -544,7 +564,12 @@ async function action(key) {
       await inspect()
       if (inspection.printable) {
         await $('#label img').decode()
-        window.print()
+        document.body.classList.add('printing')
+        try {
+          window.print()
+        } finally {
+          document.body.classList.remove('printing')
+        }
       }
       break
     case 'review-key':
@@ -609,6 +634,7 @@ document.addEventListener('click', e => {
   if (el) void run(() => action(el.dataset.go))
 })
 document.addEventListener('input', e => {
+  if (e.target.id === 'monitor-search') return board.search(e.target.value)
   if (e.target.id === 'search') {
     query = e.target.value
     list()
@@ -667,6 +693,7 @@ void run(async () => {
 })
 
 document.addEventListener('change', e => {
+  if (e.target.matches('[data-select-item]')) return board.select(e.target)
   if (e.target.id !== 'csv-file') return
   const file = e.target.files[0],
     area = $('#csv')
