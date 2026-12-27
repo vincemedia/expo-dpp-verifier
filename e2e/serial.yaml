@@ -1,0 +1,11 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- tapOn: "Paste or type a link"
+- tapOn:
+    id: "passport-input"
+- inputText: "https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8"
+- hideKeyboard
+- assertVisible: "792B7797E3D8"
+- tapOn: "Clear input"
+- assertNotVisible: "Serial number from label"

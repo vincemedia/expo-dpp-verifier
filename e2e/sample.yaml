@@ -13,3 +13,10 @@ appId: com.vincemedia.dppverifier
     direction: DOWN
 - tapOn: "Full evidence report"
 - assertVisible: "Evidence report"
+- assertVisible: "16 evidence findings"
+- tapOn: "Not checked findings.*"
+- assertVisible: "Issuer authority.*"
+- assertNotVisible: "Author signatures.*"
+- tapOn: "Issuer authority.*"
+- tapOn: "Back"
+- assertVisible: "Full evidence report"
