@@ -1,8 +1,10 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { dirname, isAbsolute } from 'node:path'
+import { Transaction } from '@bsv/sdk'
+import { findDppOutputs } from '@bsv/dpp-protocol'
 import { deflateRawSync } from 'node:zlib'
-import { randomUUID, createHash } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { loadConfig } from './.engine/src/config.js'
 import { openPlatform } from './.engine/src/platform.js'
 import { mintPassportId, productGtin } from './.engine/src/identifiers.js'
@@ -10,7 +12,7 @@ import { startWorker } from './.engine/src/worker.js'
 import { isInterrupted, type PassportRecord } from './.engine/src/store.js'
 import { approvedSend, observed, policy, quotation, Problem } from './publishing.mts'
 import { sources } from '../src/sources.ts'
-import { outcome, verify, statusOf, replayEvidence } from '../src/verify.ts'
+import { core, outcome, verify, statusOf, replayEvidence } from '../src/verify.ts'
 
 const demoHost = 'draft.passcheck.invalid'
 const brandId = 'business'
@@ -48,6 +50,7 @@ export function settings(env: NodeJS.ProcessEnv) {
     throw new Problem('Use the selected public Passcheck index and one business prefix.')
   for (const key of ['MONGO_URL', 'MONGO_DB', 'WALLET_FILE', 'SPEND_CAP_SATOSHIS', 'ISSUER_NAME', 'ISSUER_CONTACT'])
     if (!env[key]?.trim()) throw new Problem('Missing ' + key)
+  if (!isAbsolute(env.WALLET_FILE!)) throw new Problem('Use an absolute wallet database path.')
   const secrets = ['ISSUER_ACCESS_TOKEN', 'BRAND_ROOT_SECRET', 'MANAGED_IDENTITY_SECRET', 'WALLET_ROOT_KEY'].map(
     k => env[k]
   )
@@ -113,6 +116,14 @@ export function printAllowed(
     checked.entries.at(-1)?.op !== 'RETIRE'
   )
 }
+export function eventNote(entry: PassportRecord['states'][number]) {
+  if (entry.op !== 'UPDATE' && entry.op !== 'RETIRE') return
+  const output = findDppOutputs(Transaction.fromHex(entry.rawTx)).find(o => o.outputIndex === entry.outputIndex)
+  if (!output) throw new Problem('This journal entry is missing its passport output.')
+  const data = JSON.parse(output.state.eventData)
+  const note = data?.note ?? data?.reason
+  return typeof note === 'string' ? note : undefined
+}
 function view(r: PassportRecord) {
   const tip = r.states.at(-1)!
   const pending = r.states.some(isInterrupted)
@@ -133,6 +144,7 @@ function view(r: PassportRecord) {
     tip: tip.txid,
     events: r.states.map(s => ({
       op: s.op,
+      note: eventNote(s),
       time: s.timestamp,
       id: s.txid,
       network: s.network,
@@ -162,6 +174,8 @@ export async function workspace(env: NodeJS.ProcessEnv, filename: string) {
       )
         throw new Problem('Live storage, wallet or publisher admission is unavailable.')
       const identity = platform.db.collection('passcheck_identity')
+      await identity.createIndex({ name: 1 }, { unique: true })
+      await platform.db.collection('passcheck_models').createIndex({ gtin: 1 }, { unique: true })
       const binding = {
         network,
         host: allocation.host,
@@ -197,9 +211,19 @@ export async function workspace(env: NodeJS.ProcessEnv, filename: string) {
     let review: any, decision: ((ok: boolean) => void) | undefined
     let busy = false
     const adapter = wallet.adapter
+    let authorised: { txid: string; cost: number } | undefined
     if (live) {
       const send = adapter.send.bind(adapter)
-      adapter.send = async built => approvedSend(network, built, () => send(built))
+      adapter.send = async built => {
+        if (!authorised || authorised.txid !== built.txid || built.tx.id('hex') !== authorised.txid)
+          throw new Problem('This transaction has no matching approval.')
+        // Reserve the reviewed fee plus one satoshi before posting. The reference
+        // journal deduplicates by txid, including after an ambiguous response.
+        const satoshis = authorised.cost
+        authorised = undefined
+        await store.recordSpend({ txid: built.txid, satoshis, at: new Date().toISOString() })
+        return approvedSend(network, built, () => send(built))
+      }
       adapter.observed = id => observed(network, id)
     }
     const models = async () =>
@@ -278,12 +302,18 @@ export async function workspace(env: NodeJS.ProcessEnv, filename: string) {
           if (live) {
             if (!ready || data.confirmNetwork !== network) throw new Problem('Confirm the publication network.')
             const rate = await policy(network)
-            const remaining =
+            const recent = await platform.db!.collection('spends').countDocuments({
+              at: { $gte: new Date(Date.now() - 60000).toISOString() }
+            })
+            if (recent >= 10) throw new Problem('Limit of 10 publications per minute. Try again shortly.', 429)
+            const remaining = Math.min(
+              2000,
               config.spendCapSatoshis - (await store.spentSince(new Date(Date.now() - 86400000).toISOString()))
+            )
             adapter.build = async args => {
               const built = await build.call(adapter, args)
               try {
-                const quote = quotation(built, rate, remaining)
+                const quote = quotation(built, rate, remaining, args.lockingScript.toHex())
                 const accepted = await new Promise<boolean>(resolve => {
                   const timer = setTimeout(() => decision?.(false), 90000)
                   decision = yes => {
@@ -296,6 +326,7 @@ export async function workspace(env: NodeJS.ProcessEnv, filename: string) {
                   ready({ ...quote, network, id: quote.id, subject: args.passportId, op: data.op })
                 })
                 if (!accepted) throw new Problem('Publication cancelled. No broadcast requested.', 409)
+                authorised = { txid: quote.txid, cost: quote.fee + 1 }
                 return built
               } catch (err) {
                 await adapter.discard(built)
@@ -377,6 +408,7 @@ export async function workspace(env: NodeJS.ProcessEnv, filename: string) {
           return view(result.record)
         } finally {
           adapter.build = build
+          authorised = undefined
           busy = false
         }
       },
@@ -386,6 +418,18 @@ export async function workspace(env: NodeJS.ProcessEnv, filename: string) {
         decision(yes)
       },
       get,
+      async reconcile(id: string) {
+        if (!live || busy) throw new Problem('Refresh after the current operation finishes.', 409)
+        const record = await get(id)
+        const tip = record.states.at(-1)!
+        if (!isInterrupted(tip)) return view(record)
+        if (!(await observed(network, tip.txid)))
+          throw new Problem(
+            'No independent network confirmation yet. Keep the original transaction and check later.',
+            409
+          )
+        return view(await writer.resolveInterrupted(record, tip.txid, 'sent'))
+      },
       async inspect(id: string) {
         const record = await get(id)
         const bundle = bundleFor(record, network)
@@ -409,7 +453,7 @@ export async function workspace(env: NodeJS.ProcessEnv, filename: string) {
           publicCheck: live ? outcome(report) : 'offline',
           authority: statusOf(report, 'issuerAuthority'),
           code: printable ? id : !live && ok ? draftCode(bundle) : undefined,
-          checks: report.report.checks.slice(0, 5).map(c => [c.name, c.status]),
+          checks: [...core, 'schema' as const].map(name => [name, statusOf(report, name)]),
           subject: id
         }
       },

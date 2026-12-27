@@ -5,7 +5,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { workspace, bundleFor, settings, printAllowed } from '../workspace.mts'
-import { seen, postApproved } from '../publishing.mts'
+import { seen, postApproved, quotation, disposition } from '../publishing.mts'
+import { Transaction, LockingScript, UnlockingScript } from '@bsv/sdk'
 import { replayEvidence, statusOf } from '../../src/verify.ts'
 export const model = {
   reference: '123456789',
@@ -54,6 +55,7 @@ test('issue, duplicate protection, local verification, reopen, update, recheck, 
       careNote: 'Air dry'
     })
     assert.equal(updated.events.length, 2)
+    assert.equal(updated.events.at(-1)?.note, 'Repaired strap')
     await assert.rejects(
       w.write({ op: 'UPDATE', id: first.id, tip: first.tip, note: 'Stale', careNote: 'Old' }),
       /newer/
@@ -65,9 +67,33 @@ test('issue, duplicate protection, local verification, reopen, update, recheck, 
     assert.equal(statusOf(check, 'actorSignatures'), 'pass')
     assert.equal(printAllowed(r, check, 'test'), false)
     assert.equal(printAllowed(r, check, 'main'), false)
+    // A deliberately simulated fully checked record exercises the release policy
+    // without relying on a funded wallet or publishing the test fixture.
+    const active = structuredClone(r)
+    active.states.forEach(s => {
+      s.network = 'accepted'
+    })
+    const complete = structuredClone(check)
+    complete.network = 'main'
+    complete.report.observations.latestState = 'observed'
+    complete.report.checks.forEach(c => {
+      c.status = 'pass'
+    })
+    complete.entries.forEach(e => {
+      e.copy = 'pass'
+    })
+    assert.equal(printAllowed(active, complete, 'main'), true)
+    assert.equal(printAllowed(active, { ...complete, subject: another.id }, 'main'), false)
+    assert.equal(printAllowed({ ...active, status: 'retired' }, complete, 'main'), false)
+    complete.report.observations.latestState = 'superseded'
+    assert.equal(printAllowed(active, complete, 'main'), false)
+    complete.report.observations.latestState = 'observed'
+    complete.entries[0]!.copy = 'unknown'
+    assert.equal(printAllowed(active, complete, 'main'), false)
     assert.equal((await w.get(another.id)).states.length, 1)
     const retired = await w.write({ op: 'RETIRE', id: first.id, tip: updated.tip, note: 'Recycled' })
     assert.equal(retired.status, 'retired')
+    assert.equal(retired.events.at(-1)?.note, 'Recycled')
     await assert.rejects(
       w.write({ op: 'UPDATE', id: first.id, tip: retired.tip, note: 'Oops', careNote: 'Test' }),
       /retired/
@@ -92,8 +118,31 @@ test('unconfigured workspaces cannot spend, post or imply acceptance', async () 
     /licensed/
   )
   await assert.rejects(postApproved(null, ['a']), /approval/)
+  assert.equal(disposition('a', { txid: 'a', txStatus: 'UNREACHABLE' }), 'unanswered')
+  assert.equal(disposition('a', { txid: 'b', txStatus: 'REJECTED' }), 'unanswered')
+  assert.equal(disposition('a', { txid: 'a', txStatus: 'DOUBLE_SPEND_ATTEMPTED' }), 'refused')
+  assert.equal(disposition('a', { txid: 'a', txStatus: 'SEEN_ON_NETWORK', detail: 'missing input' }), 'accepted')
   assert.equal(seen('a', { txid: 'a', txStatus: 'ACCEPTED_BY_NETWORK' }), false)
   assert.equal(seen('a', { txid: 'b', txStatus: 'MINED' }), false)
   assert.equal(seen('a', { txid: 'a', txStatus: 'SEEN_ON_NETWORK', competingTxs: ['b'] }), false)
   assert.equal(seen('a', { txid: 'a', txStatus: 'SEEN_ON_NETWORK', competingTxs: [] }), true)
+})
+test('review binds the requested output, transaction ID, serialized fee and spend cap', () => {
+  const source = new Transaction()
+  const script = LockingScript.fromHex('51')
+  source.addOutput({ satoshis: 100, lockingScript: script })
+  const tx = new Transaction()
+  tx.addInput({ sourceTransaction: source, sourceOutputIndex: 0, unlockingScript: new UnlockingScript() })
+  tx.addOutput({ satoshis: 1, lockingScript: script })
+  tx.addOutput({ satoshis: 89, lockingScript: script })
+  const built = { tx, txid: tx.id('hex'), beef: [] }
+  const rate = { satoshis: 100, bytes: 1000 }
+  const quote = quotation(built, rate, 11, '51')
+  assert.equal(quote.fee, 10)
+  assert.equal(quote.total, 100)
+  assert.equal(quote.bytes, tx.toBinary().length)
+  assert.throws(() => quotation(built, rate, 10, '51'))
+  assert.throws(() => quotation(built, rate, 11, '52'))
+  assert.throws(() => quotation({ ...built, txid: 'incorrect' }, rate, 11, '51'))
+  assert.throws(() => quotation(built, { satoshis: 1000, bytes: 1000 }, 11, '51'))
 })

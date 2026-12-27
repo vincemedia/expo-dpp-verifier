@@ -24,12 +24,25 @@ export function seen(txid: string, result: any) {
     (result.competingTxs == null || (Array.isArray(result.competingTxs) && result.competingTxs.length === 0))
   )
 }
-export async function observed(network: Network, txid: string) {
+export function disposition(txid: string, result: any) {
+  if (seen(txid, result)) return 'accepted'
+  if (result?.txid === txid && ['REJECTED', 'DOUBLE_SPEND_ATTEMPTED'].includes(result.txStatus)) return 'refused'
+  return 'unanswered'
+}
+async function lookup(network: Network, txid: string) {
   const res = await fetch(broadcaster[network] + '/tx/' + txid, {
     redirect: 'error',
     signal: AbortSignal.timeout(6000)
   })
-  return res.ok && seen(txid, await res.json())
+  if (res.status === 476 || res.status === 503) return 'unanswered'
+  if (!res.ok && res.status !== 400) return 'unanswered'
+  const result = await res.json()
+  if (result?.status === 476 || result?.status === 503) return 'unanswered'
+  const status = disposition(txid, result)
+  return status === 'accepted' && !res.ok ? 'unanswered' : status
+}
+export async function observed(network: Network, txid: string) {
+  return (await lookup(network, txid)) === 'accepted'
 }
 export async function policy(network: Network) {
   const res = await fetch(broadcaster[network] + '/policy', { redirect: 'error', signal: AbortSignal.timeout(7000) })
@@ -48,7 +61,7 @@ export async function approvedSend(network: Network, transaction: Built, send: (
   consent = { network, transaction }
   try {
     await send()
-    return (await observed(network, transaction.txid)) ? 'accepted' : 'unanswered'
+    return await lookup(network, transaction.txid)
   } catch {
     return 'unanswered'
   } finally {
@@ -63,7 +76,7 @@ export async function postApproved(_beef: unknown, ids: string[]) {
     transaction: { tx, txid }
   } = active
   if (tx.id('hex') !== txid) throw Error('Transaction changed')
-  const body = tx.inputs.every(i => i.sourceTransaction) ? tx.toHexEF() : tx.toHex()
+  const body = tx.toHexEF()
   try {
     await fetch(broadcaster[network] + '/tx', {
       method: 'POST',
@@ -78,16 +91,21 @@ export async function postApproved(_beef: unknown, ids: string[]) {
   let ok = false
   for (let i = 0; i < 5; i++) {
     if (i) await pause(2000)
-    if (await observed(network, txid).catch(() => false)) {
-      ok = true
-      break
-    }
+    const result = await lookup(network, txid).catch(() => 'unanswered')
+    if (result === 'unanswered') continue
+    ok = result === 'accepted'
+    break
   }
   const status = ok ? 'success' : 'error'
   return [{ name: 'BSV Broadcaster', status, txidResults: [{ txid, status, serviceError: !ok }] }]
 }
 
-export function quotation(built: Built, rate: { satoshis: number; bytes: number }, remaining: number) {
+export function quotation(
+  built: Built,
+  rate: { satoshis: number; bytes: number },
+  remaining: number,
+  requested: string
+) {
   const tx = built.tx
   const bytes = tx.toBinary().length
   const fee = tx.getFee()
@@ -98,6 +116,9 @@ export function quotation(built: Built, rate: { satoshis: number; bytes: number 
   }))
   const floor = Math.ceil((bytes * rate.satoshis) / rate.bytes)
   if (
+    tx.id('hex') !== built.txid ||
+    outputs[0]?.script !== requested ||
+    outputs.some(o => !Number.isSafeInteger(o.amount) || o.amount! < 1) ||
     !Number.isSafeInteger(fee) ||
     fee < floor ||
     fee + 1 > remaining ||
