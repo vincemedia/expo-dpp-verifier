@@ -38,11 +38,19 @@
     "react-native-url-polyfill": "^3.0.0"
   },
   "devDependencies": {
-    "@types/react": "~19.2.10",
     "@types/node": "^24.0.0",
-    "typescript": "~6.0.3",
-    "tsx": "^4.20.0",
+    "@types/react": "~19.2.10",
+    "babel-preset-expo": "57.0.12",
     "prettier": "^3.6.0",
-    "babel-preset-expo": "57.0.12"
+    "tsx": "^4.20.0",
+    "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "11.0.27"
+    },
+    "react-native-svg": {
+      "css-select": "7.0.0"
+    }
   }
 }
