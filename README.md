@@ -40,6 +40,8 @@ The selected index receives the public identifier and supplies its signed policy
 
 ## Verify the build
 
+See [mobile QA](docs/qa.md) for the simulator matrix, coverage and reproducible Maestro commands.
+
 ```sh
 npm run check
 npm test

@@ -1,0 +1,51 @@
+# Passcheck mobile QA
+
+Tested release builds on an iPhone 17 Pro simulator with iOS 26.5 and Pixel phone emulators with Android API 36. These builds are for local testing. The Android package targets ARM64. The iOS app targets the simulator.
+
+## Repeat the checks
+
+Use a test device with a standalone build. The history test deletes the saved Hearth 10 report. The live sample uses mainnet. The exact-ID step in the entry test sends a public example identifier to testnet. Avoid running multiple live samples at the same time because they share an anonymous explorer quota.
+
+```sh
+npm run check
+npm test
+npm run test:live
+npm audit
+maestro test e2e/entry.yaml
+maestro test e2e/links.yaml
+maestro test e2e/sample.yaml
+maestro test e2e/history.yaml
+# On an iPhone simulator with no rear camera
+maestro test e2e/ios-no-camera.yaml
+```
+
+With more than one device connected, pass `--device <device ID>` before `test`. When running the links flow, check that the second link ends in SECOND and Testnet stays selected. The history flow needs a saved Hearth 10 result from the sample flow.
+
+## Results and coverage
+
+| Area | Observed behavior |
+| --- | --- |
+| Mainnet | Both platforms returned five passing history checks across the three Hearth 10 entries. The evidence report listed sixteen findings. Issuer authority and product data remained unchecked. |
+| Input | Both platforms rejected an unrelated link, allowed correction, found no record for the example exact ID on testnet, and supported cancellation. A second incoming link replaced the first one and reset exact-ID mode while preserving the network. |
+| Camera | The Android virtual camera rejected a non-passport QR. Scan again accepted the [sample QR](hearth-10.png) and completed the live check. iOS with no rear camera offered manual entry and a retry. |
+| Saved reports | On each platform, opened a saved result, expanded product and journey details, copied the serial, opened evidence and returned, cancelled deletion, deleted the report and checked after relaunch. |
+| Sharing | Opened the native share sheets on both platforms without sending anything. Parsed the iOS JSON export and confirmed saved status, matching timestamps, three entries, five passing summary checks and all sixteen evidence findings. Deleting the saved report removed the temporary export from the iOS app cache. |
+| Offline | In Android airplane mode after process restart, the dated saved report stayed available. Rechecking showed the source error and offered the saved result. Clearing history returned to the empty state. |
+| Appearance | Inspected system light and dark themes and increased system text sizes. Checked title wrapping, manual entry and scrolling. |
+| Error handling | A live explorer rate limit produced an incomplete result. Automated tests cover retry timing, cancellation during backoff, persistent throttling, missing evidence, corrupt saved data, size limits and the 20 BSVA reference vectors. |
+| Dependency changes | npm audit returned zero findings. Exercised Expo fingerprint generation, CSS selector matching with the installed React Native SVG adapter and both native releases. |
+
+The iOS automation originally waited for a progress animation until the check had already finished. The entry flow now taps Cancel without waiting for that animation. The Android emulator using host graphics stalled during one suite run. The same device was restarted with software graphics.
+
+## BSVA review
+
+The local BSV guardrail check initially reported one documentation warning, G-34. The [trust model](../README.md#trust-model) now describes the installed bundle, public sources, inclusion requirements and money boundaries. The repeat check reported zero errors and zero warnings. There is no wallet custody shape or contract in this reader.
+
+| Manual checks | Result |
+| --- | --- |
+| G-32 | Passed native release builds and simulator smoke checks. There is no deployment container. |
+| G-05, G-07, G-24 | No wallet, login, wallet extension or bot wallet. |
+| G-11, G-13, G-17–20, G-22–23, G-29, G-33 | No transaction submission, coin selection, payment acceptance, escrow, fees or funding. Testnet reads are exercised separately. |
+| G-26–28, G-30, G-35, G-37–38 | No contracts, state signing or channels. Verification uses the pinned reference library and published evidence fixtures. |
+
+Physical camera hardware and a positive live testnet passport remain untested. The simulations do not establish device performance, physical product authenticity or readiness for store submission.
