@@ -662,3 +662,18 @@ test('a label mismatch changes guidance and sharing without changing the saved e
   r.issuerRevoked = true
   assert.equal(assess(r, 'match').severity, 'failed')
 })
+
+import { productNotes } from '../src/productUse'
+test('repair and resale help is scoped to the item and never silently shares contact details', async () => {
+  const r = await run()
+  r.facts.push(['Contact', 'example@private.invalid'])
+  const notes = productNotes(r, 'en', 'unchecked', true)!
+  assert.match(notes.repair, /792B7797E3D8/)
+  assert.match(notes.resale, /Saved report/)
+  assert.match(notes.resale, /Issuer unconfirmed/)
+  assert.doesNotMatch(notes.resale, /792B7797E3D8/)
+  assert.doesNotMatch(notes.repair + notes.resale, /private.invalid/)
+  assert.equal(productNotes(r, 'en', 'mismatch', false), undefined)
+  r.entries.at(-1)!.op = 'RETIRE'
+  assert.equal(productNotes(r, 'en', 'match', false), undefined)
+})

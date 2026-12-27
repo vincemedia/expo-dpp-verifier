@@ -16,6 +16,8 @@ import Svg, { Circle } from 'react-native-svg'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import {
+  Wrench,
+  Handshake,
   Pin,
   PinOff,
   Stamp,
@@ -51,7 +53,7 @@ import {
 } from 'lucide-react-native'
 import { t, language } from './locale'
 import { assess, type Comparison } from './assessment'
-import { warrantyFor } from './productUse'
+import { productNotes } from './productUse'
 import { ProductArt, ProductHeading } from './ProductArt'
 import { SerialReader } from './SerialReader'
 import { ShareCard } from './ShareCard'
@@ -620,13 +622,43 @@ function LabelCheck({
   )
 }
 
-function PassportActions({ r, previous, comparison }: { r: Result; previous?: Result; comparison: Comparison }) {
+function MessagePreview({ message }: { message: string }) {
+  const c = useColors()
+  return (
+    <>
+      <View style={{ backgroundColor: c.page, borderRadius: 12, padding: 12 }}>
+        <T raw selectable kind="small">
+          {message}
+        </T>
+      </View>
+      <Button
+        secondary
+        icon={Share2}
+        label="Share message"
+        onPress={() =>
+          Share.share({ message }).catch(() =>
+            Alert.alert(t('Could not share the summary'), t('Try again or check your device’s sharing settings.'))
+          )
+        }
+      />
+    </>
+  )
+}
+function PassportActions({
+  r,
+  previous,
+  comparison,
+  saved
+}: {
+  r: Result
+  previous?: Result
+  comparison: Comparison
+  saved: boolean
+}) {
   const c = useColors(),
     id = identify(r.subject)
-  const warranty =
-    comparison !== 'mismatch' && outcome(r) === 'passed' && r.entries.at(-1)?.op !== 'RETIRE'
-      ? warrantyFor(r, language())
-      : undefined
+  const notes = productNotes(r, language(), comparison, saved)
+  const warranty = notes?.warranty
   const facts = new Map(r.facts)
   const latest = r.entries.at(-1)!
   const issuer = statusOf(r, 'issuerAuthority')
@@ -677,11 +709,7 @@ function PassportActions({ r, previous, comparison }: { r: Result; previous?: Re
               <T kind="small" color={c.dim}>
                 Ask the seller to confirm coverage before you buy or book a repair.
               </T>
-              <View style={{ backgroundColor: c.page, borderRadius: 12, padding: 12 }}>
-                <T raw selectable kind="small">
-                  {warranty.question}
-                </T>
-              </View>
+              <MessagePreview message={warranty.question} />
               <CopyButton label="Copy question for seller" confirmation="Question copied" value={warranty.question} />
             </Fold>
             <Divider />
@@ -726,6 +754,25 @@ function PassportActions({ r, previous, comparison }: { r: Result; previous?: Re
           <Value label="Signed passport ID" value={r.subject} copy />
           {r.requested !== r.subject && <Value label="Requested identifier" value={r.requested} copy />}
         </Fold>
+        {notes && (
+          <>
+            <Divider />
+            <Fold icon={Wrench} leading={tile(Wrench, c.ice, c.brand)} title="Ask about a repair">
+              <T kind="small" color={c.dim}>
+                Check the details before sharing them with a repair shop. Add a description of the problem.
+              </T>
+              <MessagePreview message={notes.repair} />
+            </Fold>
+            <Divider />
+            <Fold icon={Handshake} leading={tile(Handshake, c.cream, c.warning)} title="Buying or selling used">
+              <T kind="small" color={c.dim}>
+                Compare the label in person and check the product journey for repairs. The passport can’t prove
+                ownership.
+              </T>
+              <MessagePreview message={notes.resale} />
+            </Fold>
+          </>
+        )}
       </Panel>
     </View>
   )
@@ -1077,7 +1124,7 @@ export function Report({
             </T>
             {serial && <LabelCheck key={r.subject} serial={serial} sample={r.sample} onCompare={setComparison} />}
           </Panel>
-          <PassportActions r={r} previous={previous} comparison={comparison} />
+          <PassportActions r={r} previous={previous} comparison={comparison} saved={saved} />
           <CheckOverview r={r} />
           {!saved && (
             <T kind="caption" color={c.dim}>
