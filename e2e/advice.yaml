@@ -1,0 +1,34 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- tapOn: "Check Hearth 10 sample.*"
+- extendedWaitUntil:
+    visible: "History checks passed"
+    timeout: 60000
+- assertVisible: "Ask the seller who issued this passport."
+- takeScreenshot: verified
+- tapOn: "Compare serial numbers"
+- tapOn: "Try a mismatch"
+- assertVisible: "This passport may belong to another item."
+- assertVisible: "History checks passed"
+- takeScreenshot: serial-mismatch
+- tapOn: "Share report"
+- assertVisible: ".*Serial numbers differ.*"
+- tapOn: "Back"
+- tapOn: "Try a match"
+- assertVisible: "Ask the seller who issued this passport."
+- tapOn: "Serial numbers match"
+- scrollUntilVisible:
+    element: "Ask about a repair"
+    centerElement: true
+- tapOn: "Ask about a repair"
+- scrollUntilVisible:
+    element: "Share message"
+    centerElement: true
+- takeScreenshot: repair
+- tapOn: "Ask about a repair"
+- tapOn: "Buying or selling used"
+- scrollUntilVisible:
+    element: "Share message"
+    centerElement: true
+- takeScreenshot: resale
