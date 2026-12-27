@@ -9,7 +9,13 @@ appId: com.vincemedia.dppverifier
 - assertVisible: "Hearth 10"
 - assertVisible: "5 of 5 passed.*"
 - assertVisible: "A QR code can be copied.*"
-- assertVisible: "Compare with the label, Practice with this sample"
+- assertVisible: "Compare serial numbers"
+- tapOn: "Warranty until.*"
+- scrollUntilVisible:
+    element: "Copy question for seller"
+    centerElement: true
+- tapOn: "Copy question for seller"
+- assertVisible: "Question copied"
 - scrollUntilVisible:
     element: "Full evidence report"
     direction: DOWN

@@ -33,7 +33,8 @@ import {
   OctagonAlert,
   Box,
   Info,
-  Layers,
+  CalendarDays,
+  ChevronDown,
   ChevronRight,
   Share2,
   RefreshCw,
@@ -48,8 +49,9 @@ import {
   type LucideIcon,
   History
 } from 'lucide-react-native'
-import { t } from './locale'
-import { ProductArt, ProductHeading, ProductFields } from './ProductArt'
+import { t, language } from './locale'
+import { warrantyFor } from './productUse'
+import { ProductArt, ProductHeading } from './ProductArt'
 import { ShareCard } from './ShareCard'
 import { Offline } from './Offline'
 import { identify } from './identity'
@@ -166,6 +168,9 @@ function CheckOverview({ r }: { r: Result }) {
         <CheckRow key={check.name} id={check.name} r={r} />
       ))}
       <Fold icon={ShieldCheck} title="What did we check?" open={outcome(r) !== 'passed'}>
+        <T kind="small" color={c.dim}>
+          {freshness[r.report.observations.latestState]}
+        </T>
         {core.map(id => (
           <CheckRow key={id} id={id} r={r} name={simpleNames[id]} />
         ))}
@@ -469,6 +474,7 @@ export function HistoryPage({
 }
 function LabelCheck({ serial, sample }: { serial: string; sample: boolean }) {
   const c = useColors()
+  const [open, setOpen] = useState(false)
   const [entered, setEntered] = useState('')
   const [compared, setCompared] = useState(false)
   const [focused, focus] = useState(false)
@@ -480,145 +486,226 @@ function LabelCheck({ serial, sample }: { serial: string; sample: boolean }) {
     Keyboard.dismiss()
     setCompared(Boolean(entered.trim()))
   }
+  const toggle = () => {
+    Keyboard.dismiss()
+    setOpen(!open)
+  }
+  const label = compared ? (matches ? 'Serial numbers match' : 'Serial numbers differ') : 'Compare serial numbers'
+  const Chevron = open ? ChevronDown : ChevronRight
+  const ActionIcon = compared ? Status : Barcode
   return (
-    <Fold
-      icon={compared ? Status : Barcode}
-      title="Compare with the label"
-      color={compared ? color : c.brand}
-      subtitle={
-        compared
-          ? matches
-            ? 'Serial numbers match'
-            : 'Serial numbers differ'
-          : sample
-            ? 'Practice with this sample'
-            : 'Check the number on your item'
-      }
-    >
-      <T kind="small" color={c.dim}>
-        {sample
-          ? 'Try typing ' + serial + '. Then change the last digit to see how a mismatch looks.'
-          : 'Find “Serial” or “S/N” on the item. Type it exactly, including capital letters, spaces and any zeros at the start. It stays on this phone.'}
-      </T>
-      <TextInput
-        testID="label-serial"
-        accessibilityLabel={t('Serial on the product')}
-        placeholder={t('Serial on the product')}
-        placeholderTextColor={c.dim}
-        autoComplete="off"
-        autoCorrect={false}
-        autoCapitalize="none"
-        spellCheck={false}
-        value={entered}
-        onChangeText={value => {
-          setEntered(value)
-          setCompared(false)
-        }}
-        onFocus={() => focus(true)}
-        onBlur={() => focus(false)}
-        returnKeyType="done"
-        onSubmitEditing={compare}
+    <View style={{ gap: 10 }}>
+      <Tap
+        label={label}
+        onPress={toggle}
+        expanded={open}
         style={{
-          fontFamily: 'Mono',
-          fontSize: 16,
-          color: c.ink,
-          borderColor: focused ? c.brand : c.line,
-          borderWidth: 1.5,
-          borderRadius: 12,
-          padding: 14,
-          minHeight: 52
+          ...row,
+          backgroundColor: compared ? (matches ? c.mint : c.rose) : c.button,
+          borderRadius: 14,
+          minHeight: 54,
+          paddingVertical: 13,
+          paddingHorizontal: 16
         }}
-      />
-      {compared ? (
-        <View
-          accessible
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          style={{ ...row, borderRadius: 12, padding: 12, backgroundColor: matches ? c.mint : c.rose }}
-        >
-          <Status size={20} color={color} />
-          <T kind="small" style={grow} color={color}>
-            {matches
-              ? 'The numbers match. A copied label could also match.'
-              : difference +
-                (sample
-                  ? ' Try again with the sample number.'
-                  : ' Check for typos. If it still differs, ask the seller before trusting this passport.')}
-          </T>
-        </View>
-      ) : (
-        <Button icon={Barcode} secondary label="Compare serial numbers" disabled={!entered.trim()} onPress={compare} />
+      >
+        <ActionIcon size={22} color={compared ? color : '#fff'} />
+        <T kind="label" style={grow} color={compared ? color : '#fff'}>
+          {label}
+        </T>
+        <Chevron size={20} color={compared ? color : '#fff'} />
+      </Tap>
+      {open && (
+        <>
+          {sample ? (
+            <>
+              <T kind="small" color={c.dim}>
+                Try both outcomes or enter a serial below.
+              </T>
+              <View style={{ ...row, flexWrap: 'wrap', gap: 8 }}>
+                {['Try a match', 'Try a mismatch'].map((text, index) => (
+                  <Tap
+                    key={text}
+                    label={text}
+                    onPress={() => {
+                      Keyboard.dismiss()
+                      setEntered(index === 0 ? serial : serial.slice(0, -1) + (serial.endsWith('0') ? '1' : '0'))
+                      setCompared(true)
+                    }}
+                    style={{ backgroundColor: c.ice, paddingHorizontal: 12, alignItems: 'center', flexGrow: 1 }}
+                  >
+                    <T kind="small" color={c.brand} style={{ fontFamily: 'Strong' }}>
+                      {text}
+                    </T>
+                  </Tap>
+                ))}
+              </View>
+            </>
+          ) : (
+            <T kind="small" color={c.dim}>
+              Find “Serial” or “S/N” on the item. Type it exactly, including capital letters, spaces and any zeros at
+              the start. It stays on this phone.
+            </T>
+          )}
+          <TextInput
+            testID="label-serial"
+            accessibilityLabel={t('Serial on the product')}
+            placeholder={t('Serial on the product')}
+            placeholderTextColor={c.dim}
+            autoComplete="off"
+            autoCorrect={false}
+            autoCapitalize="none"
+            spellCheck={false}
+            value={entered}
+            onChangeText={value => {
+              setEntered(value)
+              setCompared(false)
+            }}
+            onFocus={() => focus(true)}
+            onBlur={() => focus(false)}
+            returnKeyType="done"
+            onSubmitEditing={compare}
+            style={{
+              fontFamily: 'Mono',
+              fontSize: 16,
+              color: c.ink,
+              borderColor: focused ? c.brand : c.line,
+              borderWidth: 1.5,
+              borderRadius: 12,
+              padding: 14,
+              minHeight: 52
+            }}
+          />
+          {compared ? (
+            <View
+              accessible
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+              style={{ ...row, borderRadius: 12, padding: 12, backgroundColor: matches ? c.mint : c.rose }}
+            >
+              <Status size={20} color={color} />
+              <T kind="small" style={grow} color={color}>
+                {matches
+                  ? 'The numbers match. A copied label could also match.'
+                  : difference +
+                    (sample
+                      ? ' Try again with the sample number.'
+                      : ' Check for typos. If it still differs, ask the seller before trusting this passport.')}
+              </T>
+            </View>
+          ) : (
+            <Button icon={Barcode} secondary label="Check for a match" disabled={!entered.trim()} onPress={compare} />
+          )}
+        </>
       )}
-    </Fold>
+    </View>
   )
 }
 
-function Identity({ r }: { r: Result }) {
-  const highlights = r.facts
-    .filter(([key]) =>
-      [
-        'Manufacturer',
-        'Brand',
-        'Model',
-        'Guarantee',
-        'Warranty until',
-        'Renewable content',
-        'Recycled content'
-      ].includes(key)
-    )
-    .slice(0, 4)
+function PassportActions({ r, previous }: { r: Result; previous?: Result }) {
   const c = useColors(),
     id = identify(r.subject)
+  const warranty = outcome(r) === 'passed' && r.entries.at(-1)?.op !== 'RETIRE' ? warrantyFor(r, language()) : undefined
+  const facts = new Map(r.facts)
+  const latest = r.entries.at(-1)!
+  const issuer = statusOf(r, 'issuerAuthority')
+  const tile = (Icon: LucideIcon, backgroundColor: string, color: string) => (
+    <View
+      style={{
+        width: 40,
+        height: 40,
+        backgroundColor,
+        borderRadius: 13,
+        alignItems: 'center',
+        justifyContent: 'center'
+      }}
+    >
+      <Icon size={21} color={color} />
+    </View>
+  )
   return (
-    <Panel style={{ gap: 8 }}>
-      <ProductHeading product={r} tag={r.network === 'main' ? 'PRODUCT' : 'TEST PASSPORT'} />
-      <Divider />
-      {id.serial && (
-        <>
-          <LabelCheck serial={id.serial} sample={r.sample} />
-          <Divider />
-        </>
-      )}
-      {statusOf(r, 'issuerAuthority') === 'pass' && r.issuer ? (
-        <Value label="Verified issuer" value={r.issuer} />
-      ) : (
-        <T kind="small" color={c.dim}>
-          {r.issuerRevoked
-            ? 'This verifier no longer trusts the key that issued this passport.'
-            : 'We couldn’t confirm who had the right to issue this passport.'}
-        </T>
-      )}
-      {highlights.length > 0 && (
-        <>
-          <T kind="tag" color={c.dim}>
-            AS REPORTED
+    <View style={{ gap: 10 }}>
+      <View style={{ ...row, flexWrap: 'wrap', justifyContent: 'space-between', gap: 6 }}>
+        <T kind="heading">From the passport</T>
+        {issuer === 'pass' && r.issuer ? (
+          <T raw kind="small" color={c.success}>
+            {t('Verified issuer')} · {r.issuer}
           </T>
-          <ProductFields facts={highlights} />
-          <Divider />
-        </>
-      )}
-      <Fold icon={PackageOpen} title="Product details">
-        <T kind="small" color={c.dim}>
-          {r.sample
-            ? 'Hearth 10 is a made-up battery with a real public record. The example uses an older product format.'
-            : 'These details come from the passport. Passcheck can’t confirm they are true.'}
-        </T>
-        {id.gtin && <Value label="Product code (GTIN)" value={id.gtin} copy />}
-        {id.gtin && (
-          <T color={id.validDigit ? c.dim : c.warning} kind="small">
-            {id.validDigit
-              ? 'The last digit fits the rest of the code.'
-              : 'The last digit doesn’t fit the rest of the code. Check it against the label.'}
-          </T>
+        ) : (
+          <View style={{ ...row, gap: 5 }}>
+            <Info size={15} color={issuer === 'fail' ? c.danger : c.dim} />
+            <T kind="caption" style={{ flexShrink: 1 }} color={issuer === 'fail' ? c.danger : c.dim}>
+              {r.issuerRevoked
+                ? 'Issuer key revoked'
+                : issuer === 'fail'
+                  ? 'Issuer check failed'
+                  : 'Issuer unconfirmed'}
+            </T>
+          </View>
         )}
-        {id.serial && <Value label="Serial number" value={id.serial} copy />}
-        {r.facts.map(([key, v]) => (
-          <Value label={key} value={v} key={key} />
-        ))}
-        <Value label="Signed passport ID" value={r.subject} copy />
-        {r.requested !== r.subject && <Value label="Requested identifier" value={r.requested} copy />}
-      </Fold>
-    </Panel>
+      </View>
+      <Panel style={{ gap: 0, paddingVertical: 6 }}>
+        {warranty && (
+          <>
+            <Fold
+              icon={CalendarDays}
+              leading={tile(CalendarDays, c.cream, c.warning)}
+              title={warranty.label}
+              subtitle={warranty.value}
+            >
+              <T kind="small" color={c.dim}>
+                Ask the seller to confirm coverage before you buy or book a repair.
+              </T>
+              <View style={{ backgroundColor: c.page, borderRadius: 12, padding: 12 }}>
+                <T raw selectable kind="small">
+                  {warranty.question}
+                </T>
+              </View>
+              <CopyButton label="Copy question for seller" confirmation="Question copied" value={warranty.question} />
+            </Fold>
+            <Divider />
+          </>
+        )}
+        <Fold
+          icon={History}
+          leading={tile(History, c.ice, c.brand)}
+          title="Product journey"
+          rawSubtitle
+          subtitle={
+            t('Latest') + ' · ' + (latest.op === 'UPDATE' && latest.note ? latest.note : t(journeyTitle(latest)))
+          }
+        >
+          <Journey r={r} previous={previous} />
+        </Fold>
+        <Divider />
+        <Fold
+          icon={PackageOpen}
+          leading={tile(PackageOpen, c.mint, c.success)}
+          title="Product details"
+          rawSubtitle
+          subtitle={facts.get('Manufacturer') || facts.get('Brand') || facts.get('Model') || facts.get('Category')}
+        >
+          <T kind="small" color={c.dim}>
+            {r.sample
+              ? 'Hearth 10 is a made-up battery with a real public record. The example uses an older product format.'
+              : 'These details come from the passport. Passcheck can’t confirm they are true.'}
+          </T>
+          {id.gtin && <Value label="Product code (GTIN)" value={id.gtin} copy />}
+          {id.gtin && (
+            <T color={id.validDigit ? c.dim : c.warning} kind="small">
+              {id.validDigit
+                ? 'The last digit fits the rest of the code.'
+                : 'The last digit doesn’t fit the rest of the code. Check it against the label.'}
+            </T>
+          )}
+          {id.serial && <Value label="Serial number" value={id.serial} copy />}
+          {r.facts.map(([key, v]) => (
+            <Value label={key} value={v} key={key} />
+          ))}
+          <Value label="Signed passport ID" value={r.subject} copy />
+          {r.requested !== r.subject && <Value label="Requested identifier" value={r.requested} copy />}
+        </Fold>
+      </Panel>
+    </View>
   )
 }
 function TransactionLink({ network, id }: { network: Result['network']; id: string }) {
@@ -672,7 +759,7 @@ function Journey({ r, previous }: { r: Result; previous?: Result }) {
   const [shown, show] = useState(5)
   const c = useColors()
   return (
-    <Panel style={{ paddingVertical: 6, gap: 0 }}>
+    <View>
       {r.entries.slice(0, shown).map((e, i) => (
         <View
           key={e.id}
@@ -756,7 +843,7 @@ function Journey({ r, previous }: { r: Result; previous?: Result }) {
       {shown < r.entries.length && (
         <Button secondary label="Show more entries" icon={History} onPress={() => show(shown + 10)} />
       )}
-    </Panel>
+    </View>
   )
 }
 export function Report({
@@ -792,6 +879,9 @@ export function Report({
   const passed = core.filter(id => statusOf(r, id) === 'pass').length
   const changes = previous ? differences(previous, r) : []
   const state = r.report.observations.latestState
+  const serial = identify(r.subject).serial
+  const retired = r.entries.at(-1)?.op === 'RETIRE'
+  const passedHistory = outcome(r) === 'passed'
   const share = () => shareReport(r, saved)
   const summaryText = shareSummary(r, saved)
   const summary = async () => {
@@ -858,14 +948,15 @@ export function Report({
             <Panel style={{ gap: 6, backgroundColor: c.cream }}>
               <T kind="label" color={c.warning}>
                 {t('Saved report')} · {stamp(r.report.checkedAt)}
+                {Date.now() - Date.parse(r.report.checkedAt) > 86400000 ? ' · Over a day old' : ''}
               </T>
               <T kind="small">You’re viewing an earlier check. New updates may be missing.</T>
               <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
             </Panel>
           )}
-          <Panel style={{ backgroundColor: bg, paddingVertical: 18, gap: 12 }}>
+          <Panel style={{ backgroundColor: bg, paddingVertical: 15, gap: 12 }}>
             <View style={row}>
-              <ResultMark active={!saved && outcome(r) === 'passed' && r.entries.at(-1)?.op !== 'RETIRE'}>
+              <ResultMark active={!saved && passedHistory && !retired}>
                 <View
                   accessible={false}
                   style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}
@@ -896,27 +987,17 @@ export function Report({
                   {title}
                 </T>
                 <T kind="small" color={color}>
-                  {passed === core.length && outcome(r) !== 'passed'
+                  {passed === core.length && !passedHistory
                     ? 'See details below'
-                    : passed + ' of ' + core.length + ' passed'}{' '}
-                  · {r.entries.length} {r.entries.length === 1 ? 'entry' : 'entries'}
+                    : passed + ' of ' + core.length + ' passed'}
+                  {state === 'observed' && !retired && !saved ? ' · ' + t(recency(r)) : ''}
                 </T>
               </View>
             </View>
-            <T>{explanation(r)}</T>
-            <T kind="small" color={state === 'observed' && r.entries.at(-1)?.op !== 'RETIRE' ? c.dim : c.warning}>
-              {recency(r)}
-              {saved && Date.now() - Date.parse(r.report.checkedAt) > 86400000 ? ' · Over a day old' : ''}
-            </T>
-            <View style={{ ...row, gap: 8, alignItems: 'flex-start' }}>
-              <Info color={c.ink} size={17} />
-              <T kind="small" style={grow}>
-                A QR code can be copied. This check can’t prove the item is genuine.
-              </T>
-            </View>
-            {!saved && (
-              <T kind="caption" color={c.dim}>
-                {t('Checked on this device')} · {stamp(r.report.checkedAt)}
+            {!passedHistory && <T>{explanation(r)}</T>}
+            {state !== 'observed' && !retired && (
+              <T kind="small" color={c.warning}>
+                {recency(r)}
               </T>
             )}
           </Panel>
@@ -963,7 +1044,20 @@ export function Report({
               </T>
             </Panel>
           )}
-          <Identity r={r} />
+          <Panel style={{ gap: 14 }}>
+            <ProductHeading product={r} tag={r.network === 'main' ? 'PRODUCT' : 'TEST PASSPORT'} />
+            <T kind="small" color={c.dim}>
+              A QR code can be copied. This check can’t prove the item is genuine.
+            </T>
+            {serial && <LabelCheck key={r.subject} serial={serial} sample={r.sample} />}
+          </Panel>
+          <PassportActions r={r} previous={previous} />
+          <CheckOverview r={r} />
+          {!saved && (
+            <T kind="caption" color={c.dim}>
+              {t('Checked on this device')} · {stamp(r.report.checkedAt)}
+            </T>
+          )}
           {stored && (
             <Button
               secondary
@@ -972,23 +1066,13 @@ export function Report({
               onPress={pin}
             />
           )}
-          <CheckOverview r={r} />
-          <T kind="heading">Product journey</T>
-          <Journey r={r} previous={previous} />
-          <View style={{ ...row, alignItems: 'flex-start' }}>
-            <Layers color={c.dim} size={18} />
-            <T kind="small" style={grow} color={c.dim}>
-              {saved ? 'At the time of this check · ' : ''}
-              {freshness[state]}
-            </T>
-          </View>
           <Button secondary label="Full evidence report" icon={FileText} onPress={() => setDetail('evidence')} />
           {r.bundle && (
             <Panel>
               <Offline bundle={r.bundle} />
             </Panel>
           )}
-          {sharing}
+          <Button secondary icon={Share2} label="Share this check" onPress={() => setDetail('sharing')} />
           <Button icon={ShieldCheck} label="Check another passport" onPress={another} />
           {stored && (
             <Tap label="Delete saved report" onPress={remove} style={row}>

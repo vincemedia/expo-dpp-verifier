@@ -4,6 +4,10 @@ appId: com.vincemedia.dppverifier
 - tapOn: "History"
 - tapOn: "Saved report for Hearth 10.*"
 - scrollUntilVisible:
+    element: "Product journey.*"
+    centerElement: true
+- tapOn: "Product journey.*"
+- scrollUntilVisible:
     element: "Passport issued.*"
 - tapOn: "Passport issued.*"
 - scrollUntilVisible:

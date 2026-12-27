@@ -18,5 +18,6 @@ appId: com.vincemedia.dppverifier
 - assertNotVisible: "Digital signatures.*"
 - tapOn: "What can’t this prove.*"
 - scrollUntilVisible:
-    element: "Product journey"
+    element: "Product journey.*"
+    direction: UP
 - assertNotVisible: "Copy Transaction ID"

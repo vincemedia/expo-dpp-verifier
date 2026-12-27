@@ -6,7 +6,7 @@ appId: com.vincemedia.dppverifier
 - assertVisible: "Saved report · .*"
 - tapOn: "Check again"
 - extendedWaitUntil:
-    visible: "Checked on this device.*"
+    visible: "Compare serial numbers"
     timeout: 60000
 - assertVisible: "History checks passed"
 - assertVisible: "5 of 5 passed.*"

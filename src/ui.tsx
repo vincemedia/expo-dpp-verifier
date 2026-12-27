@@ -313,6 +313,7 @@ export function Fold({
   icon: Icon,
   title,
   rawTitle = false,
+  rawSubtitle = false,
   subtitle,
   inlineStatus,
   leading,
@@ -323,6 +324,7 @@ export function Fold({
   icon: LucideIcon
   title: string
   rawTitle?: boolean
+  rawSubtitle?: boolean
   subtitle?: string
   inlineStatus?: boolean
   leading?: ReactNode
@@ -338,7 +340,7 @@ export function Fold({
   return (
     <View>
       <Tap
-        label={(rawTitle ? title : t(title)) + (subtitle ? ', ' + t(subtitle) : '')}
+        label={(rawTitle ? title : t(title)) + (subtitle ? ', ' + (rawSubtitle ? subtitle : t(subtitle)) : '')}
         expanded={show}
         onPress={() => set(!show)}
         style={{ ...row, minHeight: 53, paddingVertical: 8 }}
@@ -349,13 +351,13 @@ export function Fold({
             {title}
           </T>
           {subtitle && !compact && (
-            <T kind="small" color={color ?? c.dim}>
+            <T raw={rawSubtitle} kind="small" color={color ?? c.dim}>
               {subtitle}
             </T>
           )}
         </View>
         {compact && subtitle && (
-          <T kind="small" color={color ?? c.dim}>
+          <T raw={rawSubtitle} kind="small" color={color ?? c.dim}>
             {subtitle}
           </T>
         )}

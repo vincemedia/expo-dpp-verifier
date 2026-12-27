@@ -4,6 +4,22 @@ export const languageFor = (code: string | null | undefined): Language =>
   languages.find(l => l === code?.toLowerCase().split(/[-_]/)[0]) ?? 'en'
 // App copy only. Never pass identifiers, signed records or supplied names through this catalogue.
 const rows = `
+months|maanden|Monate|mois|meses
+month|maand|Monat|mois|mes
+Try both outcomes or enter a serial below.|Probeer beide uitkomsten of voer een serienummer in.|Probiere beide Ergebnisse aus oder gib eine Seriennummer ein.|Testez les deux résultats ou saisissez un numéro de série.|Prueba los dos resultados o escribe un número de serie.
+Try a match|Test gelijke nummers|Gleiche Nummern testen|Tester une correspondance|Probar coincidencia
+Try a mismatch|Test andere nummers|Andere Nummer testen|Tester une différence|Probar discrepancia
+Check for a match|Nummers controleren|Nummern prüfen|Vérifier la correspondance|Comprobar coincidencia
+From the passport|Uit het paspoort|Aus dem Pass|Dans le passeport|En el pasaporte
+Issuer unconfirmed|Uitgever onbevestigd|Aussteller unbestätigt|Émetteur non confirmé|Emisor sin confirmar
+Issuer check failed|Controle uitgever mislukt|Ausstellerprüfung fehlgeschlagen|Échec du contrôle de l’émetteur|Error al verificar el emisor
+Issuer key revoked|Sleutel uitgever ingetrokken|Ausstellerschlüssel widerrufen|Clé de l’émetteur révoquée|Clave del emisor revocada
+Warranty until|Garantie tot|Garantie bis|Garantie jusqu’au|Garantía hasta
+Ask the seller to confirm coverage before you buy or book a repair.|Vraag de verkoper de garantie te bevestigen voordat je koopt of een reparatie plant.|Lass dir vor dem Kauf oder einer Reparatur die Garantie vom Verkäufer bestätigen.|Demandez au vendeur de confirmer la garantie avant un achat ou une réparation.|Pide al vendedor que confirme la cobertura antes de comprar o solicitar una reparación.
+Can you confirm the warranty for this item?|Kunt u de garantie voor dit product bevestigen?|Können Sie die Garantie für diesen Artikel bestätigen?|Pouvez-vous confirmer la garantie de cet article ?|¿Puede confirmar la garantía de este artículo?
+Copy question for seller|Vraag voor verkoper kopiëren|Frage an Verkäufer kopieren|Copier la question au vendeur|Copiar pregunta al vendedor
+Question copied|Vraag gekopieerd|Frage kopiert|Question copiée|Pregunta copiada
+Latest|Laatste|Zuletzt|Dernier ajout|Último
 Open saved report|Opgeslagen rapport openen|Gespeicherten Bericht öffnen|Ouvrir le rapport enregistré|Abrir informe guardado
 The check is still running. These details come from the passport.|De controle loopt nog. Deze gegevens komen uit het paspoort.|Die Prüfung läuft noch. Diese Angaben stammen aus dem Pass.|Vérification en cours. Ces informations proviennent du passeport.|Verificación en curso. Estos datos proceden del pasaporte.
 Checking the history|Geschiedenis controleren|Verlauf wird geprüft|Vérification de l’historique|Comprobando el historial

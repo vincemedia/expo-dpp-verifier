@@ -18,6 +18,7 @@ appId: com.vincemedia.dppverifier
 - assertVisible: "Copy Journey entry 1"
 - assertVisible: "Passport output"
 - assertVisible: "Block height"
+- tapOn: "Share report"
 - scrollUntilVisible:
     element: "Share the full report"
 - assertNotVisible: "Share JSON report"
@@ -29,7 +30,6 @@ appId: com.vincemedia.dppverifier
 - scrollUntilVisible:
     element: "Preview text summary"
     direction: UP
-- tapOn: "Preview text summary"
 - scrollUntilVisible:
     element: "Copy summary"
 - tapOn: "Copy summary"
