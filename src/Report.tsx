@@ -577,6 +577,13 @@ function Identity({ r }: { r: Result }) {
           <Divider />
         </>
       )}
+      {statusOf(r, 'issuerAuthority') === 'pass' && r.issuer ? (
+        <Value label="Verified issuer" value={r.issuer} />
+      ) : (
+        <T kind="small" color={c.dim}>
+          We couldn’t confirm who had the right to issue this passport.
+        </T>
+      )}
       {highlights.length > 0 && (
         <>
           <T kind="tag" color={c.dim}>

@@ -2,9 +2,9 @@ import React, { useEffect, useRef, useState } from 'react'
 import { File, Paths } from 'expo-file-system'
 import { getDocumentAsync } from 'expo-document-picker'
 import { FileCheck2, FolderOpen } from 'lucide-react-native'
-import { Button, Fold, T, useColors, Value } from './ui'
+import { Button, Fold, T, useColors, Value, stamp } from './ui'
 import { core, replayEvidence, statusOf, type EvidenceBundle, type Result } from './verify'
-import { descriptions, labels } from './findings'
+import { descriptions, labels, journeyTitle } from './findings'
 
 export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
   const c = useColors()
@@ -68,9 +68,16 @@ export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
               ? 'Offline check failed'
               : 'Offline check · Limited result'}
           </T>
+          {result.subject.startsWith('https://draft.passcheck.invalid/') && (
+            <T kind="label" color={c.warning}>
+              Unpublished draft · Practice only
+            </T>
+          )}
           <T raw>{result.name}</T>
           <Value label={result.network === 'test' ? 'Testnet' : 'Mainnet'} value={result.subject} />
           <T kind="small">The file supplied this ID. Compare it with the original label.</T>
+          <T kind="label">Product journey</T>
+          <LocalJourney result={result} />
           <LocalChecks result={result} />
         </>
       )}
@@ -78,10 +85,23 @@ export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
   )
 }
 
+export function LocalJourney({ result }: { result: Result }) {
+  return (
+    <>
+      {result.entries.map(entry => (
+        <Value
+          key={entry.id}
+          label={stamp(entry.time)}
+          value={journeyTitle(entry) + (entry.op === 'RETIRE' && entry.note ? ' · ' + entry.note : '')}
+        />
+      ))}
+    </>
+  )
+}
+
 export function LocalChecks({ result }: { result: Result }) {
   return (
     <>
-      {' '}
       {([...core, 'subjectBinding', 'recordEncoding', 'schema', 'issuerAuthority'] as const).map(key => (
         <Value key={key} label={descriptions[key][0]} value={labels[statusOf(result, key)]} />
       ))}

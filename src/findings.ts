@@ -163,7 +163,11 @@ export function shareSummary(r: Result, saved: boolean) {
     ...(r.entries.at(-1)?.op === 'RETIRE' ? ['Last recorded event · Passport retired'] : []),
     freshness[r.report.observations.latestState],
     ...(outcome(r) === 'passed' ? [] : [explanation(r)]),
-    'This doesn’t prove the item is genuine, the product details are true or the company had the right to issue the passport.'
+    ...(statusOf(r, 'issuerAuthority') === 'pass' && r.issuer
+      ? ['Verified issuer · ' + r.issuer, 'This doesn’t prove the item is genuine or the product details are true.']
+      : [
+          'This doesn’t prove the item is genuine, the product details are true or the company had the right to issue the passport.'
+        ])
   ].join('\n')
 }
 // Only called after verification has established continuity with the previous history.

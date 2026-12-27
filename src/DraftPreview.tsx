@@ -3,11 +3,10 @@ import { ActivityIndicator, View } from 'react-native'
 import { FileCheck2, ScanLine, History } from 'lucide-react-native'
 import { inspectDraft } from './draft'
 import { type Result } from './verify'
-import { Button, Header, T, Page, Panel, useColors, Value, Fold, row, grow, stamp } from './ui'
+import { Button, Header, T, Page, Panel, useColors, Value, Fold, row, grow } from './ui'
 import { ProductArt } from './ProductArt'
 import { identify } from './identity'
-import { journeyTitle } from './findings'
-import { LocalChecks } from './Offline'
+import { LocalChecks, LocalJourney } from './Offline'
 
 export function Draft({ code, back, scan }: { code: string; back: () => void; scan: () => void }) {
   const c = useColors()
@@ -72,9 +71,7 @@ export function Draft({ code, back, scan }: { code: string; back: () => void; sc
           </Panel>
           <Panel>
             <Fold icon={History} title="Product journey" open>
-              {item.entries.map(entry => (
-                <Value key={entry.id} label={stamp(entry.time)} value={journeyTitle(entry)} />
-              ))}
+              <LocalJourney result={item} />
             </Fold>
             <Fold icon={FileCheck2} title="Local checks" open>
               <LocalChecks result={item} />
