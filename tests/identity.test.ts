@@ -52,7 +52,7 @@ test('resolver discovery cannot establish a binding to a different operator or i
   }
 })
 
-import { incomingLink } from '../src/identity'
+import { incomingLink, isQuickScan } from '../src/identity'
 test('external links can only prefill one supported public identifier and strip private link parameters', () => {
   const prefix = 'passcheck://check?link='
   const link = prefix + encodeURIComponent(SAMPLE + '?token=private#hidden')
@@ -79,4 +79,21 @@ test('photo import requires one supported QR and strips private parameters befor
   assert.throws(() => photoPassport([{ data: SAMPLE }, { data: SIGNED_SAMPLE }]), /More than one/)
   assert.throws(() => photoPassport([{ data: 'https://example.com/' }]), /supported passport/)
   assert.throws(() => photoPassport([{ data: 'urn:example:public' }]), /supported passport/)
+})
+
+test('Quick Scan only opens the scanner and cannot carry a product or change the network', () => {
+  assert.equal(isQuickScan('passcheck://scan'), true)
+  assert.equal(incomingLink('passcheck://scan'), undefined)
+  for (const url of [
+    null,
+    'passcheck://scan?link=' + SAMPLE,
+    'passcheck://scan#test',
+    'passcheck://scan/path',
+    'passcheck://scan.example',
+    'passcheck://scan@evil.example',
+    'https://scan',
+    'passcheck://check?link=' + SAMPLE
+  ]) {
+    assert.equal(isQuickScan(url), false)
+  }
 })

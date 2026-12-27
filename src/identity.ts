@@ -1,3 +1,5 @@
+import { expo } from '../app.json'
+
 export type Network = 'main' | 'test'
 export const SAMPLE_KEY = '01/09522156492290/21/792B7797E3D8'
 export const SAMPLE = 'https://dpp.bsvblockchain.tech/passport/' + SAMPLE_KEY
@@ -105,9 +107,14 @@ export function bindSubject(input: Identity, subjects: string[], byKey: boolean)
   throw new EvidenceError('The returned passport does not match the requested item. Check the label and serial number.')
 }
 
-// A custom URL may only prefill a recognised public link. Never enter exact mode on its behalf.
+// Quick Scan is a navigation action only. Never accept a passport or options on it.
+export function isQuickScan(url: string | null) {
+  return url === expo.scheme + '://scan'
+}
+
+// A check URL can only prefill a recognised public link. Never enter exact mode on its behalf.
 export function incomingLink(url: string | null) {
-  if (!url?.startsWith('passcheck://check?') || url.length > 4096) return
+  if (!url?.startsWith(expo.scheme + '://check?') || url.length > 4096) return
   try {
     const links = new URL(url).searchParams.getAll('link')
     if (links.length === 1) return parseInput(links[0]!).requested

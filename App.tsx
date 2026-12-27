@@ -14,7 +14,7 @@ import { Checking } from './src/Checking'
 import { Home, Manual, Scan, About } from './src/Start'
 import { HistoryPage, PastRow, Report, pruneExports } from './src/Report'
 import { Page, T, Panel, Divider, Header, Tap, Fold, Button, useColors, row, grow, fonts } from './src/ui'
-import { InputError, EvidenceError, incomingLink, SIGNED_SAMPLE, type Network } from './src/identity'
+import { InputError, EvidenceError, incomingLink, isQuickScan, SIGNED_SAMPLE, type Network } from './src/identity'
 import { connections, SourceError, NotFound } from './src/sources'
 import * as Haptics from 'expo-haptics'
 import { verify, outcome, type Result, type Preview } from './src/verify'
@@ -86,6 +86,14 @@ function Reader() {
     const onLink = (url: string | null) => {
       if (!current || !url) return
       clearInitialURL()
+      if (isQuickScan(url)) {
+        active.current?.abort()
+        Keyboard.dismiss()
+        scanOrigin.current = 'home'
+        resetEntry(n => n + 1)
+        show('scan')
+        return
+      }
       const text = incomingLink(url)
       if (text) {
         active.current?.abort()
@@ -293,7 +301,7 @@ function Reader() {
         />
       )
     case 'scan':
-      return <Scan {...args} paste={() => manual()} review={manual} />
+      return <Scan key={entryRevision} {...args} paste={() => manual()} review={manual} />
     case 'about':
       return <About {...args} />
     case 'history':

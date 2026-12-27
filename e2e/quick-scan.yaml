@@ -1,0 +1,24 @@
+appId: com.vincemedia.dppverifier
+---
+# Run after opening the app once to register the widget and the URL scheme.
+- stopApp
+- openLink: "passcheck://scan"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Scan QR code"
+- assertNotVisible: "Check a product"
+- tapOn: "Back"
+- assertVisible: "Check a product"
+- tapOn: "Paste or type a link"
+- assertVisible:
+    id: "passport-input"
+- openLink: "passcheck://scan"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Scan QR code"
+- assertNotVisible:
+    id: "passport-input"
+- tapOn: "Back"
+- assertVisible: "Check a product"
