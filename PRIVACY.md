@@ -6,6 +6,8 @@ Passcheck checks public digital product passports. No account, payment, wallet, 
 
 ### Camera, photos and clipboard
 
+Quick Scan opens the scanner in Passcheck. The widgets and system controls show no product data, perform no background lookups and never use the camera themselves.
+
 The camera reads a QR code on your phone. A supported camera scan starts a public lookup automatically. You can choose a picture instead. Passcheck reads it locally and lets you review the link before checking. It does not send the image to the passport service. Pasting reads the clipboard only when you tap Paste. Text entered to compare serial numbers stays in memory on the device.
 
 ### Public checks

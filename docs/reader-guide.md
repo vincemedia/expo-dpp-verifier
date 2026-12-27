@@ -39,6 +39,15 @@ Open a service event, inspect the references behind a check or share a short sum
 > [!IMPORTANT]
 > A copied QR code can lead to a genuine record. **Five passing history checks do not prove that the item in your hands is authentic.** The default build has no issuer grants. It cannot establish the truth of product claims, ownership or legal compliance.
 
+## Scan from your phone’s home screen
+
+Add **Quick Scan** once to jump straight to the scanner. Open Passcheck after installation, then follow the steps for your phone.
+
+- **iPhone** — Touch and hold an empty spot on the Home Screen, choose **Edit → Add Widget**, search for Passcheck and add the [small square](screenshots/quick-scan-ios.png). To put the circular scanner under the clock, customise the Lock Screen and choose **Add Widgets**. On iOS 18 or later you can also add Quick Scan from the controls gallery.
+- **Android** — Touch and hold an empty spot on the home screen, choose **Widgets**, then drag [**Passcheck → Quick Scan**](screenshots/quick-scan-android.png) into one free space. You can also edit Quick Settings and add the tile. Some phones let you put widgets on the lock screen.
+
+Your phone may ask you to unlock it. If you prefer to keep the camera off, choose a photo or paste a link. The shortcut shows no product names, serial numbers or history.
+
 ## Your first check
 
 <table>

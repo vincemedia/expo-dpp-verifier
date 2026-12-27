@@ -2,6 +2,14 @@
 
 Tested release builds on an iPhone 17 Pro simulator with iOS 26.5 and Pixel phone emulators with Android API 36. These builds are for local testing. The Android package targets ARM64. The iOS app targets the simulator.
 
+## Quick Scan
+
+The local reader suite passed 84 tests. The [shortcut flow](../e2e/quick-scan.yaml) exercises the `passcheck://scan` route from a stopped app and from manual entry. In both cases the scanner should open directly and Back should return home.
+
+- On the Pixel emulator, adding the 1 × 1 widget from the launcher and tapping it opened the scanner. The Quick Settings tile did the same.
+- On the iPhone simulator, adding the small widget from the widget picker and tapping it opened the scanner. With no rear camera, the photo and link actions stayed available. The Control Center shortcut also opened the scanner. Keep Xcode simulator signing enabled with `CODE_SIGN_IDENTITY="-"`. Disabling code signing caused the system to reject the control’s App Intent.
+- On hardware, check the circular Lock Screen widget, unlock prompts, camera access and a real product label. Android lock screen widget support depends on the device.
+
 ## Result and bottom sheet checks
 
 - On iPhone, the live Hearth 10 result showed **Issuer unconfirmed** beside the advice and **5 / 5** on the history row. Opening the row revealed the five checks. The evidence report opened separately and retained its status filters.

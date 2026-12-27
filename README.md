@@ -58,7 +58,7 @@ These last two findings are useful when designing stricter rules. Live checks de
 
 ### Run the mobile app
 
-Use a native build for serial recognition. The [local Expo module](modules/label-reader) uses Apple Vision and bundled Android ML Kit. After pulling this change into an existing checkout, regenerate the native projects with `npx expo prebuild` and rebuild. Integrators who maintain native files manually should update permissions from [app.json](app.json) and run CocoaPods on iOS. Manual comparison works even when the module is absent.
+Use a native build for Quick Scan and serial recognition. The [local Expo module](modules/label-reader) uses Apple Vision and bundled Android ML Kit. After pulling this change into an existing checkout, regenerate the native projects with `npx expo prebuild` and rebuild. Integrators who maintain native files manually should update permissions from [app.json](app.json) and run CocoaPods on iOS. Manual comparison works even when the module is absent.
 
 Choose one target. The first build generates native projects from [app.json](app.json).
 
@@ -69,7 +69,16 @@ Choose one target. The first build generates native projects from [app.json](app
 
 Append `-- --device` to choose a target. Use `npm start` for subsequent JavaScript changes with the development build installed. Rebuild after changing native dependencies or configuration.
 
-Tap **Hearth 10** to check the known signed ID. To exercise label resolution too, choose **Use photo** with the [sample QR](docs/hearth-10.png) or paste the following under **Enter link**.
+**Quick Scan** opens the scanner directly. Launch the installed build once, then add Passcheck from the system widget picker.
+
+| Platform | Home Screen | Other ways to open the scanner |
+| --- | --- | --- |
+| iOS | Small square (2 × 2) | Circular Lock Screen widget, plus a control for Control Center and the Lock Screen on iOS 18+ |
+| Android | 1 × 1 | Quick Settings tile and the same widget on devices with lock screen widget support |
+
+The [Expo config plugin](plugins/quick-scan) generates the Android provider, tile and iOS WidgetKit extension during prebuild. For simulator builds keep Xcode’s default signing enabled so Control Center can identify the app. For iOS devices provision the app and its extension (the app bundle ID with `.QuickScan` appended). The plugin declares the extension for EAS. The shortcuts never read saved reports and schedule no background updates. The app handles camera permission and the existing photo and link alternatives. Test the route with `xcrun simctl openurl booted passcheck://scan` or `adb shell am start -a android.intent.action.VIEW -d passcheck://scan`.
+
+Tap **Try the Hearth 10 sample** to check the known signed ID. To exercise label resolution too, choose **Use photo** with the [sample QR](docs/hearth-10.png) or paste the following under **Enter link**.
 
 ```text
 https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8
@@ -242,7 +251,7 @@ const passport = 'https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/7
 const href = 'passcheck://check?link=' + encodeURIComponent(passport)
 ```
 
-This prefills the form for review, keeps the selected network and cannot enable exact mode. If you change the scheme, update [incomingLink()](src/identity.ts), the [Studio handoff](issuer/server.mts) and the [link flow](e2e/links.yaml). Keep a stable HTTPS passport ID on printed labels so other readers can use them.
+This prefills the form for review, keeps the selected network and cannot enable exact mode. The app and Quick Scan use the scheme in [app.json](app.json). When changing it, update the [Studio handoff](issuer/server.mts) and the [link](e2e/links.yaml) and [scanner](e2e/quick-scan.yaml) flows, then rebuild both apps. Keep a stable HTTPS passport ID on printed labels so other readers can use them.
 
 <details>
 <summary>Test the product page handoff on a device</summary>
