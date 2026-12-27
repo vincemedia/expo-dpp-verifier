@@ -31,14 +31,14 @@ Passcheck reads a **digital product passport** on your iPhone or Android phone. 
 
 **1. Read the label**
 
-Scan a QR code or paste the product link. No camera access is needed to try the sample.
+Scan a QR code, choose a screenshot or paste the product link. No camera access is needed to use a saved image.
 
 </td>
 <td width="33%" valign="top">
 
 **2. Check the history**
 
-See which checks passed. Compare the serial number on screen with the one on the product.
+See which checks passed. Enter the serial printed on the product to compare it with the passport ID.
 
 </td>
 <td width="33%" valign="top">
@@ -60,11 +60,11 @@ Open a service event, look up a missing check or share the full report as a JSON
 <tr>
 <td width="69%" valign="top">
 
-**Already have Passcheck?** Tap **Hearth 10** under **Try a sample**. The app reads the public mainnet record each time. You can also scan the QR code alongside these instructions from a second screen.
+**Already have Passcheck?** Tap **Hearth 10** under **Try a sample**. On the same phone, you can also save the [sample QR](docs/hearth-10.png), open **Scan QR code → Choose a photo or screenshot**, review the link and tap **Check passport**.
 
 1. Look for **History checks passed** and **5 of 5 passed · 3 entries**.
-2. Open **Product details**. The sample serial ends in **E3D8**.
-3. Scroll to **Product journey**. Open the last entry to find the firmware update and its transaction ID.
+2. Open **Compare with the label**. Try `792B7797E3D8`, then change the last digit to see a mismatch. Capital letters, spaces and leading zeros matter.
+3. Scroll to **Product journey**. Open the firmware update and tap **View on WhatsOnChain**. Use **Passport output** to locate the record in that transaction.
 4. Open **Full evidence report → Not checked → Issuer authority**. Read why a valid signature alone cannot establish the issuer’s authority.
 
 **No app installed yet?** [Build it locally](#run-passcheck-locally) or open the [BSVA web verifier](https://dpp.bsvblockchain.tech/verify) and choose **Try sample** to compare the same public history.
@@ -274,7 +274,11 @@ Yes. Choose **Testnet** in the entry form or under **? → Network**. A testnet 
 <details>
 <summary><strong>Who can see my scans?</strong></summary>
 
-The camera reads the QR on your device. Passcheck does not save or upload camera frames. The selected public index receives the passport ID or item key. WhatsOnChain receives block heights and transaction references. Both services can see your network address.
+Passcheck reads QR codes on your device. It does not upload photos or save camera frames. It discards the temporary picker copy after reading it. For a saved image the lookup waits for your confirmation. If the photo has several codes, crop it to one code. Keep the image under 25 megapixels.
+
+The selected public index receives the passport ID or item key. WhatsOnChain receives block heights and transaction references. Both services can see your network address. Opening a transaction in your browser sends its public ID to the explorer on the report’s network.
+
+The serial you type for comparison stays on this screen and is excluded from saved and shared reports. The serial in the public passport ID remains part of the report. An exact match helps rule out a mix-up. It cannot detect a copied label and does not change the five history checks.
 
 Passcheck keeps up to 20 recent reports in local, unencrypted app storage, subject to a size limit. Delete individual results with the bin icon or use **Clear history**. This leaves public records unchanged.
 

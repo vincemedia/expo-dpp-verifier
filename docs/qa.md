@@ -15,19 +15,31 @@ maestro test e2e/entry.yaml
 maestro test e2e/serial.yaml
 maestro test e2e/links.yaml
 maestro test e2e/sample.yaml
+maestro test e2e/label.yaml
+maestro test e2e/inspect.yaml
 maestro test e2e/recheck.yaml
 maestro test e2e/history.yaml
 # On an iPhone simulator with no rear camera
 maestro test e2e/ios-no-camera.yaml
 ```
 
-With more than one device connected, pass `--device <device ID>` before `test`. When running the links flow, check that the second link ends in SECOND and Testnet stays selected. Run the sample before the recheck and history flows so they can open a saved Hearth 10 result. The serial flow previews the number from a typed label and clears the field without making a lookup.
+With more than one device connected, pass `--device <device ID>` before `test`. When running the links flow, check that the second link ends in SECOND and Testnet stays selected. Run the sample before the label, inspect, recheck and history flows so they can open a saved Hearth 10 result. The serial flow previews the number from a typed link. The label flow compares the serial printed on an item with the signed ID.
+
+### Photo and transaction checks
+
+1. Save the [Hearth 10 QR](hearth-10.png) to the test device. Open **Scan QR code → Choose a photo or screenshot**. Select the image and confirm that the app waits at the entry form with serial `792B7797E3D8`.
+2. Tap **Check passport** on mainnet. Expect three entries and five passing history checks. No camera access is needed for this route.
+3. Open **Compare with the label**. Check that the input and action remain above the keyboard. Try a different final character and then the original serial. Reopening the report should clear the comparison.
+4. Open **Passport issued** in the journey. Confirm output `0` and tap **View on WhatsOnChain**. The first transaction ID begins with `d249923b` and ends in `0020c`. The external viewer uses the network recorded in the report.
 
 ## Results and coverage
 
 | Area | Observed behavior |
 | --- | --- |
 | Mainnet | Both platforms returned five passing history checks across the three Hearth 10 entries. The evidence report listed sixteen findings. Issuer authority and product data remained unchecked. |
+| Saved image | Both phones decoded the sample PNG locally and waited for confirmation. The resulting live mainnet checks passed. The iPhone simulator’s picker cache was empty after the check. |
+| Printed serial | Both phones showed a mismatch for a changed final character, a match for the original and a fresh comparison after reopening. On Android we reproduced and fixed keyboard overlap, then confirmed that the field and button stayed visible while typing. |
+| Transaction inspection | Both phones displayed the output index, copy control and explorer action. Android handed the exact issue transaction URL to Chrome. Unit tests cover mainnet and testnet destinations and malformed IDs. |
 | Input | Both platforms rejected an unrelated link, allowed correction, found no record for the example exact ID on testnet, and supported cancellation. A second incoming link replaced the first one and reset exact-ID mode while preserving the network. |
 | Camera | The Android virtual camera rejected a non-passport QR. Scan again accepted the [sample QR](hearth-10.png) and completed the live check. iOS with no rear camera offered manual entry and a retry. |
 | Saved reports | On each platform, opened a saved result, expanded product and journey details, copied the serial, opened evidence and returned, cancelled deletion, deleted the report and checked after relaunch. |
