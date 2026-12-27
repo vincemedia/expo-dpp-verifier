@@ -475,3 +475,16 @@ test('100-entry reports fit, search, compare and export within a bounded local b
   t.diagnostic('50 report operations in ' + Math.round(elapsed) + ' ms on host')
   assert.ok(elapsed < 3000)
 })
+test('malformed stored source details and replay files cannot reach native report controls', async () => {
+  const good = await run()
+  const corrupt = [
+    { ...good, headers: { '10': { name: 'both' } } },
+    { ...good, headers: { '10': 'unrecognised' } },
+    { ...good, bundle: { ...good.bundle, records: [] } },
+    { ...good, bundle: { ...good.bundle, records: [null, null, null] } },
+    { ...good, bundle: { ...good.bundle, subject: 'unrelated' } }
+  ]
+  const items = readHistory(JSON.stringify([...corrupt, good]))
+  assert.equal(items.length, 1)
+  assert.equal(items[0]!.subject, good.subject)
+})

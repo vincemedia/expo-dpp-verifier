@@ -128,8 +128,21 @@ function readable(r: Result) {
     return (
       (r.pinned == null || typeof r.pinned === 'boolean') &&
       (r.issuer == null || isText(r.issuer)) &&
+      (r.headers == null ||
+        (typeof r.headers === 'object' &&
+          !Array.isArray(r.headers) &&
+          Object.entries(r.headers).every(
+            ([height, source]) =>
+              /^\d+$/.test(height) && ['both', 'WhatsOnChain', 'Chaintracks', 'conflict'].includes(source)
+          ))) &&
       !r.offline &&
-      (r.bundle == null || (r.bundle.network === network && r.bundle.subject === subject)) &&
+      (r.bundle == null ||
+        (r.bundle.format === 'passcheck-1' &&
+          r.bundle.network === network &&
+          r.bundle.subject === subject &&
+          Array.isArray(r.bundle.records) &&
+          r.bundle.records.length === entries.length &&
+          r.bundle.records.every(row => Number.isSafeInteger(row?.outputIndex) && isText(row?.beef)))) &&
       typeof r.exact === 'boolean' &&
       r.sample === (network === 'main' && subject === SIGNED_SAMPLE) &&
       r.source === sources[network].index &&
