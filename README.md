@@ -4,7 +4,7 @@
 
 # BSVA Digital Product Passport verifier starter
 
-**Build your own iOS and Android verifier with Expo, React Native and TypeScript.**
+**Verify in a browser, embed the TypeScript verifier or build your own iOS and Android app with Expo.**
 
 [Apache-2.0 code](LICENSE) · [BSVA verification draft](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/spec/verification.md) · [Example app](docs/reader-guide.md)
 
@@ -18,7 +18,7 @@
 
 **Who it’s for** — Developers implementing the BSV Association (BSVA) working draft can fork this open-source app or reuse the [TypeScript verifier](src/verify.ts) to help customers and staff check products across a catalogue.
 
-**How** — Scan a QR code, choose a photo or paste a link. The phone [checks signed records](#how-verification-works) against public blockchain data. If the passport includes a serial number, compare it with the one on the item. No account or wallet required.
+**How** — Open a product link in the browser, scan a QR code, choose a photo or paste a link. The reader [checks signed records](#how-verification-works) against public blockchain data. Compare the batch or serial with the label when available. No account or wallet required.
 
 **Limitations** — Live checks need internet access. A copied QR code can lead to a valid record. Passing checks don’t prove authenticity, ownership, the truth of product claims or regulatory compliance. Your organisation decides [which issuers to trust](#2-configure-issuer-authority).
 
@@ -35,6 +35,9 @@
 
 | If you want to… | Start here |
 | --- | --- |
+| Let a customer verify without installing an app | [Build the browser reader and configure HTTPS links](docs/integration.md#browser-and-https-labels) |
+| Use an existing site, POS or service app | [Install core, React or native components](docs/integration.md#choose-a-surface) |
+| Try a workflow with customers or staff | [Run a small adoption pilot](docs/adoption.md) |
 | Evaluate the verifier without a phone | [Run the offline tests and one live check](#quickstart) |
 | Try a real label on iOS or Android | [Run the mobile app](#run-the-mobile-app) |
 | Open the scanner in one tap | [Set up Quick Scan](#quick-scan) |
@@ -56,6 +59,10 @@ npm test
 ```
 
 `npm ci` runs [the profile compiler](scripts/profiles.mjs). If you disabled install scripts, run `node scripts/profiles.mjs` before starting the reader. The generated `src/validators.js` is intentionally excluded from Git.
+
+### Try the browser reader
+
+Run `npm run build:web` and serve the contents of `dist/web` at the root of your static host. Choose **Try Hearth 10 sample**. The browser checks the history directly and can download a report. A product link can [prefill the reader](docs/integration.md#browser-and-https-labels) without installing Passcheck. Studio draft QR codes still need the mobile app.
 
 ### Verify the reference passport
 
@@ -157,52 +164,29 @@ adb shell am start -a android.intent.action.VIEW -d passcheck://scan com.vinceme
 
 The scanner should open directly. Back should return home. The [Maestro flow](e2e/quick-scan.yaml) exercises a cold start and a second launch from manual entry. Also tap the installed widget to test the native integration.
 
-The [route handler](src/identity.ts) accepts only the exact `passcheck://scan` URL. Query strings, fragments and extra paths are rejected. To prefill a passport for review, use the [product page handoff](#5-brand-the-app-and-connect-your-product-pages).
+The [route handler](src/links.ts) accepts only the exact `passcheck://scan` URL. Query strings, fragments and extra paths are rejected. To prefill a passport for review, use the [product page handoff](#5-brand-the-app-and-connect-your-product-pages).
 
 </details>
 
 ## Integrate the verifier
 
-Start with [`verify()`](src/verify.ts) and its [caller in App.tsx](App.tsx). The verifier is a TypeScript module in this repository. It depends on [identity parsing](src/identity.ts), [network adapters](src/sources.ts), [trust rules](src/trust.ts) and the generated validators. Keep the [pinned packages](package.json), [lockfile](package-lock.json) and validator generation together when moving it into another app.
-
-For example, a warehouse team may require a recognised issuer, a validated profile and a recent check for updates. Save this example as `receiving.ts` in the repository root to try that policy.
-
-```ts
-import { outcome, statusOf, verify } from './src/verify'
-import type { Network } from './src/identity'
-
-export async function inspectDelivery(link: string, network: Network, signal: AbortSignal) {
-  const result = await verify(link, network, signal)
-  const history = outcome(result)
-  const issuer = statusOf(result, 'issuerAuthority')
-  const schema = statusOf(result, 'schema')
-  const latest = result.report.observations.latestState
-  const retired = result.entries.at(-1)?.op === 'RETIRE'
-
-  return {
-    history, issuer, schema, latest, retired,
-    meetsReceivingPolicy:
-      history === 'passed' && issuer === 'pass' && schema === 'pass' &&
-      latest === 'observed' && !retired,
-    findings: result.report.checks
-  }
-}
-```
-
-Run it against the reference passport with the local TypeScript runner.
+Run `npm run test:packages` to build three local npm packages and test core from a clean TypeScript project. [Installation examples](docs/integration.md) cover Node, React, React Native and browser deployment. The same [client](src/client.ts) drives the Expo reader. Run this example from the checkout to try warehouse receiving.
 
 ```sh
-npx tsx -e "import { inspectDelivery } from './receiving'
-import { SAMPLE } from './src/identity'
-inspectDelivery(SAMPLE, 'main', new AbortController().signal)
-  .then(({ history, meetsReceivingPolicy }) => console.log({ history, meetsReceivingPolicy }))"
+npx tsx -e "import { createVerifier, receivingPolicy, SAMPLE, outcome } from './packages/verifier-core'
+createVerifier().verify(SAMPLE).then(result => console.log({
+  history: outcome(result),
+  receiving: receivingPolicy.evaluate(result)
+}))"
 ```
 
-For the reference passport, expect `history === 'passed'` and `meetsReceivingPolicy === false`. This example applies a stricter local policy. Your organisation still needs to match the delivery to the expected item and decide what physical inspection is required.
+Expect a passing history and a receiving decision of `review`. The fictional sample cannot authorise a delivery. Your organisation still needs to match the delivery to its order and decide what physical inspection is required.
 
-- Pass `new AbortController().signal` for a one-off check. In a screen, retain the controller, abort it on navigation or replacement, and ignore late results. The optional fourth argument receives progress and provisional product details. Only the resolved result contains findings.
-- Handle rejected promises separately. [`InputError` and `EvidenceError`](src/identity.ts) cover unsupported input and unusable evidence. [`NotFound` and `SourceError`](src/sources.ts) cover empty lookups and service errors. An unavailable source can also leave a finding `unknown`.
-- For a recheck, call `verify(previous.requested, previous.network, signal, undefined, undefined, { exact: previous.exact, previous })`. This binds the check to the original signed subject and rejects histories that change or drop earlier transaction outputs. A fresh scan starts independently.
+- **Choose a workflow.** [Six policies](docs/integration.md#configure-the-decision) cover purchasing, second-hand sales, receiving, repair, recycling and evidence review. **Checking for** changes the advice on an open report. Use [product actions](docs/integration.md#connect-product-services) to offer manuals, warranty, recall, repair, parts, care and recycling services on approved domains.
+- **Control a request.** Pass `{ network, signal, progress }` to `client.verify(link, options)`. Cancel on navigation. Treat provisional product details as unverified. Only a resolved report contains findings.
+- **Handle errors.** [InputError and EvidenceError](src/identity.ts) cover unsupported input and unusable evidence. [NotFound and SourceError](src/sources.ts) cover empty lookups and service errors. An unavailable source can also leave a finding unknown.
+- **Recheck.** Use `client.verify(previous.requested, { network: previous.network, exact: previous.exact, previous })`. It rejects changed or missing earlier outpoints. New scans start independently. A client keeps up to 128 previously corroborated historical copies in memory for five minutes. It always requests the latest copy and reruns the protocol, policy, header and spend checks. Use `cacheMs: 0` to disable reuse or `client.clearCache()` to clear it. The mobile limit stays at 100 entries. The standalone client accepts 1–500 entries and a configurable timeout up to five minutes. Public source limits still apply.
+- **Measure before rollout.** Run `npm run benchmark` for cold and repeat preview and completion timings. [Pilot checklist](docs/adoption.md) includes catalogue matching, device timing and customer comprehension.
 
 ## Adapt it to your organisation
 
@@ -212,10 +196,15 @@ First obtain a known item’s **printed URL, exact signed passport ID, network a
 
 | Input | Reader behaviour |
 | --- | --- |
+| `https://id.example.org/01/09522156492290` | Model. The same record can cover every unit of a product. |
+| `https://id.example.org/01/09522156492290/10/LOT7` | Batch. Compare the lot printed on the label. |
+| `https://id.example.org/01/09522156492290/10/LOT7/21/0001` | Item with a batch qualifier. The full signed identifier must match. |
 | `https://id.example.org/01/09522156492290/21/792B7797E3D8` | Looks up that exact URL on the selected index. A custom host can work without a code change if this is the signed ID. |
 | `01/09522156492290/21/792B7797E3D8` | Looks up the GS1 key. `01` identifies the 14-digit GTIN and `21` the serial. |
 | A recognised resolver URL, such as the sample above | Tries the normalised ID first. An empty lookup can fall back to the GS1 key for eligible paths. |
 | An opaque public ID, such as `urn:example:passport:42` | Use **Enter link → Advanced options → Use an exact passport ID**. This sends the full ID to the index. |
+
+The model, batch and combined formats use exact lookup after normalisation. A bare code in those formats looks for the bare signed ID. Use the complete URL if that is what the issuer signed. Index and profile coverage varies. Studio currently issues serialised items only.
 
 The printed URL and signed passport ID can use different domains. For example, the [sample label](docs/hearth-10.png) uses `dpp.bsvblockchain.tech`, while the signed subject is `https://dpp.bsvb.net/01/09522156492290/21/792B7797E3D8`. The app queries a configured index without visiting the scanned website.
 
@@ -260,7 +249,7 @@ EXPO_PUBLIC_ISSUER_DIRECTORY='[{"network":"test","subject":"https://id.example.o
 
 Replace the placeholders with public keys of 66 lowercase hexadecimal characters beginning with `02` or `03`. Overlapping grants must name the same issuer. A missing grant leaves authority unknown. A different key from the approved set fails the check. A revocation denies **every** passport issued by that key on the specified network, including earlier passports, even when its grant has been removed. For routine rotation, keep old grants for valid historical records. Distribute the updated directory and rerun checks. Cached reports retain their original results. Node-based checks also read the environment variable from the shell.
 
-**Everything in this setting is public**, including item IDs. Keep private keys, provider credentials and customer data out of the bundle. For a large catalogue, design a separately authenticated directory with explicit update, expiry and revocation rules before replacing the bundled list.
+**Everything in this setting is public**, including item IDs. Keep private keys, provider credentials and customer data out of the bundle. For a larger catalogue, configure [signed issuer directories](docs/integration.md#signed-issuer-directories) with pinned public keys, version floors and expiry.
 
 ### 3. Support your product profiles
 
@@ -311,7 +300,7 @@ Update `sources[network]` as well as the adapter when changing providers. The re
 | Entry, progress, evidence and sharing | [Start.tsx](src/Start.tsx), [Checking.tsx](src/Checking.tsx), [Report.tsx](src/Report.tsx), [findings.ts](src/findings.ts), [ShareCard.tsx](src/ShareCard.tsx) |
 | History retention, deletion and offline replay | [App.tsx](App.tsx), [history.ts](src/history.ts), [Offline.tsx](src/Offline.tsx) |
 
-A product page can offer an **Open in Passcheck** link. Build it from a public passport URL.
+Use [HTTPS association files](docs/integration.md#browser-and-https-labels) for a branded label domain. A product page can also offer an **Open in Passcheck** link. Build it from a public passport URL.
 
 ```ts
 const passport = 'https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8'
@@ -360,7 +349,7 @@ Four of these come from the **16 protocol findings**. Use `statusOf(result, 'cop
 3. **Partial** if any history check, `recordEncoding` or `subjectBinding` has yet to pass.
 4. **Passed** otherwise. An unknown latest state or a retired passport can still have a passing history.
 
-The on-screen headline comes from [`assess()`](src/assessment.ts). It combines the history outcome with the issuer, lifecycle, latest update, format and a voluntary label comparison. A mismatch changes the advice and sharing preview immediately. It never rewrites the protocol findings or saves the entered number. A match cannot override a revoked issuer or retired passport. History filters refer to the recorded checks. A saved report has no active label comparison.
+The on-screen headline comes from the [selected policy](src/policies.ts) and [consumer assessment](src/assessment.ts). It combines the history outcome with the issuer, lifecycle, latest update, format and a voluntary label comparison. A mismatch changes the advice and sharing preview immediately. It never rewrites the protocol findings or saves the entered number. A match cannot override a revoked issuer or retired passport. History filters refer to the recorded checks. A saved report has no active label comparison.
 
 Adapt [productNotes()](src/productUse.ts) to your service process. A repair enquiry includes a serial when present. The resale note leaves that field out. Review each message before using the system share sheet. Neither flow submits a claim or transfers ownership.
 
@@ -408,9 +397,9 @@ npm run issuer:test
 npm run issuer
 ```
 
-Open [Studio on localhost](http://127.0.0.1:4178) and choose **Try an example**. Use fictional data in this unauthenticated workspace. Follow the three-step practice guide, scan the draft and enter the six characters displayed by the phone back in Studio. The code compares draft versions only. A draft QR contains a signed, unpublished snapshot. It cannot exercise live inclusion or freshness. Public issuance requires a separately managed server wallet, publisher admission and an operator-run testnet rehearsal. Keep all publishing secrets outside the mobile app. See [operator setup and recovery](issuer/README.md#trust-and-recovery).
+Open [Studio on localhost](http://127.0.0.1:4178) and choose **Try an example**. Use fictional data in this unauthenticated workspace. Follow the five-step practice guide. Scan the draft, compare the six characters from the phone, record an update and scan the new version. The code compares draft versions only. A draft QR contains a signed, unpublished snapshot. It cannot exercise live inclusion or freshness. Public issuance requires a separately managed server wallet, publisher admission and an operator-run testnet rehearsal. Keep all publishing secrets outside the mobile app. See [operator setup and recovery](issuer/README.md#trust-and-recovery).
 
-To try a range of serialised items, use **Import & review batches → Use sample data**. Studio also supports lifecycle updates, a verification dashboard and Mainnet label sheets. The [integration guide](issuer/INTEGRATIONS.md) includes the CSV and JSON formats, a [server-side POS and ERP adapter](issuer/adapter.mts) and signed webhooks. All connections are optional. Each live transaction needs operator approval.
+To try a range of serialised items, use **Import & review batches → Use sample data**. Choose **Map my columns** to adapt a catalogue export and remove unused fields before submitting. Studio also supports lifecycle updates, a verification dashboard and Mainnet label sheets. The [integration guide](issuer/INTEGRATIONS.md) includes the CSV and JSON formats, a [server-side POS and ERP adapter](issuer/adapter.mts) and signed webhooks. All connections are optional. Each live transaction needs operator approval.
 
 ## Release checklist
 

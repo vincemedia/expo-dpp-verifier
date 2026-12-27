@@ -4,9 +4,9 @@
 
 ## What is Passcheck?
 
-Imagine you’re looking at a home battery. The label gives you a model and serial number. You want to know when this particular unit was installed, whether it received a firmware update and how much of that story you can check.
+Imagine buying a second-hand product. The seller says it was repaired last year. Does its passport show that repair, and can you tell whether someone changed the signed history?
 
-Passcheck reads a **digital product passport** on your iPhone or Android phone. It checks the public history, puts the events in order and shows where evidence is missing. You can use it without an account, wallet or payment.
+Passcheck reads a **digital product passport** in a browser or on your iPhone or Android phone. It checks the public history, puts the events in order and shows where evidence is missing. You can use it without an account, wallet or payment.
 
 **Issuing passports for a business?** [Passcheck Studio](../issuer/README.md) lets one business create records, add updates and prepare customer labels. [Try a signed practice QR](studio-draft.png) on your phone without setting up a publisher.
 
@@ -49,6 +49,12 @@ Add **Quick Scan** once to jump straight to the scanner. Open Passcheck after in
 Your phone may ask you to unlock it. If you prefer to keep the camera off, choose a photo or paste a link. The shortcut shows no product names, serial numbers or history.
 
 ## Your first check
+
+**Using a browser?** On a product page that offers **Verify in this browser**, open the reader, review the link and choose **Check history**. You can compare the printed code and download the report without installing anything. For camera scanning, saved checks and offline evidence, use the app.
+
+**Check what the label covers.** A model covers a product range. A batch or lot groups multiple items. A serial identifies one item in the record. A matching code can still have been copied.
+
+Choose **Checking for** to switch between buying, buying second-hand, receiving a delivery, repair, recycling and evidence review. Each gives a next step based on the same findings. If **Product support** appears, it opens a website chosen by the verifier’s operator.
 
 <table>
 <tr>

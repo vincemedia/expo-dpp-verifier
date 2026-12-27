@@ -8,7 +8,7 @@ Passcheck checks public digital product passports. No account, payment, wallet, 
 
 Quick Scan opens the scanner in Passcheck. The widgets and system controls show no product data, perform no background lookups and never use the camera themselves.
 
-The camera reads a QR code on your phone. A supported camera scan starts a public lookup automatically. You can choose a picture instead. Passcheck reads it locally and lets you review the link before checking. It does not send the image to the passport service. Pasting reads the clipboard only when you tap Paste. Text entered to compare serial numbers stays in memory on the device.
+The camera reads a QR code on your phone. A supported camera scan starts a public lookup automatically. You can choose a picture instead. Passcheck reads it locally and lets you review the link before checking. It does not send the image to the passport service. Pasting reads the clipboard only when you tap Paste. Text entered to compare serial or batch numbers stays in memory on the device.
 
 ### Public checks
 
@@ -16,9 +16,15 @@ A check sends a passport identifier or product and serial numbers to the selecte
 
 WhatsOnChain receives block heights, transaction IDs and output references. Chaintracks receives block heights. These services can see your IP address and the timing of requests. The operator of each service controls its own logs. Network observers may be able to link a serial number to a particular item. Scanning does not open a label’s website. Opening a transaction in a browser is a separate choice.
 
+### Browser and optional services
+
+The browser reader keeps the current check in memory. An HTTPS label host can see the URL path in its logs. A prefilled link in a URL fragment stays in the browser until a user chooses to check it or open the app. Browser history and downloads may retain public IDs. A website opened from Product support sees the request to its configured destination. The reader does not append scanned identifiers to support links.
+
+If configured, directory hosts receive a request for the signed public directory without a product identifier. The phone or browser stores the last signed snapshot separately from reports. Clearing browser site data or app data also removes the local directory version floor. A verifier may reuse previously matched historical transaction copies in memory for five minutes. The latest transaction and spend status require live checks.
+
 ### Saved checks
 
-Passcheck keeps up to 20 results on the device, including saved identifiers, times and, when space allows, public signed transaction data. Pins count towards that limit. The history is not a secure vault. Device backups may include app data depending on the platform and settings. Delete individual results or clear History. That cannot erase public records or copies already shared.
+The phone app keeps up to 20 results on the device, including saved identifiers, times and, when space allows, public signed transaction data. Pins count towards that limit. The history is not a secure vault. Device backups may include app data depending on the platform and settings. Delete individual results or clear History. That cannot erase public records or copies already shared.
 
 ### Offline and sharing
 

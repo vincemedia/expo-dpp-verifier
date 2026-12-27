@@ -23,7 +23,9 @@ Open [127.0.0.1:4178](http://127.0.0.1:4178) on the same computer. The default w
 | **Add update** and describe a repair or change to care instructions | A fresh preview or evidence file includes the new signed event. The previous snapshot stays unchanged. |
 | **Retire passport** and explain why | The journey ends. Studio refuses further updates. |
 
-The practice guide resumes from your draft catalogue. Use the suggested serial or choose your own. The confirmation stays in this browser tab and applies to one revision only. It does not authenticate a phone or grant authority. The example PNG belongs to its own draft and will have a different code from yours.
+Use **Import a catalogue → Map my columns** for a fictional export with different column names. Confirm every suggested mapping. Choose **Skip** for unrelated fields. The browser rewrites the preview locally when you apply the mapping. Only submit after reviewing the remaining rows. Issuance still requires an individual serial.
+
+The five-step practice guide resumes from your draft catalogue. Match the first code, record an update and match the new code to finish. Use the suggested serial or choose your own. The confirmation stays in this browser tab and applies to one revision only. It does not authenticate a phone or grant authority. The example PNG belongs to its own draft and will have a different code from yours.
 
 For a **live** passport, run the public checks and open **Request issuer review**. Send the downloaded request to the organisation distributing the verifier for [independent review](../README.md#2-configure-issuer-authority). The request contains public details only. Do not send a private key.
 
@@ -68,7 +70,7 @@ Start with a dedicated Testnet workspace. Live network writes, publisher admissi
 | `SPEND_CAP_SATOSHIS` | Positive integer for the rolling 24-hour limit. Studio also caps each reservation at 2,000 satoshis and the workspace at 10 publications per minute. |
 | `WOC_API_KEY` | Required for Mainnet header access. |
 
-Run `npm run issuer`. Bind the service to loopback and access Studio locally or by a protected SSH tunnel to the same port. Use the displayed `127.0.0.1` origin. The public-facing proxy must terminate TLS, reject unknown hosts and forward only GET requests for `/01/<GTIN-14>/21/<serial>`, `/studio.css`, `/heading.ttf` and `/body.ttf`. Set the upstream Host to the exact public hostname. **Never expose the loopback origin, root dashboard, /integrations or /api routes through that proxy.** Confirm a public request to `/api/workspace` is denied.
+Run `npm run issuer`. Bind the service to loopback and access Studio locally or by a protected SSH tunnel to the same port. Use the displayed `127.0.0.1` origin. Set `PUBLIC_VERIFIER_ORIGIN` to a separate HTTPS origin hosting the [browser reader](../docs/integration.md#browser-and-https-labels) to enable **Verify in this browser**. The public-facing proxy must terminate TLS, reject unknown hosts and forward only GET requests for `/01/<GTIN-14>/21/<serial>`, `/studio.css`, `/heading.ttf` and `/body.ttf`. Set the upstream Host to the exact public hostname. **Never expose the loopback origin, root dashboard, /integrations or /api routes through that proxy.** Confirm a public request to `/api/workspace` is denied.
 
 ## Rehearse and release a label
 

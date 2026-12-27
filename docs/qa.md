@@ -1,5 +1,14 @@
 # Passcheck mobile QA
 
+## Verifier integration checks
+
+After a successful Hearth 10 check, run [the workflow test](../e2e/purpose.yaml) on a simulator with the sample in recent reports. It selects warehouse receiving, checks the hold guidance, enters a mismatched serial and confirms the warning. The scenario passed on iPhone 17 Pro and the Android API 36 emulator.
+
+The browser build was checked in Chromium at a 390-pixel viewport. An HTTPS batch link prefilled without its query parameters. The live sample showed five passing history checks and unconfirmed issuer authority. A mismatched serial changed the warning. Replacing the input with an unrelated URL cleared the report. Studio's local mapping preview preserved leading zeros and a quoted comma while dropping a skipped private column.
+
+Use [the adoption exercises](adoption.md) for developer timing, operator labels, physical-device performance and participant comprehension. These tests require people or deployment-specific inputs.
+
+
 Tested release builds on an iPhone 17 Pro simulator with iOS 26.5 and Pixel phone emulators with Android API 36. These builds are for local testing. The Android package targets ARM64. The iOS app targets the simulator.
 
 ## Quick Scan
