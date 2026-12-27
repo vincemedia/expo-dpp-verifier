@@ -1,0 +1,85 @@
+import { createServer, request } from 'node:http'
+import { once } from 'node:events'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { application } from '../server.mts'
+import { workspace } from '../workspace.mts'
+import { inspectDraft } from '../../src/draft.ts'
+
+test('operator APIs stay on loopback, public pages escape maker content, previews are portable', async () => {
+  const w = await workspace({}, ':memory:')
+  const server = createServer()
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const addr = server.address()
+  assert.ok(addr && typeof addr !== 'string')
+  const host = '127.0.0.1:' + addr.port
+  const origin = 'http://' + host
+  const call = (path: string, body?: any, headers = {}) =>
+    new Promise<{ status: number; text: string }>((resolve, reject) => {
+      const req = request(
+        origin + path,
+        { method: body ? 'POST' : 'GET', headers: { Origin: origin, 'Content-Type': 'application/json', ...headers } },
+        res => {
+          let text = ''
+          res.setEncoding('utf8')
+          res.on('data', chunk => (text += chunk))
+          res.on('end', () => resolve({ status: res.statusCode!, text }))
+        }
+      )
+      req.on('error', reject)
+      req.end(body ? JSON.stringify(body) : undefined)
+    })
+  try {
+    const draft = application(w, origin)
+    server.on('request', draft)
+    const product = {
+      reference: '123456789',
+      name: '<script>test</script>',
+      category: 'Bag',
+      material: 'Cotton',
+      careNote: 'Hand wash',
+      manufacturer: 'Studio',
+      manufacturerContact: 'shop@example.org'
+    }
+    assert.equal((await call('/api/models', product, { Origin: 'https://other.invalid' })).status, 403)
+    assert.equal((await call('/api/models', product, { 'Content-Type': 'text/plain' })).status, 403)
+    assert.equal((await call('/api/workspace', undefined, { Host: 'other.invalid' })).status, 403)
+    const model = await call('/api/models', product)
+    assert.equal(model.status, 201)
+    const create = { op: 'ISSUE', serial: '01', gtin: JSON.parse(model.text).gtin, requestId: 'first' }
+    const issued = await call('/api/write', create)
+    assert.equal(issued.status, 201)
+    const { id } = JSON.parse(issued.text)
+    assert.equal((await call('/api/write', { ...create, requestId: 'new' })).status, 409)
+    const path = new URL(id).pathname
+    assert.equal((await call(path)).status, 404)
+    const result = JSON.parse((await call('/api/check', { id })).text)
+    assert.equal(result.printable, false)
+    assert.match(result.svg, /^<svg/)
+    const evidence = JSON.parse((await call('/api/evidence', { id })).text)
+    assert.deepEqual(Object.keys(evidence.records[0]).sort(), ['beef', 'outputIndex'])
+    assert.equal((await call('/api/decision', { approve: true })).status, 409)
+    server.off('request', draft)
+    const record = await w.get(id)
+    const live = { ...w, live: true, get: async () => record }
+    assert.throws(() => application(live, origin))
+    const token = 'dummy-access-for-routing-test-only'
+    server.on('request', application(live, origin, token))
+    assert.equal((await call('/api/workspace')).status, 401)
+    assert.equal((await call('/api/workspace', undefined, { Authorization: 'Bearer ' + token })).status, 200)
+    const publicHeaders = { Host: w.host }
+    assert.equal((await call('/api/workspace', undefined, publicHeaders)).status, 403)
+    assert.equal((await call(path, undefined, publicHeaders)).status, 409)
+    record.states[0]!.network = 'accepted'
+    const page = await call(path, undefined, publicHeaders)
+    assert.equal(page.status, 200)
+    assert.match(page.text, /&lt;script&gt;/)
+    assert.doesNotMatch(page.text, /<script>|Bearer|passcheck:\/\/check/)
+    assert.match(page.text, /Testnet rehearsal/)
+    await assert.rejects(inspectDraft('PCD1:AAAA', new AbortController().signal))
+  } finally {
+    server.close()
+    await w.close()
+  }
+})

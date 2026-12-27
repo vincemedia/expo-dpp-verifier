@@ -1,0 +1,205 @@
+import express from 'express'
+import { timingSafeEqual } from 'node:crypto'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import qrcode from 'qrcode-generator'
+import { workspace, bundleFor, eventNote } from './workspace.mts'
+import { Problem } from './publishing.mts'
+import { WriteRefused } from './.engine/src/writer.js'
+
+function svg(code: string) {
+  const qr = qrcode(0, 'M')
+  qr.addData(code, 'Byte')
+  qr.make()
+  return qr.createSvgTag({ cellSize: 6, margin: 24, scalable: true })
+}
+const esc = (x: any) =>
+  String(x ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+const publicPage = (item: any, network: string) => {
+  const state = item.states.at(-1)
+  if (!state || item.states.some((s: any) => s.network !== 'accepted'))
+    throw new Problem('This item is awaiting publication.', 409)
+  const payload = JSON.parse(state.payloadPublic)
+  const rows = [
+    ['Serial', payload.serialNumber],
+    ['Made by', payload.manufacturer],
+    ['Public contact', payload.manufacturerContact],
+    ['Material', payload.materials?.[0]?.material],
+    ['Care', payload.careNote],
+    ['Guarantee (months)', payload.guarantee]
+  ]
+  return (
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Product passport</title><link rel="stylesheet" href="/studio.css"><main class="landing card"><span class="pill">Manufacturer record</span><h1>' +
+    esc(payload.name) +
+    '</h1>' +
+    (network === 'test' ? '<p class="notice">Testnet rehearsal · Not for sale</p>' : '') +
+    (item.status === 'retired'
+      ? '<p class="danger">This passport has been retired. Ask the maker for a current one.</p>'
+      : '') +
+    '<dl>' +
+    rows
+      .filter(([, v]) => v != null)
+      .map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>')
+      .join('') +
+    '</dl><h2>Product journey</h2><ol>' +
+    item.states
+      .map(
+        (entry: any) =>
+          '<li>' +
+          esc(entry.timestamp.slice(0, 10)) +
+          ' · ' +
+          esc(({ ISSUE: 'Issued', UPDATE: 'Updated', RETIRE: 'Retired' } as Record<string, string>)[entry.op]) +
+          ' ' +
+          esc(eventNote(entry)) +
+          '</li>'
+      )
+      .join('') +
+    '</ol><h2>Check for yourself</h2><p>These details come from the maker. Compare the serial on your item. Use Passcheck to verify the signed history independently.</p>' +
+    (network === 'main'
+      ? '<a class="button" href="passcheck://check?link=' +
+        encodeURIComponent(item.passportId) +
+        '">Open in Passcheck ↗</a>'
+      : '<p>Choose Testnet in Passcheck, then paste this link.</p>') +
+    '<p class="mono">' +
+    esc(item.passportId) +
+    '</p></main></html>'
+  )
+}
+export function application(w: Awaited<ReturnType<typeof workspace>>, origin: string, secret?: string) {
+  const app = express()
+  const local = new URL(origin)
+  if (w.live && (!secret || secret.length < 32)) throw Error('Missing operator access token')
+  app.disable('x-powered-by')
+  app.use((req, res, next) => {
+    res.set({
+      'Content-Security-Policy':
+        "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; img-src 'self' data: blob:",
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'Cache-Control': 'no-store'
+    })
+    const host = req.headers.host
+    if (host === local.host) return next()
+    if (
+      w.live &&
+      host === w.host &&
+      req.method === 'GET' &&
+      (req.path.startsWith('/01/') || ['/studio.css', '/heading.ttf', '/body.ttf'].includes(req.path))
+    )
+      return next()
+    res.sendStatus(403)
+  })
+  app.get('/01/:gtin/21/:serial', async (req, res) => {
+    if (!w.live) throw new Problem('Local drafts have no public product page.', 404)
+    const id = 'https://' + w.host + req.path
+    if (!/^\/01\/\d{14}\/21\/[a-zA-Z0-9._-]{1,20}$/.test(req.path)) throw new Problem('Unknown label.', 404)
+    res.type('html').send(publicPage(await w.get(id), w.network))
+  })
+  app.use(
+    '/api',
+    (req, res, next) => {
+      if (req.get('Origin') && req.get('Origin') !== origin) return res.sendStatus(403)
+      if (req.method !== 'GET' && (req.get('Origin') !== origin || !req.is('application/json')))
+        return res.sendStatus(403)
+      if (w.live) {
+        const got = Buffer.from(req.get('Authorization') ?? '')
+        const expected = Buffer.from('Bearer ' + secret)
+        if (got.length !== expected.length || !timingSafeEqual(got, expected))
+          return res.status(401).json({ error: 'Enter the operator access token.' })
+      }
+      next()
+    },
+    express.json({ limit: '24kb', strict: true })
+  )
+  app.get('/api/workspace', async (_, res) => res.json(await w.list()))
+  app.post('/api/models', async (req, res) => res.status(201).json(await w.model(req.body)))
+  let approval: { id: string; done: Promise<any> } | undefined
+  app.post('/api/write', async (req, res) => {
+    const data = req.body
+    if (!data || !['ISSUE', 'UPDATE', 'RETIRE'].includes(data.op)) throw new Problem('Choose a supported action.')
+    if (!w.live) return res.status(201).json(await w.write(data))
+    const ready = Promise.withResolvers<any>()
+    const done = w.write(data, ready.resolve).catch(error => {
+      if (error instanceof WriteRefused && error.code === 'wallet-build-failed') {
+        if (error.message.includes('Publication cancelled.'))
+          throw new Problem('Publication cancelled. Nothing sent.', 409)
+        if (error.message.includes('outside the configured budget'))
+          throw new Problem('The wallet fee or outputs did not match the agreed limits. Nothing sent.', 409)
+        throw new Problem(
+          'The wallet could not prepare this entry. Ask your operator to check spendable funds and network fees.',
+          409
+        )
+      }
+      throw error
+    })
+    const result = await Promise.race([done, ready.promise.then(quote => ({ quote }))])
+    if (!('quote' in result)) return res.json(result)
+    approval = { id: result.quote.id, done }
+    done
+      .finally(() => {
+        if (approval?.done === done) approval = undefined
+      })
+      .catch(() => {})
+    res.status(202).json(result)
+  })
+  app.post('/api/decision', async (req, res) => {
+    const { id, txid, approve } = req.body
+    const current = approval
+    if (!current || id !== current.id || typeof approve !== 'boolean')
+      throw new Problem('This approval has expired.', 409)
+    w.decide(id, txid, approve)
+    if (!approve) {
+      try {
+        await current.done
+      } catch (error) {
+        if (!(error instanceof Problem && error.message.startsWith('Publication cancelled.'))) throw error
+      }
+      return res.json({ cancelled: true })
+    }
+    res.json(await current.done)
+  })
+  app.post('/api/reconcile', async (req, res) => res.json(await w.reconcile(req.body.id)))
+  app.post('/api/check', async (req, res) => {
+    const { code, ...result } = await w.inspect(req.body.id)
+    res.json({ ...result, svg: code ? svg(code) : null })
+  })
+  app.post('/api/evidence', async (req, res) => {
+    const result = bundleFor(await w.get(req.body.id), w.network)
+    if (Buffer.byteLength(JSON.stringify(result)) > 6_000_000)
+      throw new Problem('This file exceeds the mobile import limit.')
+    res.json(result)
+  })
+  app.get('/body.ttf', (_, res) =>
+    res.sendFile(resolve('../node_modules/@expo-google-fonts/geist/400Regular/Geist_400Regular.ttf'))
+  )
+  app.get('/heading.ttf', (_, res) =>
+    res.sendFile(resolve('../node_modules/@expo-google-fonts/outfit/600SemiBold/Outfit_600SemiBold.ttf'))
+  )
+  app.get('/logo.png', (_, res) => res.sendFile(resolve('../assets/passcheck.png')))
+  app.use(express.static(resolve('public')))
+  app.use((err: any, _req: any, res: any, _next: any) => {
+    if (err instanceof Problem) return res.status(err.status).json({ error: err.message })
+    if (err.type === 'entity.too.large' || err.type === 'entity.parse.failed')
+      return res.status(400).json({ error: 'Invalid request.' })
+    console.error('Operation stopped', err.name, err.code ?? '')
+    res.status(422).json({
+      error: 'Could not complete the operation. Refresh the journal before retrying. Keep the original request ID.'
+    })
+  })
+  return app
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]!).href) {
+  const port = Number(process.env.PORT ?? 4178)
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid port')
+  const origin = 'http://127.0.0.1:' + port
+  const w = await workspace(process.env, resolve('data/drafts.sqlite'))
+  const server = application(w, origin, process.env.ISSUER_ACCESS_TOKEN).listen(port, '127.0.0.1', () =>
+    console.log('Passcheck Studio · ' + (w.live ? w.network + ' network' : 'local drafts') + ' · ' + origin)
+  )
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => server.close(() => void w.close()))
+}

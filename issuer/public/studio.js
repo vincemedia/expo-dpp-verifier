@@ -1,0 +1,563 @@
+const $ = s => document.querySelector(s)
+const app = $('#app'),
+  modal = $('#dialog')
+let data,
+  token = '',
+  query = '',
+  tab = 'items',
+  selected,
+  inspection,
+  working = false,
+  errTimer
+const h = x =>
+  String(x ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+const paths = {
+  box: 'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+  plus: 'M5 12h14M12 5v14',
+  doc: 'M6 3h8l5 5v13H5V3h1M14 3v6h5M8 13h8M8 17h5',
+  back: 'M20 12H4M11 5l-7 7 7 7',
+  right: 'm9 6 6 6-6 6',
+  check: 'M4 5l8-3 8 3v6c0 6-8 11-8 11S4 17 4 11zM8 11l3 3 5-5',
+  print: 'M6 8V3h12v5M6 17H2V8h20v9h-4M6 14h12v7H6z',
+  arrow: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  time: 'M12 7v5l4 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'
+}
+const icon = k =>
+  k
+    ? `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
+    : ''
+const btn = (action, text, kind = '', sym = '') =>
+  `<button type="button" class="${kind}" data-go="${h(action)}">${icon(sym)}${h(text)}</button>`
+const statuses = {
+  draft: 'Local draft',
+  pending: 'Review pending',
+  publishing: 'Awaiting proof',
+  indexed: 'Proof delivered',
+  retired: 'Retired'
+}
+const tag = state => `<span class="pill ${state}">${statuses[state]}</span>`
+const fmt = s => new Date(s).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const pairs = rows =>
+  `<dl>${rows
+    .filter(([, v]) => v !== undefined && v !== '')
+    .map(([k, v]) => `<dt>${h(k)}</dt><dd>${h(v)}</dd>`)
+    .join('')}</dl>`
+const info = m => [
+  ['Manufacturer', m.manufacturer],
+  ['Public contact', m.manufacturerContact],
+  ['Category', m.category],
+  ['Model', m.modelIdentifier],
+  ['Material', m.materials[0].material],
+  ['Care', m.careNote],
+  ['Guarantee', m.guarantee != null ? m.guarantee + ' months' : undefined]
+]
+const field = (key, label, value = '', help = '', max = 90, wide = false) =>
+  `<label class="${wide ? 'wide' : ''}">${label}<input name="${key}" maxlength="${max}" ${['modelIdentifier', 'guarantee'].includes(key) ? '' : 'required'} value="${h(value)}" ${key === 'guarantee' ? 'type="number" min="0" max="1200"' : ''}>${help ? `<small>${h(help)}</small>` : ''}</label>`
+const notes = (name, label, value = '', max = 480) =>
+  `<label class="wide">${label}<textarea name="${name}" required maxlength="${max}">${h(value)}</textarea></label>`
+const heading = (title, desc, action = '') =>
+  `<div class="row title"><div><div class="tag">${h(data.business)}</div><h1 tabindex="-1">${h(title)}</h1><p>${h(desc)}</p></div>${action}</div>`
+const back = () => btn('home', 'Catalogue', 'plain', 'back')
+const safety = () =>
+  `<div class="notice">${data.live ? `Publishing on ${data.network === 'main' ? 'Mainnet' : 'Testnet'} is permanent. A separate approval is required for every transaction.` : 'Draft mode uses public test keys and fictional items. Nothing is sent to the public network.'} Leave out personal and confidential details.</div>`
+async function api(path, body) {
+  const res = await fetch('/api/' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: {
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      ...(body ? { 'Content-Type': 'application/json' } : {})
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    redirect: 'error',
+    signal: AbortSignal.timeout(60000)
+  })
+  const result = await res.json()
+  if (!res.ok) {
+    if (res.status === 401) {
+      token = ''
+      app.innerHTML = `<form class="card landing" id="auth"><h1>Operator access</h1><p>Use your private Studio token. It stays in this tab until you reload.</p><label>Operator token<input type="password" name="token" autocomplete="off" required></label><div class="actions"><button>Unlock Studio</button></div></form>`
+      $('#mode').textContent = 'Locked'
+    }
+    throw Error(result.error || 'Try refreshing the workspace.')
+  }
+  return result
+}
+function error(e) {
+  if (modal.open) {
+    const area = modal.querySelector('.inline-error')
+    area.textContent = e.message
+    return
+  }
+  const area = $('#error')
+  area.textContent = e.message
+  area.hidden = false
+  clearTimeout(errTimer)
+  errTimer = setTimeout(() => (area.hidden = true), 7200)
+}
+async function load() {
+  data = await api('workspace')
+  $('#mode').textContent = data.live ? (data.network === 'main' ? 'Mainnet · Live' : 'Testnet · Live') : 'Draft mode'
+  $('#mode').className = 'pill ' + (data.live ? 'indexed' : 'draft')
+}
+function render(html) {
+  app.innerHTML = html
+  window.scrollTo(0, 0)
+  app.querySelector('h1')?.focus({ preventScroll: true })
+}
+const art = `<svg aria-hidden="true" viewBox="0 0 180 215">
+<circle cx="97" cy="104" r="82" fill="#ffffff0f" stroke="#88acff" stroke-dasharray="3 7"/>
+<g transform="rotate(-12 90 108)"><rect x="30" y="34" width="118" height="151" rx="18" fill="#7295ff"/><rect x="38" y="27" width="118" height="151" rx="18" fill="#f3f6ff"/><path d="M56 48h75M56 58h43" stroke="#91aaf9" stroke-width="6" stroke-linecap="round"/>
+<path d="M59 86l32-16 32 16v37l-32 16-32-16z" fill="#c6d6ff" stroke="#3253e7" stroke-width="4"/><path d="M59 86l32 17 32-17M91 103v36M75 78l32 17v15" fill="none" stroke="#3253e7" stroke-width="4"/>
+<path d="M56 154h64" stroke="#aac0fd" stroke-width="6" stroke-linecap="round"/></g>
+<circle cx="137" cy="156" r="31" fill="#89f0cd" stroke="#263cbf" stroke-width="4"/>
+<path d="M123 156l10 10 18-21" fill="none" stroke="#164080" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+function home() {
+  selected = inspection = undefined
+  const empty = data.models.length === 0
+  const guide = `<aside class="card"><h2>From product to label</h2><ol class="steps">${[
+    ['Save a product', 'Add public details once for every item in the range.'],
+    ['Give each item its own passport', 'Use the serial on the item. Different serials have separate histories.'],
+    [
+      'Check in Passcheck',
+      data.live
+        ? 'Run the public checks before printing labels.'
+        : 'Scan the preview QR with the mobile app or open the evidence file.'
+    ]
+  ]
+    .map(
+      ([title, desc], i) =>
+        `<li><span class="num">${i + 1}</span><div><strong>${title}</strong><p>${desc}</p></div></li>`
+    )
+    .join('')}</ol>${btn('help', 'Publication requirements', 'plain', 'check')}</aside>`
+  const intro = `<section class="hero card"><div><div class="tag">Digital product passports</div><h2>Start with one product</h2><p>Give customers a history they can check, from the first label to the last repair.</p><div class="actions">${btn('add', 'Add a product', '', 'plus')}${data.live ? '' : btn('sample', 'Try an example', 'plain')}</div></div>${art}</section>`
+  const stats = [
+    ['Products', data.models.length, 'box'],
+    ['Passports', data.items.length, 'doc'],
+    ['Retired', data.items.filter(i => i.status === 'retired').length, 'time']
+  ]
+  const content = `<div class="stats">${stats.map(([name, n, k]) => `<div class="stat card"><small>${name}</small><span class="glyph">${icon(k)}</span><b>${n}</b></div>`).join('')}</div>
+ <section class="card"><div class="tabs">${['items', 'models'].map((t, i) => `<button data-go="${t}" aria-pressed="${t === tab}">${i ? 'Products' : 'Passports'}</button>`).join('')}</div>
+ <input id="search" type="search" aria-label="Search catalogue" placeholder="Search by name, GTIN or serial" value="${h(query)}"><div class="list" id="list"></div></section>`
+  render(
+    heading(
+      'Product passports',
+      empty
+        ? 'Create, maintain and check your product records.'
+        : 'Select a product to add an item, or open a passport to record an event.',
+      empty
+        ? ''
+        : `<div class="row">${btn('add', 'Add product', 'secondary', 'plus')}${btn('pick', 'New passport', '', 'doc')}</div>`
+    ) +
+      `<div class="grid"><div class="stack">${empty ? intro : content}${safety()}</div><div class="stack">${guide}<div class="card"><div class="tag">Issuer identity</div><h3>${h(data.business)}</h3><p>${data.live ? 'Managed by your organisation' : 'Local practice workspace'}</p><details><summary>View public signing key</summary><p class="mono">${h(data.issuer)}</p><p>Only independent approval can verify an issuer’s identity.</p></details></div></div></div>`
+  )
+  if (!empty) list()
+}
+function list() {
+  const rows =
+    tab === 'items'
+      ? [...data.items].sort((a, b) => b.events.at(-1).time.localeCompare(a.events.at(-1).time))
+      : data.models
+  const entries = rows.filter(i =>
+    [i.payload?.name, i.name, i.gtin, i.serial, i.modelIdentifier]
+      .join(' ')
+      .toLowerCase()
+      .includes(query.trim().toLowerCase())
+  )
+  $('#list').innerHTML =
+    entries
+      .map(
+        i =>
+          `<button data-go="${i.id ? 'open:' + data.items.indexOf(i) : 'pick:' + i.gtin}" class="item"><span class="glyph">${icon(i.id ? 'doc' : 'box')}</span><span class="name">${h(i.payload?.name || i.name)}<small>${i.serial ? 'Serial ' + h(i.serial) + ' · ' : ''}${h(i.gtin)}</small></span>${i.status ? tag(i.status) : '<small>Add item</small>'}${icon('right')}</button>`
+      )
+      .join('') ||
+    `<p>${query ? 'No matches. Try a shorter name or serial.' : 'No items yet. Pick a product and add its serial number.'}</p>` +
+      btn(query ? 'reset' : 'pick', query ? 'Clear search' : 'Choose product', 'secondary')
+}
+function model(example) {
+  const sample = example && !data.live
+  const m = sample
+    ? {
+        reference: '123456789',
+        name: 'Harbour travel satchel',
+        category: 'Luggage',
+        manufacturer: 'Fitzroy Workshop',
+        manufacturerContact: 'hello@workshop.example',
+        material: 'Waxed canvas',
+        careNote: 'Wipe with a damp cloth. Air dry away from heat.',
+        guarantee: 24,
+        modelIdentifier: 'Harbour 14'
+      }
+    : {}
+  render(
+    back() +
+      heading('Add product', 'Save shared details once. You’ll add individual serials next.') +
+      `<div class="grid"><form class="card" id="model"><h2>Product details</h2><div class="fields">
+ ${field('name', 'Product name', m.name, '', 90, true)}${field('category', 'Category', m.category, 'For example, luggage or furniture', 64)}${field('modelIdentifier', 'Model (optional)', m.modelIdentifier, '', 64)}
+ ${field('reference', data.network === 'main' ? 'Item reference or GTIN-14' : 'Item reference', m.reference, 'Use ' + (12 - data.prefix.length) + ' digits after prefix ' + data.prefix + '. Keep leading zeros.', 14, true)}
+ ${data.live ? '' : field('manufacturer', 'Manufacturer', m.manufacturer, '', 120) + field('manufacturerContact', 'Public contact', m.manufacturerContact, 'Business email or website', 160)}
+ ${field('material', 'Main material', m.material, '', 160)}${field('guarantee', 'Guarantee in months (optional)', m.guarantee)}${notes('careNote', 'Care instructions', m.careNote)}</div><div class="actions"><button>Save product</button>${btn('home', 'Cancel', 'secondary')}</div></form>
+ <div class="stack">${safety()}<aside class="card"><div class="tag">General · Version 2</div><h2>What belongs here?</h2><p>Use this profile for general products. It does not certify compliance with sector rules for batteries or textiles.</p><p>Saving a product does not publish to the blockchain. You can reuse the same product for each new serial.</p></aside></div></div>`
+  )
+}
+function pick(gtin) {
+  const m = data.models.find(m => m.gtin === gtin)
+  if (!m) {
+    tab = 'models'
+    query = ''
+    home()
+    $('#search').focus()
+    return
+  }
+  selected = m
+  render(
+    back() +
+      heading('New passport', 'One passport for one physical item.') +
+      `<div class="grid"><div class="stack"><form class="card" id="issue"><div class="tag">GTIN ${h(m.gtin)}</div><h2>${h(m.name)}</h2>
+ ${field('serial', 'Serial number', '', '1–20 letters, digits, dots, underscores or hyphens. Case matters.', 20, true)}
+ <p class="mono" id="preview"></p><div class="actions"><button>Review passport</button>${btn('pick', 'Change product', 'secondary')}</div></form>${safety()}</div><aside class="card"><h2>What customers will see</h2>${pairs(info(m))}</aside></div>`
+  )
+  $('input[name=serial]').focus()
+}
+
+function detail(item) {
+  selected = item
+  inspection = undefined
+  const pending = item.status === 'pending',
+    closed = item.status === 'retired'
+  const events = item.events
+    .slice()
+    .reverse()
+    .map(
+      e =>
+        `<li><span class="glyph">${icon(e.op === 'ISSUE' ? 'doc' : 'time')}</span><div><strong>${{ UPDATE: 'Updated', ISSUE: 'Issued', RETIRE: 'Retired' }[e.op] || 'Entry'}</strong>${e.note ? `<p>${h(e.note)}</p>` : ''}<p>${h(fmt(e.time))}</p><small>${h(e.network)} · ${h(e.index)}${e.proof ? ' · proof delivered' : ''}</small><details><summary>Transaction</summary><p class="mono">${h(e.id)}</p></details></div></li>`
+    )
+    .join('')
+  render(
+    back() +
+      heading(item.payload.name, 'Serial ' + item.serial + ' · GTIN ' + item.gtin, tag(item.status)) +
+      `<div class="grid"><section class="stack"><div class="card"><h2>Public details</h2>${pairs(info(item.payload))}<div class="actions">${closed ? '<p>This passport is retired. No further updates can be signed.</p>' : pending ? btn('reconcile', 'Check publication status', 'secondary') : btn('update', 'Add update', '', 'plus') + btn('retire', 'Retire passport', 'danger')}</div></div>
+ <div class="card"><h2>Product journey</h2><ol class="steps">${events}</ol></div>${btn('pick:' + item.gtin, 'Add another serial', 'secondary', 'plus')}</section>
+ <aside class="card label" id="label"><div class="tag">${data.live ? 'Public record' : 'Practice only'}</div><h2>${closed ? 'Retirement record' : pending ? 'Check the last write' : data.live ? 'Customer label' : 'Try on your phone'}</h2><p>${pending ? 'The last transaction has no final response. Check it before retrying.' : data.live ? 'Compare this journal with the records a customer would receive.' : 'Check a signed preview without publishing it. Never attach a draft to a real product.'}</p>
+ ${pending ? '' : `<div class="actions">${btn('inspect', data.live ? 'Run public checks' : 'Check draft', 'secondary', 'check')}${btn('file', 'Evidence file', 'plain', 'arrow')}</div>`}<p class="mono">${h(item.id)}</p></aside></div>`
+  )
+}
+async function inspect() {
+  const item = selected,
+    box = $('#label')
+  const checked = await api('check', { id: item.id })
+  if (item !== selected || !box.isConnected) return
+  inspection = checked
+  const { printable, svg, ok } = checked
+  const checkNames = {
+    actorSignatures: 'Author signatures',
+    publisherSignatures: 'Publisher permission',
+    linkage: 'History links',
+    inclusion: 'Public record',
+    copies: 'Matching copies',
+    schema: 'Product format'
+  }
+  const msg = printable
+    ? 'Public history checked. Customers should compare the serial with the item.'
+    : data.live
+      ? 'Labels stay locked until an active Mainnet history matches the public records, with all five checks, a known schema and no newer observed entry.'
+      : !ok
+        ? 'This draft could not be verified.'
+        : svg
+          ? 'Scan with Passcheck or use a photo of the code. This signed snapshot is for practice only.'
+          : 'The history is too large for a preview QR. In Passcheck, choose Enter link → Open an evidence file.'
+  box.innerHTML = `<div class="ticket"><div class="tag">${printable ? 'Product passport' : data.live ? 'Public check · ' + h(checked.publicCheck) : 'Unpublished draft'}</div><h2>${h(item.payload.name)}</h2>
+ ${svg ? `<img alt="QR code for ${h(item.serial)}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">` : ''}
+ <strong>Serial ${h(item.serial)}</strong><p class="mono">GTIN ${h(item.gtin)}</p>${printable ? '<p>Scan to check the history</p>' : ''}</div>
+ <p>${msg}</p>
+ <details><summary>Check results</summary>${pairs(checked.checks.map(([name, status]) => [checkNames[name], { pass: 'Passed', fail: 'Failed', unknown: 'Not checked' }[status] ?? status]))}</details>
+ <p class="sub">${h(fmt(checked.checked))} · ${checked.authority === 'pass' ? 'Issuer recognised by this installation' : 'Issuer authority unconfirmed'}</p>
+ <div class="actions">${printable ? btn('print', 'Print label', '', 'print') : ''}
+ ${svg ? btn('qr', printable ? 'Save QR' : 'Save draft QR', 'secondary', 'arrow') : ''}${btn('file', 'Evidence file', 'plain', 'arrow')}${btn('inspect', 'Check again', 'plain', 'check')}</div>
+ ${data.live ? `<p class="mono">${h(item.id)}</p><details><summary>Request issuer review</summary><p>Share these public details with your Passcheck distributor. They must confirm your business and signing rights independently.</p>${btn('review-key', 'Save review request', 'secondary', 'arrow')}</details>` : ''}`
+}
+function edit(retire) {
+  render(
+    btn('detail', 'Back to passport', 'plain', 'back') +
+      heading(retire ? 'Retire passport' : 'Record an update', selected.payload.name + ' · ' + selected.serial) +
+      `<div class="grid"><form class="card" id="${retire ? 'retire' : 'update'}"><div class="fields">
+ ${notes('note', retire ? 'Why is this passport ending?' : 'What changed?', '', 240)}
+ ${retire ? '' : notes('careNote', 'Current care instructions', selected.payload.careNote)}
+ </div><div class="actions"><button>${retire ? 'Review retirement' : 'Review update'}</button>${btn('detail', 'Cancel', 'secondary')}</div></form><aside class="stack">${retire ? '<div class="notice">Retirement is permanent. The existing public history stays readable. No further entries can be added.</div>' : ''}${safety()}</aside></div>`
+  )
+}
+let pending
+function dialog(title, body, controls) {
+  modal.innerHTML = `<h2 id="modal-heading">${title}</h2>${body}<div class="inline-error" role="alert"></div><div class="actions">${controls}</div>`
+  if (!modal.open) modal.showModal()
+  modal.querySelector('button')?.focus()
+}
+function review(body) {
+  const issue = body.op === 'ISSUE',
+    retire = body.op === 'RETIRE'
+  pending = body
+  const rows = issue
+    ? [['Product', selected.name], ['GTIN', selected.gtin], ['Serial', body.serial], ...info(selected)]
+    : [
+        ['Product', selected.payload.name],
+        ['Serial', selected.serial],
+        ['Event', body.note],
+        ['Care', body.careNote]
+      ]
+  dialog(
+    issue ? 'Review passport' : retire ? 'End this passport?' : 'Review update',
+    pairs(rows) + safety(),
+    btn('cancel', 'Back', 'secondary') +
+      btn(
+        'write',
+        data.live ? 'Prepare transaction' : issue ? 'Create signed draft' : retire ? 'Retire draft' : 'Save update',
+        retire ? 'danger' : ''
+      )
+  )
+}
+function quote(q) {
+  pending = q
+  const scripts = q.outputs
+    .map(
+      (o, i) =>
+        `<details><summary>Output ${i} · ${i === 0 ? 'Passport' : 'Additional output · verify change'} · ${o.amount} sat</summary><p class="mono">${h(o.script)}</p></details>`
+    )
+    .join('')
+  dialog(
+    'Approve publication?',
+    `<p class="mono">${h(q.subject)}</p>${pairs([
+      ['Network', q.network === 'main' ? 'Mainnet' : 'Testnet'],
+      ['Action', q.op],
+      ['Fee', q.fee + ' sat'],
+      ['Outputs + fee', q.total + ' sat'],
+      ['Size', q.bytes + ' bytes']
+    ])}${scripts}<p class="mono">${h(q.txid)}</p><p class="notice">Approval publishes this exact transaction permanently and spends wallet funds. This request expires after 90 seconds.</p>`,
+    btn('reject', 'Cancel', 'secondary') + btn('approve', 'Approve and publish')
+  )
+}
+function download(file, bytes, mime) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([bytes], { type: mime }))
+  a.download = file
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+}
+async function saveCode(svg, serial) {
+  const size = Number(svg.match(/viewBox="0 0 (\d+) /)?.[1])
+  if (!size || size > 1200) throw Error('Couldn’t render the label.')
+  const img = new Image()
+  img.src =
+    'data:image/svg+xml;charset=utf-8,' +
+    encodeURIComponent(svg.replace('<svg ', `<svg width="${size}" height="${size}" `))
+  await img.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size * Math.ceil(640 / size)
+  const ctx = canvas.getContext('2d')
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
+  if (!png) throw Error('Couldn’t save the code. Try exporting the evidence file.')
+  download((data.live ? 'Passcheck-' : 'DRAFT-') + serial + '.png', png, 'image/png')
+}
+async function write(decision) {
+  const body = pending
+  const result =
+    decision === undefined
+      ? await api('write', { ...body, confirmNetwork: data.network })
+      : await api('decision', { txid: body.txid, id: body.id, approve: decision })
+  if (result.quote) {
+    quote(result.quote)
+    return
+  }
+  pending = null
+  modal.close()
+  await load()
+  detail(data.items.find(i => i.id === result.id) || result)
+  if (!data.live) await inspect()
+}
+async function action(key) {
+  const [go, arg] = key.split(':')
+  switch (go) {
+    case 'home':
+    case 'refresh':
+      query = ''
+      tab = 'items'
+      await load()
+      home()
+      break
+    case 'items':
+    case 'models':
+      tab = go
+      query = ''
+      home()
+      break
+    case 'reset':
+      query = ''
+      $('#search').value = ''
+      list()
+      break
+    case 'sample':
+    case 'add':
+      model(go === 'sample')
+      break
+    case 'pick':
+      pick(arg)
+      break
+    case 'open':
+      detail(data.items[Number(arg)])
+      break
+    case 'update':
+    case 'retire':
+      edit(go === 'retire')
+      break
+    case 'inspect':
+      await inspect()
+      break
+    case 'reconcile':
+      detail(await api('reconcile', { id: selected.id }))
+      break
+    case 'detail':
+      detail(selected)
+      break
+    case 'cancel':
+      pending = null
+      modal.close()
+      break
+    case 'write':
+      await write()
+      break
+    case 'approve':
+      await write(true)
+      break
+    case 'reject':
+      try {
+        await api('decision', { txid: pending.txid, id: pending.id, approve: false })
+      } finally {
+        pending = null
+        modal.close()
+      }
+      break
+    case 'qr':
+      if (data.live) await inspect()
+      if (!inspection?.svg) throw Error('No current code is available.')
+      await saveCode(inspection.svg, selected.serial)
+      break
+    case 'print':
+      await inspect()
+      if (inspection.printable) {
+        await $('#label img').decode()
+        window.print()
+      }
+      break
+    case 'review-key':
+      if (!data.live) throw Error('Draft keys cannot be approved.')
+      download(
+        'Review-' + selected.serial + '.json',
+        JSON.stringify(
+          {
+            purpose: 'Issuer review request · Business and signing rights require independent confirmation',
+            network: data.network,
+            subject: selected.id,
+            name: selected.payload.manufacturer,
+            key: data.issuer,
+            firstTransaction: selected.events[0].id
+          },
+          null,
+          2
+        ),
+        'application/json'
+      )
+      break
+    case 'file':
+      download(
+        'Evidence-' + selected.serial + '.json',
+        JSON.stringify(await api('evidence', { id: selected.id })),
+        'application/json'
+      )
+      break
+    case 'help':
+      dialog(
+        'Before you print',
+        `<ol class="steps"><li>1. Use your licensed product numbers and a domain you control.</li><li>2. Set up separate Testnet and Mainnet workspaces with a registered publisher, a funded wallet and secure storage.</li><li>3. Rehearse with fictional data, then approve each real transaction. Check the public history from a second device before releasing a label.</li></ol><p>Registration permits publishing. Issuer authority requires a separate independent review.</p>`,
+        btn('cancel', 'Got it')
+      )
+      break
+  }
+}
+async function run(task) {
+  if (working) return
+  working = true
+  $('#error').hidden = true
+  const clicked = document.activeElement
+  const original = clicked?.innerHTML
+  if (clicked?.tagName === 'BUTTON') {
+    clicked.disabled = true
+    clicked.textContent = 'Working…'
+  }
+  try {
+    await task()
+  } catch (e) {
+    error(e)
+  } finally {
+    working = false
+    if (clicked?.isConnected && clicked.tagName === 'BUTTON') {
+      clicked.disabled = false
+      clicked.innerHTML = original
+    }
+  }
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-go]')
+  if (el) void run(() => action(el.dataset.go))
+})
+document.addEventListener('input', e => {
+  if (e.target.id === 'search') {
+    query = e.target.value
+    list()
+  }
+  if (e.target.name === 'serial')
+    $('#preview').textContent = 'https://' + data.host + '/01/' + selected.gtin + '/21/' + e.target.value
+})
+modal.addEventListener('cancel', e => {
+  e.preventDefault()
+  if (!working) void run(() => action(pending?.txid ? 'reject' : 'cancel'))
+})
+document.addEventListener('submit', e => {
+  e.preventDefault()
+  const form = e.target
+  const values = Object.fromEntries(new FormData(form))
+  void run(async () => {
+    if (form.id === 'auth') {
+      token = values.token
+      await load()
+      home()
+      return
+    }
+    if (form.id === 'model') {
+      const m = await api('models', values)
+      await load()
+      pick(m.gtin)
+      return
+    }
+    if (form.id === 'issue') {
+      if (!/^[a-zA-Z0-9._-]{1,20}$/.test(values.serial) || ['.', '..'].includes(values.serial))
+        throw Error('Use 1–20 letters, digits, dots, underscores or hyphens.')
+      if (data.items.some(i => i.gtin === selected.gtin && i.serial === values.serial))
+        throw Error('This item already has a passport. Find it by serial in the catalogue.')
+      const key = 'passcheck:' + data.network + ':' + data.host + ':' + selected.gtin + ':' + values.serial
+      const requestId = sessionStorage.getItem(key) || crypto.randomUUID()
+      sessionStorage.setItem(key, requestId)
+      review({ op: 'ISSUE', gtin: selected.gtin, serial: values.serial, requestId })
+      return
+    }
+    review({ op: form.id.toUpperCase(), id: selected.id, tip: selected.tip, ...values })
+  })
+})
+void run(async () => {
+  await load()
+  home()
+})

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Passcheck Studio</title>
+    <link rel="icon" href="/logo.png" />
+    <link rel="stylesheet" href="/studio.css" />
+    <script type="module" src="/studio.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <button class="brand plain" data-go="home">
+          <img src="/logo.png" width="38" height="38" alt="" />Passcheck <span>Studio</span></button
+        ><span id="mode" class="pill">Connecting…</span
+        ><button id="refresh" class="plain" data-go="refresh" aria-label="Refresh workspace">↻</button>
+      </div>
+    </header>
+    <main id="app" class="wrap"><p role="status">Opening the catalogue…</p></main>
+    <div role="alert" id="error" hidden></div>
+    <dialog id="dialog" aria-labelledby="modal-heading"></dialog>
+  </body>
+</html>
