@@ -17,9 +17,10 @@ import { Home, Manual, Scan, About } from './src/Start'
 import { HistoryPage, PastRow, Report, pruneExports } from './src/Report'
 import { Page, T, Panel, Divider, Header, Tap, Fold, Button, useColors, row, grow, fonts } from './src/ui'
 import { InputError, EvidenceError, SIGNED_SAMPLE, type Network } from './src/identity'
-import { connections, SourceError, NotFound } from './src/sources'
+import { SourceError, NotFound } from './src/sources'
 import * as Haptics from 'expo-haptics'
-import { verify, outcome, type Result, type Preview } from './src/verify'
+import { createVerifier } from './src/client'
+import { outcome, type Result, type Preview } from './src/verify'
 import {
   togglePin,
   sameProduct,
@@ -31,6 +32,7 @@ import {
   type HistoryFilter
 } from './src/history'
 
+const verifier = createVerifier({ trustProviders })
 type Route = 'draft' | 'home' | 'scan' | 'manual' | 'about' | 'history' | 'report' | 'checking' | 'error'
 type Request = { text: string; network: Network; exact: boolean; previous?: Result }
 function Reader() {
@@ -147,20 +149,20 @@ function Reader() {
     step({ label: 'Finding the passport', n: 0, retrying: false })
     show('checking')
     try {
-      const r = await verify(
-        text,
-        net,
-        controller.signal,
-        (label, n, product) => {
+      const r = await verifier.verify(text, {
+        network: net,
+        signal: controller.signal,
+        progress: (label, n, product) => {
           if (controller.signal.aborted) return
           if (product) setPreview(product)
           step({ label, n, retrying: false })
         },
-        connections(net, controller.signal, retrying => {
+        retrying: retrying => {
           if (!controller.signal.aborted) step(current => ({ ...current, retrying }))
-        }),
-        { exact, previous, trustProviders }
-      )
+        },
+        exact,
+        previous
+      })
       if (controller.signal.aborted) return
       if (outcome(r) === 'passed' && r.entries.at(-1)?.op !== 'RETIRE') void Haptics.selectionAsync().catch(() => {})
       else

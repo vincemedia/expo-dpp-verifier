@@ -1,3 +1,4 @@
+import type { CopyCache } from './cache'
 import { describeEvent } from './lifecycle'
 import { Beef, Transaction, Utils } from '@bsv/sdk'
 import {
@@ -36,6 +37,7 @@ export type Result = {
   bundle?: EvidenceBundle
   offline?: boolean
   pinned?: boolean
+  reusedCopies?: number
   trustSources?: TrustSource[]
   issuer?: string
   issuerRevoked?: boolean
@@ -126,10 +128,10 @@ function product(text: string, sample: boolean) {
     facts.push(['Carbon footprint', label(data.carbonFootprint) + ' kg CO₂e/kWh'])
   return { name, facts }
 }
-function unpack(answer: unknown) {
+function unpack(answer: unknown, limit: number) {
   const outputs = (answer as { outputs?: unknown })?.outputs
   if (!Array.isArray(outputs)) throw new EvidenceError('The index returned an unsupported evidence format.')
-  if (outputs.length > 100) throw new EvidenceError('This history exceeds the 100-entry mobile limit.')
+  if (outputs.length > limit) throw new EvidenceError('This history exceeds the ' + limit + '-entry limit.')
   const beef = new Beef()
   const subjects: string[] = []
   const ids = new Set<string>()
@@ -167,9 +169,20 @@ export async function verify(
     exact = false,
     previous,
     trustProviders = [],
+    cache,
+    maxEntries = 100,
     offline = false
-  }: { exact?: boolean; previous?: Result; trustProviders?: TrustProvider[]; offline?: boolean } = {}
+  }: {
+    exact?: boolean
+    previous?: Result
+    trustProviders?: TrustProvider[]
+    cache?: CopyCache
+    maxEntries?: number
+    offline?: boolean
+  } = {}
 ): Promise<Result> {
+  if (!Number.isSafeInteger(maxEntries) || maxEntries < 1 || maxEntries > 500)
+    throw RangeError('Choose an entry limit from 1 to 500')
   const input = exact ? exactInput(text) : parseInput(text)
   cancelled(signal)
   if (previous && (network !== previous.network || input.requested !== previous.requested || exact !== previous.exact))
@@ -180,12 +193,12 @@ export async function verify(
   const policy = provider.policy().catch(() => undefined)
   const target = previous?.subject ?? input.exact
   let byKey = !target
-  let found = unpack(await provider.lookup(target ? { passportId: target } : { gs1Key: input.key! }))
+  let found = unpack(await provider.lookup(target ? { passportId: target } : { gs1Key: input.key! }), maxEntries)
   cancelled(signal)
   if (!previous && !found.subjects.length && !byKey && input.discover && input.key) {
     progress('Looking up the product and serial numbers', 0)
     byKey = true
-    found = unpack(await provider.lookup({ gs1Key: input.key }))
+    found = unpack(await provider.lookup({ gs1Key: input.key }), maxEntries)
     cancelled(signal)
   }
   if (!found.subjects.length)
@@ -223,13 +236,21 @@ export async function verify(
   progress('Checking the history', 1, { ...details, subject, sample, count: chain.length })
   const publisherPolicy = await policy
   cancelled(signal)
-  const ids = chain.map(tx => tx.id('hex'))
+  const reused = new Set<string>()
+  const cacheKey = (id: string) => network + ':' + (provider.used?.lookup ?? '') + ':' + id
+  if (cache && !offline)
+    for (const tx of chain.slice(0, -1)) {
+      const id = tx.id('hex')
+      if (cache.get(cacheKey(id)) === tx.toHex().toLowerCase()) reused.add(id)
+    }
+  const ids = chain.map(tx => tx.id('hex')).filter(id => !reused.has(id))
   const batches = new Map<number, ReturnType<NonNullable<Connections['copies']>>>()
   async function compare(tx: Transaction): Promise<CheckStatus> {
     const id = tx.id('hex')
+    if (reused.has(id)) return 'pass'
     const start = Math.floor(ids.indexOf(id) / 20) * 20
     // Fetch the tip batch when checking for a spend, then reuse it in the
-    // comparison pass. No observation or transaction cache survives the run.
+    // comparison pass. The tip is always requested again.
     if (provider.copies && ids.length - start > 1 && !batches.has(start))
       batches.set(start, provider.copies(ids.slice(start, start + 20)))
     const batch = await batches.get(start)
@@ -299,7 +320,15 @@ export async function verify(
       copy
     })
   }
+  cancelled(signal)
+  if (cache && !offline && !report.checks.some(c => c.status === 'fail') && entries.every(e => e.copy === 'pass')) {
+    for (const tx of chain.slice(0, -1)) {
+      const id = tx.id('hex')
+      if (!reused.has(id)) cache.remember(cacheKey(id), tx.toHex().toLowerCase())
+    }
+  }
   return {
+    reusedCopies: reused.size,
     network,
     exact,
     requested: input.requested,
@@ -325,7 +354,8 @@ export async function replayEvidence(
   data: unknown,
   signal: AbortSignal,
   progress?: Progress,
-  trustProviders: TrustProvider[] = []
+  trustProviders: TrustProvider[] = [],
+  maxEntries = 100
 ) {
   const b = data as EvidenceBundle
   if (
@@ -335,10 +365,13 @@ export async function replayEvidence(
     typeof b.subject !== 'string' ||
     !Array.isArray(b.records) ||
     !b.records.length ||
-    b.records.length > 100 ||
+    !Number.isSafeInteger(maxEntries) ||
+    maxEntries < 1 ||
+    maxEntries > 500 ||
+    b.records.length > maxEntries ||
     (b.policy != null && (!Array.isArray(b.policy) || b.policy.length > 512))
   )
-    throw new EvidenceError('Choose a Passcheck evidence file with up to 100 records.')
+    throw new EvidenceError('Choose a Passcheck evidence file with up to ' + maxEntries + ' records.')
   const outputs = b.records.map(row => {
     if (
       !row ||
@@ -374,7 +407,7 @@ export async function replayEvidence(
       observer: { id: 'offline', kind: 'spend-status', observe: async () => ({ result: 'unavailable' }) },
       copy: async () => undefined
     },
-    { exact: true, trustProviders, offline: true }
+    { exact: true, trustProviders, maxEntries, offline: true }
   )
   return { ...result, offline: true }
 }

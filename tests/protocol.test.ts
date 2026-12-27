@@ -730,3 +730,61 @@ test('saved reports accept only recognised lookup and policy origins', async t =
     assert.equal(readHistory(JSON.stringify([{ ...r, ...field }])).length, 0)
   }
 })
+
+import { createVerifier } from '../src/client'
+test('repeat checks reuse historical bytes only, always refresh the tip, policy, spend and header evidence', async () => {
+  let reads = 0,
+    policies = 0,
+    spends = 0,
+    headers = 0,
+    bad = false
+  const client = createVerifier({
+    connect: () => ({
+      ...service,
+      copy: async id => {
+        reads++
+        return bad ? '00' : copies.get(id)
+      },
+      policy: async () => {
+        policies++
+        return service.policy()
+      },
+      observer: {
+        ...service.observer,
+        observe: async () => {
+          spends++
+          return { result: 'unspent' }
+        }
+      },
+      chainTracker: {
+        ...service.chainTracker,
+        isValidRootForHeight: async () => {
+          headers++
+          return true
+        }
+      }
+    })
+  })
+  const previous = await client.verify(SAMPLE)
+  const coldHeaders = headers
+  const warm = await client.verify(SAMPLE, { previous })
+  assert.equal(warm.reusedCopies, 2)
+  assert.equal(reads, 4)
+  assert.equal(policies, 2)
+  assert.equal(spends, 2)
+  assert.ok(coldHeaders > 0 && headers > coldHeaders)
+  assert.equal((await client.verify(SAMPLE, { network: 'test' })).reusedCopies, 0)
+  bad = true
+  assert.equal(outcome(await client.verify(SAMPLE)), 'failed')
+  client.clearCache()
+  assert.equal((await client.verify(SAMPLE)).reusedCopies, 0)
+})
+test('entry limits, deadlines and caller cancellation apply even to injected sources', async () => {
+  await assert.rejects(createVerifier({ connect: () => service, maxEntries: 2 }).verify(SAMPLE), /2-entry/)
+  const client = createVerifier({ timeoutMs: 30, connect: () => ({ ...service, lookup: () => new Promise(() => {}) }) })
+  await assert.rejects(client.verify(SAMPLE), /timed out/)
+  const c = new AbortController()
+  const run = client.verify(SAMPLE, { signal: c.signal })
+  c.abort()
+  await assert.rejects(run, /cancelled/)
+})

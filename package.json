@@ -15,7 +15,8 @@
     "issuer": "npm --prefix issuer start",
     "issuer:setup": "npm --prefix issuer ci",
     "issuer:test": "npm --prefix issuer test",
-    "issuer:review": "tsx scripts/review-issuer.ts"
+    "issuer:review": "tsx scripts/review-issuer.ts",
+    "benchmark": "tsx scripts/benchmark.ts"
   },
   "dependencies": {
     "@bsv/dpp-profiles": "0.3.0-beta.14",
@@ -55,6 +56,7 @@
     "@types/node": "^24.0.0",
     "@types/react": "~19.2.10",
     "babel-preset-expo": "57.0.12",
+    "esbuild": "0.28.2",
     "prettier": "^3.6.0",
     "tsx": "^4.20.0",
     "typescript": "~6.0.3"
