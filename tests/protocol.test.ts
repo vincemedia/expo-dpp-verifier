@@ -638,3 +638,27 @@ test('organisation grants require an exact origin and GTIN, and revocation wins 
     else process.env.EXPO_PUBLIC_ISSUER_DIRECTORY = before
   }
 })
+
+import { assess } from '../src/assessment'
+test('a label mismatch changes guidance and sharing without changing the saved evidence', async () => {
+  const r = await run()
+  const original = JSON.stringify(r)
+  assert.equal(assess(r).title, 'Issuer unconfirmed')
+  assert.equal(assess(r, 'match').severity, 'review')
+  assert.equal(assess(r, 'mismatch').severity, 'failed')
+  assert.match(shareSummary(r, false, 'mismatch'), /Serial numbers differ/)
+  assert.match(shareSummary(r, false, 'mismatch'), /History checks passed/)
+  assert.equal(JSON.stringify(r), original)
+  r.issuer = 'Approved company'
+  r.report.checks.find(c => c.name === 'issuerAuthority')!.status = 'pass'
+  assert.equal(assess(r, 'match').title, 'Product format unchecked')
+  r.report.checks.find(c => c.name === 'schema')!.status = 'pass'
+  assert.equal(assess(r).severity, 'review')
+  assert.equal(assess(r, 'match').severity, 'passed')
+  r.report.observations.latestState = 'unknown'
+  assert.equal(assess(r, 'match').severity, 'review')
+  r.entries.at(-1)!.op = 'RETIRE'
+  assert.equal(assess(r, 'match').title, 'Passport retired')
+  r.issuerRevoked = true
+  assert.equal(assess(r, 'match').severity, 'failed')
+})

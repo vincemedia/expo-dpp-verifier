@@ -50,6 +50,7 @@ import {
   History
 } from 'lucide-react-native'
 import { t, language } from './locale'
+import { assess, type Comparison } from './assessment'
 import { warrantyFor } from './productUse'
 import { ProductArt, ProductHeading } from './ProductArt'
 import { ShareCard } from './ShareCard'
@@ -241,7 +242,8 @@ function verdict(state: ReturnType<typeof outcome>, c: ReturnType<typeof useColo
 }
 export function PastRow({ r, open, remove }: { r: Result; open: () => void; remove?: () => void }) {
   const c = useColors(),
-    { Icon, title, color } = verdict(outcome(r), c),
+    { title, severity } = assess(r),
+    { Icon, color } = verdict(severity, c),
     id = identify(r.subject)
   return (
     <View style={{ ...row, gap: 6 }}>
@@ -475,7 +477,15 @@ export function HistoryPage({
     </Page>
   )
 }
-function LabelCheck({ serial, sample }: { serial: string; sample: boolean }) {
+function LabelCheck({
+  serial,
+  sample,
+  onCompare
+}: {
+  serial: string
+  sample: boolean
+  onCompare: (state: Comparison) => void
+}) {
   const c = useColors()
   const [open, setOpen] = useState(false)
   const [entered, setEntered] = useState('')
@@ -488,6 +498,7 @@ function LabelCheck({ serial, sample }: { serial: string; sample: boolean }) {
   const compare = () => {
     Keyboard.dismiss()
     setCompared(Boolean(entered.trim()))
+    onCompare(!entered.trim() ? 'unchecked' : serial === entered ? 'match' : 'mismatch')
   }
   const toggle = () => {
     Keyboard.dismiss()
@@ -533,6 +544,7 @@ function LabelCheck({ serial, sample }: { serial: string; sample: boolean }) {
                       Keyboard.dismiss()
                       setEntered(index === 0 ? serial : serial.slice(0, -1) + (serial.endsWith('0') ? '1' : '0'))
                       setCompared(true)
+                      onCompare(index === 0 ? 'match' : 'mismatch')
                     }}
                     style={{ backgroundColor: c.ice, paddingHorizontal: 12, alignItems: 'center', flexGrow: 1 }}
                   >
@@ -562,6 +574,7 @@ function LabelCheck({ serial, sample }: { serial: string; sample: boolean }) {
             onChangeText={value => {
               setEntered(value)
               setCompared(false)
+              onCompare('unchecked')
             }}
             onFocus={() => focus(true)}
             onBlur={() => focus(false)}
@@ -604,10 +617,13 @@ function LabelCheck({ serial, sample }: { serial: string; sample: boolean }) {
   )
 }
 
-function PassportActions({ r, previous }: { r: Result; previous?: Result }) {
+function PassportActions({ r, previous, comparison }: { r: Result; previous?: Result; comparison: Comparison }) {
   const c = useColors(),
     id = identify(r.subject)
-  const warranty = outcome(r) === 'passed' && r.entries.at(-1)?.op !== 'RETIRE' ? warrantyFor(r, language()) : undefined
+  const warranty =
+    comparison !== 'mismatch' && outcome(r) === 'passed' && r.entries.at(-1)?.op !== 'RETIRE'
+      ? warrantyFor(r, language())
+      : undefined
   const facts = new Map(r.facts)
   const latest = r.entries.at(-1)!
   const issuer = statusOf(r, 'issuerAuthority')
@@ -875,7 +891,9 @@ export function Report({
   another: () => void
 }) {
   const c = useColors(),
-    { title, Icon, color, bg } = verdict(outcome(r), c),
+    [comparison, setComparison] = useState<Comparison>('unchecked'),
+    { title, severity, advice } = assess(r, comparison),
+    { Icon, color, bg } = verdict(severity, c),
     [detail, setDetail] = useState<'evidence' | 'sharing' | null>(null)
   const close = () => setDetail(null)
   const full = detail !== null
@@ -886,7 +904,7 @@ export function Report({
   const retired = r.entries.at(-1)?.op === 'RETIRE'
   const passedHistory = outcome(r) === 'passed'
   const share = () => shareReport(r, saved)
-  const summaryText = shareSummary(r, saved)
+  const summaryText = shareSummary(r, saved, comparison)
   const summary = async () => {
     try {
       await Share.share({ message: summaryText })
@@ -909,7 +927,7 @@ export function Report({
         <CopyButton label="Copy summary" confirmation="Summary copied" value={summaryText} />
       </Fold>
       <Divider />
-      <ShareCard r={r} saved={saved} />
+      <ShareCard r={r} saved={saved} comparison={comparison} />
       <Divider />
       <Fold icon={FileText} title="Share the full report">
         <T kind="small" color={c.dim}>
@@ -959,7 +977,7 @@ export function Report({
           )}
           <Panel style={{ backgroundColor: bg, paddingVertical: 15, gap: 12 }}>
             <View style={row}>
-              <ResultMark active={!saved && passedHistory && !retired}>
+              <ResultMark active={!saved && severity === 'passed'}>
                 <View
                   accessible={false}
                   style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}
@@ -989,15 +1007,17 @@ export function Report({
                 <T kind="heading" color={color}>
                   {title}
                 </T>
-                <T kind="small" color={color}>
-                  {passed === core.length && !passedHistory
-                    ? 'See details below'
-                    : passed + ' of ' + core.length + ' passed'}
-                  {state === 'observed' && !retired && !saved ? ' · ' + t(recency(r)) : ''}
-                </T>
+                <T kind="small">{advice}</T>
               </View>
             </View>
-            {!passedHistory && <T>{explanation(r)}</T>}
+            <Divider />
+            <View style={{ ...row, gap: 6, flexWrap: 'wrap', justifyContent: 'space-between' }}>
+              <T kind="small">{titles[outcome(r)]}</T>
+              {(passed !== core.length || passedHistory) && (
+                <T kind="small">{passed + ' of ' + core.length + ' passed'}</T>
+              )}
+            </View>
+            {!passedHistory && <T kind="small">{explanation(r)}</T>}
             {state !== 'observed' && !retired && (
               <T kind="small" color={c.warning}>
                 {recency(r)}
@@ -1037,7 +1057,7 @@ export function Report({
           {!saved && outcome(r) === 'partial' && (
             <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
           )}
-          {r.entries.at(-1)?.op === 'RETIRE' && (
+          {retired && title !== 'Passport retired' && (
             <Panel style={{ backgroundColor: c.cream, gap: 6 }}>
               <T color={c.warning} kind="label">
                 Passport retired
@@ -1052,9 +1072,9 @@ export function Report({
             <T kind="small" color={c.dim}>
               A QR code can be copied. This check can’t prove the item is genuine.
             </T>
-            {serial && <LabelCheck key={r.subject} serial={serial} sample={r.sample} />}
+            {serial && <LabelCheck key={r.subject} serial={serial} sample={r.sample} onCompare={setComparison} />}
           </Panel>
-          <PassportActions r={r} previous={previous} />
+          <PassportActions r={r} previous={previous} comparison={comparison} />
           <CheckOverview r={r} />
           {!saved && (
             <T kind="caption" color={c.dim}>

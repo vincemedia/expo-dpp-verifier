@@ -152,11 +152,11 @@ function Reader() {
         { exact, previous }
       )
       if (controller.signal.aborted) return
-      void Haptics.notificationAsync(
-        outcome(r) === 'passed' && r.entries.at(-1)?.op !== 'RETIRE'
-          ? Haptics.NotificationFeedbackType.Success
-          : Haptics.NotificationFeedbackType.Warning
-      ).catch(() => {})
+      if (outcome(r) === 'passed' && r.entries.at(-1)?.op !== 'RETIRE') void Haptics.selectionAsync().catch(() => {})
+      else
+        void Haptics.notificationAsync(
+          outcome(r) === 'failed' ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Warning
+        ).catch(() => {})
       setResult(r)
       setSaved(false)
       const recent = historyRef.current.find(item => sameProduct(item, r))

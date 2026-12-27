@@ -1,3 +1,4 @@
+import { assess, type Comparison } from './assessment'
 import type { Entry, Finding, Result } from './verify'
 import { core, outcome, statusOf } from './verify'
 
@@ -144,7 +145,8 @@ export function labelDifference(expected: string, entered: string) {
   return 'First difference at character ' + (position + 1) + '.'
 }
 
-export function shareSummary(r: Result, saved: boolean) {
+export function shareSummary(r: Result, saved: boolean, comparison: Comparison = 'unchecked') {
+  const assessment = assess(r, comparison)
   const passed = core.filter(id => statusOf(r, id) === 'pass').length
   return [
     'Passcheck · ' + (r.sample ? 'Sample · ' : '') + r.name,
@@ -154,6 +156,10 @@ export function shareSummary(r: Result, saved: boolean) {
       ' · ' +
       (r.network === 'main' ? 'Mainnet' : 'Testnet'),
     '',
+    assessment.title + ' · ' + assessment.advice,
+    ...(comparison === 'unchecked'
+      ? []
+      : ['User comparison · ' + (comparison === 'mismatch' ? 'Serial numbers differ' : 'Serial numbers match')]),
     titles[outcome(r)] +
       (passed === core.length && outcome(r) !== 'passed' ? '' : ' · ' + passed + ' of ' + core.length + ' passed'),
     ...core.map(id => simpleNames[id] + ' — ' + labels[statusOf(r, id)]),

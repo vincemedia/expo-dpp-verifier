@@ -6,13 +6,15 @@ import * as Sharing from 'expo-sharing'
 import { QrCode, Share2 } from 'lucide-react-native'
 import { Button, Fold, T, Value } from './ui'
 import { passportCode } from './card'
-import { titles, recency } from './findings'
+import { assess, type Comparison } from './assessment'
+import { titles } from './findings'
 import { outcome, type Result } from './verify'
-export function ShareCard({ r, saved }: { r: Result; saved: boolean }) {
+export function ShareCard({ r, saved, comparison }: { r: Result; saved: boolean; comparison: Comparison }) {
   const ref = useRef<Svg>(null)
   const code = useMemo(() => passportCode(r), [r])
-  const status = titles[outcome(r)]
-  const color = outcome(r) === 'failed' ? '#ffaba3' : outcome(r) === 'passed' ? '#75f0d1' : '#ffce87'
+  const { severity, title } = assess(r, comparison)
+  const status = comparison === 'mismatch' ? 'Serial numbers differ' : title
+  const color = severity === 'failed' ? '#ffaba3' : severity === 'passed' ? '#75f0d1' : '#ffce87'
   const height = code ? 425 : 246
   const share = async () => {
     try {
@@ -45,7 +47,7 @@ export function ShareCard({ r, saved }: { r: Result; saved: boolean }) {
           width="100%"
           height="100%"
           viewBox={'0 0 360 ' + height}
-          accessibilityLabel={r.name + ', ' + status + ', ' + recency(r)}
+          accessibilityLabel={r.name + ', ' + status + ', ' + titles[outcome(r)]}
           accessible
         >
           <Rect width={360} height={height} rx={24} fill="#122842" />
@@ -62,7 +64,7 @@ export function ShareCard({ r, saved }: { r: Result; saved: boolean }) {
             {status}
           </Text>
           <Text x={24} y={142} fill="#fff" fontSize={14}>
-            {recency(r)}
+            {titles[outcome(r)]}
           </Text>
           <Text x={24} y={165} fill="#cee2f5" fontSize={13}>
             {r.report.checkedAt.replace('T', ' ').slice(0, 16) + ' UTC'}

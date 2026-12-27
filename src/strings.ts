@@ -4,6 +4,22 @@ export const languageFor = (code: string | null | undefined): Language =>
   languages.find(l => l === code?.toLowerCase().split(/[-_]/)[0]) ?? 'en'
 // App copy only. Never pass identifiers, signed records or supplied names through this catalogue.
 const rows = `
+Ask the seller for a different passport.|Vraag de verkoper om een ander paspoort.|Bitte den Verkäufer um einen anderen Pass.|Demandez un autre passeport au vendeur.|Pide otro pasaporte al vendedor.
+Check the label again|Controleer het etiket opnieuw|Etikett erneut prüfen|Revérifiez l’étiquette|Vuelve a revisar la etiqueta
+This passport may belong to another item.|Dit paspoort hoort mogelijk bij een ander product.|Dieser Pass gehört vielleicht zu einem anderen Artikel.|Ce passeport correspond peut-être à un autre article.|Este pasaporte podría corresponder a otro artículo.
+Ask the seller for a current passport.|Vraag de verkoper om een actueel paspoort.|Bitte den Verkäufer um einen aktuellen Pass.|Demandez un passeport à jour au vendeur.|Pide al vendedor un pasaporte actualizado.
+Try again when you’re online.|Probeer het opnieuw zodra je online bent.|Versuche es erneut, wenn du online bist.|Réessayez une fois en ligne.|Inténtalo cuando tengas conexión.
+Latest update unknown|Laatste update onbekend|Letzte Aktualisierung unbekannt|Dernière mise à jour inconnue|Última actualización desconocida
+Check again before relying on this record.|Controleer dit opnieuw voordat je erop vertrouwt.|Prüfe erneut, bevor du dich darauf verlässt.|Vérifiez à nouveau avant de vous y fier.|Compruébalo otra vez antes de confiar en este registro.
+Test passport|Testpaspoort|Testpass|Passeport de test|Pasaporte de prueba
+For practice only.|Alleen om te oefenen.|Nur zum Üben.|Pour s’entraîner uniquement.|Solo para practicar.
+Ask the seller who issued this passport.|Vraag de verkoper wie dit paspoort heeft uitgegeven.|Frag den Verkäufer, wer diesen Pass ausgestellt hat.|Demandez au vendeur qui a émis ce passeport.|Pregunta al vendedor quién emitió este pasaporte.
+Product format unchecked|Productformaat niet gecontroleerd|Produktformat ungeprüft|Format du produit non vérifié|Formato del producto sin verificar
+Confirm the details with the issuer.|Bevestig de gegevens bij de uitgever.|Bestätige die Angaben beim Aussteller.|Confirmez les informations auprès de l’émetteur.|Confirma los datos con el emisor.
+No serial to compare|Geen serienummer om te vergelijken|Keine Seriennummer zum Vergleichen|Aucun numéro à comparer|Sin número de serie para comparar
+Check the item|Controleer het product|Artikel prüfen|Vérifiez l’article|Comprueba el artículo
+Compare the serial on the label.|Vergelijk het serienummer op het etiket.|Vergleiche die Seriennummer auf dem Etikett.|Comparez le numéro de série de l’étiquette.|Compara el número de serie de la etiqueta.
+A copied label can also match.|Een gekopieerd etiket kan ook overeenkomen.|Ein kopiertes Etikett kann auch übereinstimmen.|Une étiquette copiée peut aussi correspondre.|Una etiqueta copiada también puede coincidir.
 Scan a product label to check its history.|Scan het etiket om de productgeschiedenis te bekijken.|Scanne das Etikett, um die Produktgeschichte zu prüfen.|Scannez l’étiquette pour vérifier l’historique du produit.|Escanea la etiqueta para consultar el historial del producto.
 months|maanden|Monate|mois|meses
 month|maand|Monat|mois|mes
