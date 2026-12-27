@@ -157,6 +157,7 @@ export function shareSummary(r: Result, saved: boolean) {
     titles[outcome(r)] +
       (passed === core.length && outcome(r) !== 'passed' ? '' : ' · ' + passed + ' of ' + core.length + ' passed'),
     ...core.map(id => simpleNames[id] + ' — ' + labels[statusOf(r, id)]),
+    ...(r.issuerRevoked ? ['Issuer signing key revoked in this verifier’s directory.'] : []),
     ...extraIssues(r).map(check => descriptions[check.name][0] + ' — ' + labels[check.status]),
     '',
     r.entries.length + (r.entries.length === 1 ? ' journey entry' : ' journey entries'),
@@ -209,6 +210,7 @@ export function exportReport(r: Result, saved: boolean) {
     publisherPolicyVersion: r.policyVersion,
     explorer: 'WhatsOnChain',
     headerSourcesByHeight: r.headers,
+    issuerKeyRevoked: r.issuerRevoked,
     verifiedIssuer: statusOf(r, 'issuerAuthority') === 'pass' ? r.issuer : undefined,
     historySummary: titles[outcome(r)],
     historyChecks: core.map(k => ({ check: descriptions[k][0], status: statusOf(r, k) })),

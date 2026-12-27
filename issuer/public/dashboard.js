@@ -36,7 +36,8 @@ export function findings(item, snapshot, live) {
   const attention =
     blocked || failed || ['unavailable', 'review'].includes(check?.publicCheck) || item.status === 'pending'
   const incomplete = check?.checks?.filter(([, v]) => v !== 'pass') || []
-  if (live && check?.authority && check.authority !== 'pass') incomplete.push(['issuerAuthority', check.authority])
+  if (check?.issuerRevoked) issues.push('Issuer signing key revoked')
+  else if (live && check?.authority && check.authority !== 'pass') incomplete.push(['issuerAuthority', check.authority])
   for (const [key, status] of incomplete) {
     if (!live && status !== 'fail') continue
     issues.push((labels[key] || key) + (status === 'fail' ? ' failed' : ' unchecked'))
@@ -134,6 +135,7 @@ export function dashboard({ data, scope, rows, render, api, heading, back }) {
       )
       .join('')
     visible = matches.filter(i => filter === 'all' || status(i)[filter])
+    for (const id of selected) if (!visible.some(i => i.id === id)) selected.delete(id)
     $('#monitor-list').innerHTML =
       visible
         .map(i => {
@@ -176,6 +178,7 @@ export function dashboard({ data, scope, rows, render, api, heading, back }) {
     running = true
     $('#monitor-search').disabled = true
     $('#monitor-list').inert = true
+    $('#monitor-filters').inert = true
     controls()
     try {
       for (const [i, item] of current.entries()) {
@@ -206,6 +209,7 @@ export function dashboard({ data, scope, rows, render, api, heading, back }) {
       if (progress.isConnected) {
         $('#monitor-search').disabled = false
         $('#monitor-list').inert = false
+        $('#monitor-filters').inert = false
         list()
       }
     }

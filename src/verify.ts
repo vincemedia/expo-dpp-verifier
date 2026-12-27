@@ -36,6 +36,7 @@ export type Result = {
   offline?: boolean
   pinned?: boolean
   issuer?: string
+  issuerRevoked?: boolean
   headers?: Record<string, string>
 
   network: Network
@@ -294,6 +295,7 @@ export async function verify(
     source: sources[network].index,
     bundle: { format: 'passcheck-1', network, subject, records: found.records, policy: publisherPolicy?.chain },
     issuer: issuer?.name,
+    ...(issuer?.revoked && { issuerRevoked: true }),
     headers: Object.fromEntries(provider.coverage ?? []),
     policyVersion: publisherPolicy?.chain.at(-1)?.policyVersion
   }

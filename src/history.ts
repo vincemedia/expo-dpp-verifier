@@ -128,6 +128,10 @@ function readable(r: Result) {
     return (
       (r.pinned == null || typeof r.pinned === 'boolean') &&
       (r.issuer == null || isText(r.issuer)) &&
+      (r.issuerRevoked == null ||
+        (r.issuerRevoked === true &&
+          !r.issuer &&
+          report.checks.some(c => c.name === 'issuerAuthority' && c.status === 'fail'))) &&
       (r.headers == null ||
         (typeof r.headers === 'object' &&
           !Array.isArray(r.headers) &&

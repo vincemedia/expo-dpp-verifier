@@ -103,7 +103,13 @@ export function LocalChecks({ result }: { result: Result }) {
   return (
     <>
       {([...core, 'subjectBinding', 'recordEncoding', 'schema', 'issuerAuthority'] as const).map(key => (
-        <Value key={key} label={descriptions[key][0]} value={labels[statusOf(result, key)]} />
+        <Value
+          key={key}
+          label={descriptions[key][0]}
+          value={
+            key === 'issuerAuthority' && result.issuerRevoked ? 'Signing key revoked' : labels[statusOf(result, key)]
+          }
+        />
       ))}
     </>
   )

@@ -470,6 +470,7 @@ export async function workspace(env: NodeJS.ProcessEnv, filename: string) {
           ok,
           publicCheck: live ? outcome(report) : 'offline',
           authority: statusOf(report, 'issuerAuthority'),
+          issuerRevoked: report.issuerRevoked,
           code: printable ? id : !live && ok ? draftCode(bundle) : undefined,
           checks: [...core, 'schema' as const].map(name => [name, statusOf(report, name)]),
           subject: id

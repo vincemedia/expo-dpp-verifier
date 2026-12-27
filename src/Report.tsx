@@ -126,10 +126,16 @@ function CheckRow({ r, id, name }: { r: Result; id: Finding; name?: string }) {
   return (
     <Fold inlineStatus icon={Icon} title={name ?? title} subtitle={labels[state]} color={color} open={state === 'fail'}>
       <T kind="small">{description}</T>
-      {check?.reasonCode && (
+      {id === 'issuerAuthority' && r.issuerRevoked ? (
         <T kind="small" color={color}>
-          {reasons[check.reasonCode] ?? check.reasonCode.replaceAll('-', ' ')}
+          The key that signed the first entry was revoked in this verifier’s directory.
         </T>
+      ) : (
+        check?.reasonCode && (
+          <T kind="small" color={color}>
+            {reasons[check.reasonCode] ?? check.reasonCode.replaceAll('-', ' ')}
+          </T>
+        )
       )}
       {id === 'copies' && r.entries.map((e, i) => <EvidenceEntry key={e.id} r={r} index={i} />)}
       {check?.scope?.stateIndex != null && <T kind="small">Entry {check.scope.stateIndex + 1}</T>}
@@ -577,7 +583,9 @@ function Identity({ r }: { r: Result }) {
         <Value label="Verified issuer" value={r.issuer} />
       ) : (
         <T kind="small" color={c.dim}>
-          We couldn’t confirm who had the right to issue this passport.
+          {r.issuerRevoked
+            ? 'This verifier no longer trusts the key that issued this passport.'
+            : 'We couldn’t confirm who had the right to issue this passport.'}
         </T>
       )}
       {highlights.length > 0 && (

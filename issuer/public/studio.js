@@ -259,7 +259,7 @@ async function inspect() {
  ${svg ? btn('expand', 'Enlarge QR', 'plain expand', 'expand') : ''}
  <p role="status">${msg}</p>
  <details class="findings" ${checked.checks.some(([, s]) => s === 'fail') ? 'open' : ''}><summary>Check results</summary><ul>${findings}</ul></details>
- <p class="sub">${h(fmt(checked.checked))} · ${checked.authority === 'pass' ? 'Issuer recognised by this installation' : 'Issuer authority unconfirmed'}</p>
+ <p class="sub">${h(fmt(checked.checked))} · ${checked.issuerRevoked ? 'Issuer signing key revoked' : checked.authority === 'fail' ? 'Issuer authority failed' : checked.authority === 'pass' ? 'Issuer recognised by this installation' : 'Issuer authority unconfirmed'}</p>
  <div class="actions">${printable ? btn('print', 'Print label', '', 'print') : ''}
  ${svg ? btn('qr', printable ? 'Save QR' : 'Save draft QR', 'secondary', 'arrow') : ''}${btn('file', 'Evidence file', 'plain', 'arrow')}${btn('inspect', 'Check again', 'plain', 'check')}</div>
  ${data.live ? `<p class="mono">${h(item.id)}</p><details><summary>Request issuer review</summary><p>Share these public details with your Passcheck distributor. They must confirm your business and signing rights independently.</p>${btn('review-key', 'Save review request', 'secondary', 'arrow')}</details>` : ''}`
@@ -307,7 +307,9 @@ function review(body) {
       ]
   dialog(
     issue ? 'Review passport' : retire ? 'End this passport?' : 'Review update',
-    pairs(rows) + safety(),
+    pairs(rows) +
+      (retire ? '<p class="notice">Retirement is permanent. No further entries can be added.</p>' : '') +
+      safety(),
     btn('cancel', 'Back', 'secondary') +
       btn(
         'write',

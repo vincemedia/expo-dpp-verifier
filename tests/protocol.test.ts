@@ -631,6 +631,7 @@ test('organisation grants require an exact origin and GTIN, and revocation wins 
       assert.equal(statusOf(r, 'issuerAuthority'), 'fail')
       assert.equal(outcome(r), 'failed')
       assert.equal(r.issuer, undefined)
+      assert.equal(r.issuerRevoked, true)
     }
   } finally {
     if (before === undefined) delete process.env.EXPO_PUBLIC_ISSUER_DIRECTORY
