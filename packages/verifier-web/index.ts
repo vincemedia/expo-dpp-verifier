@@ -44,15 +44,26 @@ const link = byId<HTMLInputElement>('link'),
   report = byId('report'),
   progress = byId('progress'),
   handoff = byId<HTMLAnchorElement>('handoff')
+const start = byId('start'),
+  pending = byId('pending'),
+  again = byId('again'),
+  error = byId('error')
 let active: AbortController | undefined
+function display(view: 'start' | 'checking' | 'result') {
+  start.hidden = view !== 'start'
+  pending.hidden = view !== 'checking'
+  report.hidden = again.hidden = view !== 'result'
+  error.hidden = true
+  if (view !== 'start') window.scrollTo(0, 0)
+}
 function reset() {
   active?.abort()
   active = undefined
-  report.hidden = true
+  display('start')
+  report.oninput = null
   report.replaceChildren()
   progress.textContent = ''
-  byId('go').hidden = false
-  byId('cancel').hidden = true
+
   handoff.hidden = true
   try {
     const id = parseInput(link.value)
@@ -65,7 +76,7 @@ function show(r: Result) {
   let comparison: Comparison = 'unchecked',
     purpose = defaultPurpose()
   report.replaceChildren()
-  report.hidden = false
+  display('result')
   add(
     report,
     'small',
@@ -74,19 +85,35 @@ function show(r: Result) {
       .join(' · ')
   )
   add(report, 'h2', r.name)
-  add(report, 'small', r.subject)
-  const title = add(report, 'h3'),
-    advice = add(report, 'p')
-  const warning = add(report, 'p', 'A valid history can still be attached to a copied label.')
-  warning.className = 'minor'
+  const passed = core.filter(k => statusOf(r, k) === 'pass').length
+  const score = add(report, 'div', titles[outcome(r)] + ' · ' + passed + '/' + core.length)
+  score.className = 'score ' + outcome(r)
+  const decisionBox = add(report, 'div')
+  decisionBox.className = 'decision'
+  decisionBox.setAttribute('aria-live', 'polite')
+  const context = add(decisionBox, 'small')
+  const title = add(decisionBox, 'h3'),
+    advice = add(decisionBox, 'p')
+  const demo = r.sample && outcome(r) === 'passed' && id.serial
+  const tour = add(report, 'div')
+  tour.className = 'tour'
+  tour.hidden = !demo
+  const tourStep = add(tour, 'strong'),
+    hint = add(tour, 'p'),
+    step = add(tour, 'button')
+  step.type = 'button'
+  let stage = 0
   const details = (name: string) => {
     const box = add(report, 'details')
     add(box, 'summary', name)
     return box
   }
   const code = id.serial ?? id.lot
+  let applyCode: (value: string) => void = () => {}
   if (code) {
     const box = details(id.serial ? 'Compare serial numbers' : 'Compare batch numbers')
+    add(box, 'small', 'From the passport')
+    add(box, 'code', code)
     const label = add(box, 'label', 'Type the code printed on the product')
     const input = add(label, 'input')
     input.autocomplete = 'off'
@@ -100,7 +127,12 @@ function show(r: Result) {
       match.textContent = ''
       update()
     }
-    compare.onclick = () => {
+    compare.onclick = () => applyCode(input.value)
+    input.onkeydown = e => {
+      if (e.key === 'Enter') applyCode(input.value)
+    }
+    applyCode = value => {
+      input.value = value
       comparison = !input.value.trim() ? 'unchecked' : input.value === code ? 'match' : 'mismatch'
       match.textContent =
         comparison === 'match' ? 'Codes match' : comparison === 'mismatch' ? 'Codes differ' : 'Enter the printed code.'
@@ -108,9 +140,11 @@ function show(r: Result) {
     }
   }
   const choices = details('Checking for')
+  const radios = new Map<string, HTMLInputElement>()
   for (const key of purposes) {
     const label = add(choices, 'label')
     const radio = add(label, 'input')
+    radios.set(key, radio)
     radio.type = 'radio'
     radio.name = 'purpose'
     radio.checked = key === purpose
@@ -123,6 +157,7 @@ function show(r: Result) {
   const support = add(report, 'div')
   function update() {
     const decision = guidance(r, purpose, comparison)
+    context.textContent = policies[purpose].label
     title.textContent = decision.title
     title.className = decision.severity
     advice.textContent = decision.advice
@@ -136,7 +171,8 @@ function show(r: Result) {
     }
   }
   update()
-  const summary = details(titles[outcome(r)] + ' · ' + core.filter(k => statusOf(r, k) === 'pass').length + '/5')
+  const summary = details('What did we check?')
+  add(summary, 'small', r.subject)
   for (const k of [...core, 'issuerAuthority', 'schema'] as const)
     add(summary, 'p', descriptions[k][0] + ' · ' + labels[statusOf(r, k)])
   if (r.issuerRevoked) add(summary, 'p', 'Issuer key revoked')
@@ -151,23 +187,91 @@ function show(r: Result) {
     add(evidence, 'strong', descriptions[check.name][0] + ' · ' + labels[check.status])
     add(evidence, 'p', descriptions[check.name][1])
   }
-  add(evidence, 'button', 'Download report').onclick = () => {
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(exportReport(r, false, purpose, comparison), null, 2)], { type: 'application/json' })
-    )
+  function saveFile(data: unknown, filename: string) {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = 'passcheck.json'
+    a.download = filename
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
-  report.focus()
+  if (r.bundle) {
+    add(
+      evidence,
+      'p',
+      'The evidence file includes public identifiers and signed records for replay. It excludes your comparison and the live findings.'
+    )
+    add(evidence, 'button', 'Download evidence file').onclick = () => saveFile(r.bundle, 'passcheck-evidence.json')
+  }
+  if (outcome(r) === 'partial') {
+    add(decisionBox, 'button', 'Retry live check').onclick = () => void run()
+  }
+  if (demo) {
+    const changed = demo.slice(0, -1) + (demo.endsWith('9') ? '8' : '9')
+    const explain = () => {
+      tourStep.textContent = ['1 of 3 · Check the label', '2 of 3 · Make a decision', '3 of 3 · Inspect the evidence'][
+        stage
+      ]!
+      hint.replaceChildren()
+      if (stage === 0) {
+        if (statusOf(r, 'issuerAuthority') === 'unknown')
+          hint.append('This reader has no approved issuer for this passport. ')
+        hint.append('What if the printed serial differs by one digit?')
+        step.textContent = 'Try a mismatch'
+      } else if (stage === 1) {
+        const passport = add(hint, 'span', 'Passport')
+        passport.className = 'serials'
+        add(passport, 'code', demo)
+        const label = add(hint, 'span', 'Label')
+        label.className = 'serials'
+        const printed = add(label, 'code', changed.slice(0, -1))
+        add(printed, 'span', changed.slice(-1)).className = 'marked'
+        hint.append('The signed record stayed the same. What should the warehouse do?')
+        step.textContent = 'Switch to warehouse receiving'
+      } else {
+        hint.textContent =
+          'The history score describes the records. The advice also considers the label and the job at hand. See the findings behind both.'
+        step.textContent = 'Inspect the findings'
+      }
+    }
+    explain()
+    step.onclick = () => {
+      if (stage === 0) {
+        applyCode(changed)
+        stage = 1
+      } else if (stage === 1) {
+        purpose = 'receiving'
+        radios.get(purpose)!.checked = true
+        update()
+        stage = 2
+      } else {
+        summary.open = true
+        evidence.open = true
+        summary.querySelector('summary')!.focus()
+        summary.scrollIntoView({ block: 'start' })
+        return
+      }
+      explain()
+    }
+    // A manual change ends the scripted exercise. Keep the actual user choice.
+    report.oninput = () => {
+      tour.hidden = true
+    }
+  }
+  const exportButton = add(report, 'button', 'Download report')
+  exportButton.className = 'secondary'
+  exportButton.onclick = () => saveFile(exportReport(r, false, purpose, comparison), 'passcheck.json')
+  if (r.sample) {
+    const build = add(report, 'a', 'Use this in your own app ↗')
+    build.href = 'https://github.com/vincemedia/expo-dpp-verifier#build-your-own-verifier'
+  }
+  report.focus({ preventScroll: true })
 }
 async function run() {
   reset()
   const controller = (active = new AbortController())
-  byId('go').hidden = true
-  byId('cancel').hidden = false
+  display('checking')
+  byId('cancel').focus()
   try {
     const result = await client.verify(link.value, {
       signal: controller.signal,
@@ -181,14 +285,15 @@ async function run() {
       show(result)
     }
   } catch (error) {
-    if (controller === active)
-      progress.textContent = error instanceof Error ? error.message : 'Could not check the passport.'
-  } finally {
     if (controller === active) {
-      active = undefined
-      byId('go').hidden = false
-      byId('cancel').hidden = true
+      display('start')
+      const alert = byId('error')
+      alert.textContent = error instanceof Error ? error.message : 'Could not check the passport.'
+      alert.hidden = false
+      alert.scrollIntoView({ block: 'nearest' })
     }
+  } finally {
+    if (controller === active) active = undefined
   }
 }
 byId('check').onsubmit = e => {
@@ -202,7 +307,14 @@ byId('sample').onclick = () => {
 }
 byId('cancel').onclick = () => {
   reset()
-  progress.textContent = 'Check cancelled.'
+  link.focus()
+}
+again.onclick = () => {
+  link.value = ''
+  test.checked = false
+  history.replaceState(null, '', location.pathname)
+  reset()
+  link.focus()
 }
 link.oninput = test.onchange = reset
 const fragment = new URLSearchParams(location.hash.slice(1))
@@ -210,5 +322,6 @@ try {
   const input = fragment.get('link') ?? location.origin + location.pathname
   link.value = parseInput(input).requested
   test.checked = fragment.get('network') === 'test'
+  start.insertBefore(byId('check'), byId('demo'))
 } catch {}
 reset()

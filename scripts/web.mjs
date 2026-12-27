@@ -1,5 +1,5 @@
 import { build } from 'esbuild'
-import { mkdirSync, cpSync, writeFileSync, rmSync } from 'node:fs'
+import { readFileSync, mkdirSync, cpSync, writeFileSync, rmSync } from 'node:fs'
 import associations from './associations.cjs'
 import app from '../app.json' with { type: 'json' }
 const out = 'dist/web'
@@ -7,6 +7,12 @@ const dir = 'packages/verifier-web'
 rmSync(out, { force: true, recursive: true })
 mkdirSync(out, { recursive: true })
 for (const file of ['index.html', 'reader.css']) cpSync(dir + '/' + file, out + '/' + file)
+// A Pages project is mounted below the account root. Keep absolute asset
+// paths for branded hosts that rewrite nested product routes to index.html.
+if (process.argv.includes('--pages')) {
+  const page = out + '/index.html'
+  writeFileSync(page, readFileSync(page, 'utf8').replaceAll('"/reader.', '"./reader.'))
+}
 const origin = process.env.EXPO_PUBLIC_PASSPORT_ORIGIN
 if (origin) {
   associations.passportHost(origin)

@@ -168,3 +168,188 @@ input[type='checkbox'] {
 section :last-child {
   margin-bottom: 0;
 }
+[hidden] {
+  display: none !important;
+}
+:root {
+  --wash: #edf0ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --wash: #242c49;
+  }
+}
+header a:not([hidden]),
+.minor a:not([hidden]) {
+  display: inline;
+  padding: 0;
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+header a {
+  margin-left: auto;
+}
+header a:hover,
+.minor a:hover {
+  text-decoration: underline;
+}
+#demo {
+  background: var(--wash);
+  border-color: transparent;
+}
+#demo strong {
+  font-size: 1.2rem;
+  letter-spacing: -0.03em;
+}
+#demo p {
+  margin-bottom: 8px;
+}
+.badge {
+  font-size: 0.77rem;
+  border-radius: 20px;
+  padding: 4px 10px;
+  color: var(--accent);
+  background: var(--paper);
+  font-weight: 700;
+}
+.secondary {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--line);
+}
+#go {
+  width: auto;
+  margin: 0;
+  padding: 10px 20px;
+}
+button {
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+button:hover {
+  filter: brightness(1.13);
+}
+button:active {
+  transform: translateY(1px);
+}
+section :is(h2, h3) {
+  letter-spacing: -0.03em;
+}
+#report {
+  padding: clamp(16px, 4vw, 25px);
+}
+#report:focus {
+  outline: none;
+}
+#report h2 {
+  font-size: 1.75rem;
+  margin: 0.3em 0;
+}
+#report h3 {
+  margin: 0 0 6px;
+  font-size: 1.32rem;
+}
+#report .decision {
+  background: var(--bg);
+  border-radius: 16px;
+  padding: 16px;
+  margin: 12px 0;
+}
+#report .decision p {
+  margin: 0;
+}
+#report .decision small {
+  margin-bottom: 7px;
+}
+#report .tour {
+  padding: 0 2px 6px;
+}
+#report .tour strong {
+  color: var(--accent);
+  font-size: 0.88rem;
+}
+#report .tour p {
+  margin: 6px 0;
+}
+#report .tour code {
+  font-size: 0.92em;
+  color: var(--ink);
+}
+#report .tour button {
+  margin-bottom: 0;
+}
+#report .score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.94rem;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+#report .score::before {
+  content: '';
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  background: currentColor;
+}
+#report .marked {
+  font-weight: bold;
+  color: var(--danger);
+  text-decoration: underline;
+}
+#report summary {
+  line-height: 1.45;
+}
+#report .field {
+  font-family: ui-monospace, monospace;
+}
+#pending {
+  text-align: center;
+  padding: clamp(30px, 15vh, 120px) 5%;
+}
+.spinner {
+  display: inline-block;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 4px solid var(--line);
+  border-top-color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: rotate 0.9s linear infinite;
+  }
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+#error {
+  color: var(--danger);
+  padding: 16px;
+  background: var(--paper);
+  border-radius: 16px;
+}
+#again {
+  margin-top: 0;
+}
+#start:has(#link:not(:placeholder-shown)) #go {
+  background: #3946a5;
+  color: white;
+}
+footer {
+  font-size: 0.86rem;
+}
+.serials {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+.serials:last-of-type {
+  margin-bottom: 8px;
+}
+.serials code {
+  letter-spacing: 0.065em;
+}
