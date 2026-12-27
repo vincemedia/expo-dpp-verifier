@@ -213,6 +213,7 @@ export function exportReport(r: Result, saved: boolean) {
     productAsRecorded: r.name,
     sample: r.sample,
     index: r.source,
+    policySource: r.policySource,
     publisherPolicyVersion: r.policyVersion,
     explorer: 'WhatsOnChain',
     headerSourcesByHeight: r.headers,

@@ -129,9 +129,9 @@ export function Checking({ stage, cancel, openSaved, ...props }: Props) {
   const c = useColors()
   const [delayed, setDelayed] = useState(false)
   useEffect(() => {
-    const timer = setTimeout(() => setDelayed(true), 8000)
+    const timer = setTimeout(() => setDelayed(true), props.cached ? 3000 : 8000)
     return () => clearTimeout(timer)
-  }, [])
+  }, [props.cached])
   return (
     <Page
       footer={

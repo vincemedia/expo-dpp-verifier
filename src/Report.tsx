@@ -1208,6 +1208,9 @@ function Evidence({ r, saved, back, share }: { r: Result; saved: boolean; back: 
           <Value label="Requested identifier" value={r.requested} copy />
           <Value label="Signed passport ID" value={r.subject} copy />
           <Value label="Public index" value={r.source} copy />
+          {r.policySource && r.policySource !== r.source && (
+            <Value label="Publisher policy" value={r.policySource} copy />
+          )}
           <Value
             label="Publisher policy supplied"
             value={r.policyVersion ? 'Version ' + r.policyVersion : 'Unavailable'}

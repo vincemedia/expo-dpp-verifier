@@ -72,8 +72,52 @@ export function retryDelay(header: string | null, attempt: number, now = Date.no
   return Number.isNaN(delay) ? fallback : Math.max(fallback, delay)
 }
 
+// Only app-distributor configuration can choose a replica. Never derive an
+// endpoint from a label or a service response. Operator keys remain pinned.
+export function indexOrigins(network: Network) {
+  const primary = network === 'main' ? process.env.EXPO_PUBLIC_DPP_MAIN_INDEX : process.env.EXPO_PUBLIC_DPP_TEST_INDEX
+  const backup = network === 'main' ? process.env.EXPO_PUBLIC_DPP_MAIN_BACKUP : process.env.EXPO_PUBLIC_DPP_TEST_BACKUP
+  const origins = [primary || sources[network].index, ...(backup ? [backup] : [])]
+  for (const origin of origins) {
+    try {
+      if (origin.startsWith('https://') && new URL(origin).origin === origin) continue
+    } catch {}
+    throw new EvidenceError('Invalid passport service configuration.')
+  }
+  return [...new Set(origins)]
+}
 export function connections(network: Network, signal: AbortSignal, retrying?: (waiting: boolean) => void) {
-  const { index, operators } = sources[network]
+  const { operators } = sources[network]
+  const [index, backup] = indexOrigins(network)
+  const used = { lookup: index!, policy: index! }
+  let pendingRetries = 0
+  async function indexRead(kind: 'lookup' | 'policy', body?: string) {
+    const path = kind === 'lookup' ? '/lookup' : '/publisher-policy'
+    for (let attempt = 0; ; attempt++) {
+      cancelled(signal)
+      const origin = attempt && backup ? backup : index!
+      used[kind] = origin
+      let delay = 500
+      try {
+        const response = await read(origin + path, signal, body, attempt ? 9000 : 6500)
+        cancelled(signal)
+        // No failover for empty, invalid or contradictory evidence, or for
+        // access errors. Respect Retry-After even when a replica is configured.
+        if (attempt || (response.status !== 429 && response.status !== 408 && response.status < 500)) return response
+        if (response.retryAfter || response.status === 429) delay = retryDelay(response.retryAfter, 0)
+        if (delay > 5000) return response
+      } catch (error) {
+        cancelled(signal)
+        if (attempt || !(error instanceof SourceError)) throw error
+      }
+      if (++pendingRetries === 1) retrying?.(true)
+      try {
+        await wait(delay, signal)
+      } finally {
+        if (--pendingRetries === 0) retrying?.(false)
+      }
+    }
+  }
   const explorer = 'https://api.whatsonchain.com/v1/bsv/' + network
   let nextRequest = 0
   let retries = 4
@@ -86,7 +130,16 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
       nextRequest = start + 1150
       await wait(start - Date.now(), signal)
       if (n > 0) retrying?.(false)
-      const response = await read(explorer + path, signal, body)
+      let response
+      try {
+        response = await read(explorer + path, signal, body, 7000)
+      } catch (error) {
+        cancelled(signal)
+        if (!(error instanceof SourceError) || n || !retries || path.startsWith('/block/')) throw error
+        retries--
+        retrying?.(true)
+        continue
+      }
       if (response.status !== 429 && response.status < 500) return response
       const delay = retryDelay(response.retryAfter, n)
       if (n === 2 || retries === 0 || delay > 15000) {
@@ -159,11 +212,12 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
     }
   }
   return {
+    used,
     chainTracker,
     coverage,
     observer,
     async lookup(query: { passportId: string } | { gs1Key: string }): Promise<unknown> {
-      const r = await read(index + '/lookup', signal, JSON.stringify({ service: 'ls_dpp', query }))
+      const r = await indexRead('lookup', JSON.stringify({ service: 'ls_dpp', query }))
       if (!r.ok) throw new SourceError('The passport service couldn’t find the records right now. Try again later.')
       try {
         return JSON.parse(r.text)
@@ -173,7 +227,7 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
     },
     async policy() {
       try {
-        const r = await read(index + '/publisher-policy', signal)
+        const r = await indexRead('policy')
         if (!r.ok) return
         const chain = JSON.parse(r.text)
         if (
@@ -222,5 +276,5 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
   }
 }
 type PublicSources = ReturnType<typeof connections>
-export type Connections = Omit<PublicSources, 'coverage' | 'copies'> &
-  Partial<Pick<PublicSources, 'coverage' | 'copies'>>
+export type Connections = Omit<PublicSources, 'coverage' | 'copies' | 'used'> &
+  Partial<Pick<PublicSources, 'coverage' | 'copies' | 'used'>>

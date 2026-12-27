@@ -115,3 +115,54 @@ test('independent headers can corroborate, cover an outage, or disagree', async 
     fetch.mock.restore()
   }
 })
+
+test('only transient outages fail over to a configured same-network replica', async t => {
+  const key = 'EXPO_PUBLIC_DPP_TEST_BACKUP'
+  const original = process.env[key]
+  t.after(() => {
+    if (original === undefined) delete process.env[key]
+    else process.env[key] = original
+  })
+  process.env[key] = 'http://example.test/unsafe'
+  assert.throws(() => connections('test', new AbortController().signal))
+  process.env[key] = 'https://replica.example'
+  let outage = true
+  const calls: string[] = []
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    calls.push(url)
+    return outage && !url.startsWith('https://replica.example/')
+      ? new Response('', { status: 503 })
+      : Response.json({ outputs: [] })
+  })
+  const states: boolean[] = []
+  const api = connections('test', new AbortController().signal, b => states.push(b))
+  await api.lookup({ passportId: 'test-item' })
+  assert.deepEqual(states, [true, false])
+  assert.equal(api.used.lookup, 'https://replica.example')
+  assert.deepEqual(calls, ['https://dpp-overlay-testnet.bsvb.net/lookup', 'https://replica.example/lookup'])
+  outage = false
+  await api.lookup({ passportId: 'missing' })
+  assert.equal(calls.length, 3)
+  assert.equal(api.used.lookup, 'https://dpp-overlay-testnet.bsvb.net')
+})
+test('no retry of oversized evidence, malformed JSON, or an extended rate limit', async t => {
+  for (const response of [
+    new Response('bad'),
+    new Response('', { headers: { 'content-length': '8000001' } }),
+    new Response('', { status: 429, headers: { 'Retry-After': '60' } })
+  ]) {
+    const fetch = t.mock.method(globalThis, 'fetch', async () => response)
+    await assert.rejects(connections('main', new AbortController().signal).lookup({ passportId: 'fixture' }))
+    assert.equal(fetch.mock.callCount(), 1)
+    fetch.mock.restore()
+  }
+})
+test('a disconnected copy request gets one bounded retry', async t => {
+  let attempt = 0
+  t.mock.method(globalThis, 'fetch', async () => {
+    if (!attempt++) throw Error('timeout')
+    return new Response('AbCd')
+  })
+  assert.equal(await connections('test', new AbortController().signal).copy('a'.repeat(64)), 'abcd')
+  assert.equal(attempt, 2)
+})

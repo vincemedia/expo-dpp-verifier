@@ -49,6 +49,7 @@ export type Result = {
   entries: Entry[]
   report: EvidenceReport
   source: string
+  policySource?: string
   policyVersion?: number
 }
 export type Preview = Pick<Result, 'name' | 'sample' | 'subject' | 'facts'> & { count: number }
@@ -292,7 +293,8 @@ export async function verify(
     ...details,
     entries,
     report,
-    source: sources[network].index,
+    source: provider.used?.lookup ?? sources[network].index,
+    policySource: publisherPolicy ? provider.used?.policy : undefined,
     bundle: { format: 'passcheck-1', network, subject, records: found.records, policy: publisherPolicy?.chain },
     issuer: issuer?.name,
     ...(issuer?.revoked && { issuerRevoked: true }),
