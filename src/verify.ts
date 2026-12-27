@@ -5,7 +5,8 @@ import {
   verifyPassportEvidence,
   type CheckStatus,
   type EvidenceCheckName,
-  type EvidenceReport
+  type EvidenceReport,
+  type LatestStateObserver
 } from '@bsv/dpp-protocol'
 import { bindSubject, EvidenceError, parseInput, exactInput, SIGNED_SAMPLE, type Network } from './identity'
 import { cancelled, connections, NotFound, sources } from './sources'
@@ -148,6 +149,26 @@ export async function verify(
   const publisherPolicy = await provider.policy()
   cancelled(signal)
   progress('Checking signatures and block proofs', 2)
+  const tip = chain[chain.length - 1]!
+  const last = findDppOutputs(tip)[0]!
+  async function compare(tx: Transaction): Promise<CheckStatus> {
+    const hex = await provider.copy(tx.id('hex'))
+    cancelled(signal)
+    return hex == null ? 'unknown' : hex === tx.toHex().toLowerCase() ? 'pass' : 'fail'
+  }
+  let tipCopy: CheckStatus | undefined
+  const observer: LatestStateObserver = {
+    ...provider.observer,
+    async observe(query) {
+      if (query.tip?.txid !== tip.id('hex') || query.tip.outputIndex !== last.outputIndex)
+        return { result: 'unavailable' }
+      const answer = await provider.observer.observe(query)
+      if (answer.result !== 'not-found' && answer.result !== 'unspent') return answer
+      // Corroborate the exact transaction and output before interpreting a missing spend.
+      tipCopy = await compare(tip)
+      return { ...answer, result: tipCopy === 'pass' ? 'unspent' : 'unavailable' }
+    }
+  }
   const report = await verifyPassportEvidence(
     { tokenHistory: chain },
     { passportId: subject, source: byKey ? 'established-binding' : 'request-context' },
@@ -155,7 +176,7 @@ export async function verify(
       policyId: 'bsva-public-' + network,
       publisherPolicy,
       chainTracker: provider.chainTracker,
-      observers: [provider.observer],
+      observers: [observer],
       managedAcceptance: { required: true }
     }
   )
@@ -165,8 +186,7 @@ export async function verify(
     const id = tx.id('hex')
     const { state, outputIndex } = findDppOutputs(tx)[0]!
     progress('Comparing transaction ' + (entries.length + 1) + ' of ' + chain.length, 3)
-    const hex = await provider.copy(id)
-    cancelled(signal)
+    const copy = tx === tip && tipCopy ? tipCopy : await compare(tx)
     entries.push({
       id,
       out: outputIndex,
@@ -175,10 +195,9 @@ export async function verify(
       actor: state.actorIdentityKey,
       note: label(object(state.eventData).note) || undefined,
       block: tx.merklePath?.blockHeight,
-      copy: hex == null ? 'unknown' : hex === tx.toHex().toLowerCase() ? 'pass' : 'fail'
+      copy
     })
   }
-  const last = findDppOutputs(chain[chain.length - 1]!)[0]!.state
   const sample = network === 'main' && subject === SIGNED_SAMPLE
   return {
     network,
@@ -186,7 +205,7 @@ export async function verify(
     requested: input.requested,
     subject,
     sample,
-    ...product(last.payloadPublic, sample),
+    ...product(last.state.payloadPublic, sample),
     entries,
     report,
     source: sources[network].index,

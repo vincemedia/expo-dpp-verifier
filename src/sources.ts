@@ -103,11 +103,7 @@ export function connections(network: Network, signal: AbortSignal) {
             const response = await explorerRead('/block/' + height + '/header')
             if (!response.ok) throw new SourceError('Header source unavailable.')
             const header = JSON.parse(response.text)
-            if (
-              typeof header?.merkleroot !== 'string' ||
-              !hexId.test(header.merkleroot) ||
-              (header.height != null && header.height !== height)
-            )
+            if (typeof header?.merkleroot !== 'string' || !hexId.test(header.merkleroot) || header.height !== height)
               throw new SourceError('Header unavailable.')
             return header.merkleroot.toLowerCase() as string
           })()
@@ -124,7 +120,8 @@ export function connections(network: Network, signal: AbortSignal) {
     async observe({ tip }) {
       if (!tip) return { result: 'unavailable' }
       const response = await explorerRead('/tx/' + tip.txid + '/' + tip.outputIndex + '/spent')
-      if (response.status === 404 && response.text.trim() === 'Not Found') return { result: 'unspent' }
+      // The spend endpoint alone cannot distinguish an unspent output from a missing transaction.
+      if (response.status === 404 && response.text.trim() === 'Not Found') return { result: 'not-found' }
       if (response.ok) {
         const tx = JSON.parse(response.text)
         if (typeof tx?.txid === 'string' && hexId.test(tx.txid)) return { result: 'spent', spendingTxid: tx.txid }
@@ -149,7 +146,12 @@ export function connections(network: Network, signal: AbortSignal) {
         const r = await read(index + '/publisher-policy', signal)
         if (!r.ok) return
         const chain = JSON.parse(r.text)
-        if (Array.isArray(chain) && chain.length > 0 && chain.length <= 512)
+        if (
+          Array.isArray(chain) &&
+          chain.length > 0 &&
+          chain.length <= 512 &&
+          chain.every(p => Number.isSafeInteger(p?.policyVersion) && p.policyVersion > 0)
+        )
           return { chain: chain as PublisherPolicy[], operatorIdentityKeys: operators as Record<string, string> }
       } catch {
         cancelled(signal)

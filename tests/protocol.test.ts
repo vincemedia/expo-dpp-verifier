@@ -173,3 +173,28 @@ test('an oversized report cannot evict readable history or overflow storage', as
   assert.throws(() => mergeHistory(history, { ...valid, facts: [['note', 'a'.repeat(420000)]] }), RangeError)
   assert.deepEqual(history, [valid])
 })
+
+test('only a matching tip copy corroborates a missing spend, with one lookup per transaction', async () => {
+  const observer: Connections['observer'] = { ...service.observer, observe: async () => ({ result: 'not-found' }) }
+  const calls: string[] = []
+  const result = await run({
+    observer,
+    copy: async id => {
+      calls.push(id)
+      return copies.get(id)
+    }
+  })
+  assert.equal(result.report.observations.latestState, 'observed')
+  assert.deepEqual(calls.sort(), [...copies.keys()].sort())
+  const tip = result.entries.at(-1)!.id
+  for (const replacement of [undefined, 'deadbeef']) {
+    const r = await run({ observer, copy: async id => (id === tip ? replacement : copies.get(id)) })
+    assert.equal(r.report.observations.latestState, 'unknown')
+    assert.equal(outcome(r), replacement ? 'failed' : 'partial')
+  }
+  const spent = await run({
+    copy: async () => undefined,
+    observer: { ...observer, observe: async () => ({ result: 'spent', spendingTxid: 'a'.repeat(64) }) }
+  })
+  assert.equal(spent.report.observations.latestState, 'superseded')
+})

@@ -33,3 +33,31 @@ test('a transient rate limit can recover and cancellation stops pending retries'
   await assert.rejects(pending, SourceError)
   assert.equal(fetch.mock.callCount(), 3)
 })
+
+test('a header must identify the exact requested height as well as the Merkle root', async t => {
+  const root = 'b'.repeat(64)
+  for (const height of [undefined, 112, '111']) {
+    const fetch = t.mock.method(
+      globalThis,
+      'fetch',
+      async () => new Response(JSON.stringify({ height, merkleroot: root }))
+    )
+    await assert.rejects(
+      connections('main', new AbortController().signal).chainTracker.isValidRootForHeight(root, 111),
+      SourceError
+    )
+    fetch.mock.restore()
+  }
+})
+test('a missing spend is not by itself a positive observation', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('Not Found', { status: 404 }))
+  const result = await connections('main', new AbortController().signal).observer.observe({
+    passportId: 'fixture',
+    tip: { txid: 'a'.repeat(64), outputIndex: 0 }
+  })
+  assert.equal(result.result, 'not-found')
+})
+test('malformed policy metadata cannot reach a report', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('[{"policyVersion":{}}]'))
+  assert.equal(await connections('main', new AbortController().signal).policy(), undefined)
+})
