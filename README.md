@@ -25,6 +25,8 @@ Imagine you’re looking at a home battery. The label gives you a model and seri
 
 Passcheck reads a **digital product passport** on your iPhone or Android phone. It checks the public history, puts the events in order and shows where evidence is missing. You can use it without an account, wallet or payment.
 
+**Issuing passports for a business?** [Passcheck Studio](#issue-a-passport-with-studio) lets one business create records, add updates and prepare customer labels. [Try a signed practice QR](docs/studio-draft.png) on your phone without setting up a publisher.
+
 <table>
 <tr>
 <td width="33%" valign="top">
@@ -205,9 +207,30 @@ Older reports and large records may lack replay data. Storage favours keeping th
 
 The main consumer screens follow the phone’s English, Dutch, German, French or Spanish locale. English is the fallback. Some detailed guidance, technical findings and exports remain in English. Product data keeps its source language.
 
+## Issue a passport with Studio
+
+![Passcheck Studio catalogue and the three steps from product to label](docs/screenshots/studio.png)
+
+From the repository root with Node 24, run the following commands. Skip the first line if you've already installed the mobile dependencies.
+
+```sh
+npm ci
+npm run issuer:setup
+npm run issuer
+```
+
+1. Open [Studio on this computer](http://127.0.0.1:4178). Choose **Try an example** and save the Harbour travel satchel.
+2. Enter a serial such as `HK-0071`. Review the product and select **Create signed draft**.
+3. Use **Scan QR code** in Passcheck or save the PNG and choose **Use photo**. Compare the name, serial, materials and care instructions.
+4. Add a repair note. Check the new history, then retire the sample. For longer histories, export **Evidence file** and open it under **Enter link** on the phone.
+
+Draft mode keeps fictional products on this computer. The QR contains an unpublished snapshot and will not pick up later events. A production label uses a stable HTTPS link that the phone checks against public records.
+
+**Public issuance requires onboarding.** Read the [operator guide](issuer/README.md) before connecting a publisher, funding a wallet or printing labels. This release covers single-business general products. Live issuance still needs a funded Testnet rehearsal.
+
 ## Run Passcheck locally
 
-This private repository contains the standalone Expo app. It has no application server to deploy, no wallet setup and no secrets to generate. The sample needs internet access to the public services listed below.
+The standalone Expo reader runs independently of Studio. It needs no local server, wallet or secrets. The Hearth 10 sample needs internet access to the public services listed below.
 
 ### 1. Prepare one platform
 
@@ -406,6 +429,8 @@ Issuer authority requires an independently approved distributor grant. This buil
 </details>
 
 ## Trust model
+
+The [Studio operator](issuer/README.md#trust-and-recovery) controls a separate publishing wallet, signing identities and journal. Studio can claim product facts. The phone independently checks the history and relies on its own distributor for issuer grants.
 
 Users trust the installed native bundle to request the right records, perform the checks and display them accurately. Passcheck has no wallet permissions, grouped grants, keys, signing or payment paths. Neither the app nor an index can move a user’s funds through Passcheck.
 

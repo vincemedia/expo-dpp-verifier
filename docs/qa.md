@@ -91,7 +91,7 @@ The plain-language update passed all six flows on both phone simulators. This ro
 
 The iOS automation originally waited for a progress animation until the check had already finished. The entry flow disables iOS animations and limits the wait before tapping Cancel. The Android emulator stopped responding to ADB during repeated launches with both host and software graphics. Android sample and history passed in the first run, and the entry flow passed on the restarted emulator. These Android results span runs. A separate headless emulator completed the camera and offline tests.
 
-## BSVA review
+## BSVA review of the mobile reader
 
 On the iPhone 17 Pro simulator and Pixel API 36 emulator, **Check again** replaced a dated Hearth 10 report with a fresh check and five passing results. Both devices also received the first link during startup and switched from the first to the second link while preserving Testnet. The startup test originally missed the first link on both phones. Passcheck now consumes the link cached by Expo while the app starts.
 
@@ -131,3 +131,35 @@ Use consenting testers, fictional labels and a device running a release build. D
 2. On physical Android and iPhone devices, try camera denial, permission recovery, torch, a small printed code, glare, a gallery image and haptics. Repeat with airplane mode and a saved report.
 3. With VoiceOver and TalkBack, navigate without sight from home to a result, serial comparison, failed finding, sharing preview, back and deletion. Check spoken statuses, reading order, announcements and focus after dismissing each dialog. Also test the largest supported text, dark mode and reduced motion.
 4. Use a confirmed live testnet record and a reviewed issuer grant. Compare the result with a different network, ID and issuer key. Confirm the trusted name never follows the wrong scope. Repeat after grant revocation and an app update.
+
+## Business issuance and customer handoff
+
+The [operator guide](../issuer/README.md) describes the two environments and the release process. The following checks ran with the publisher disconnected.
+
+| Area | Result |
+| --- | --- |
+| Clean installation | Node 24, root and issuer TypeScript, 67 mobile tests and four issuer tests passed. Both production dependency audits reported zero vulnerabilities. |
+| Studio | Chromium created a sample product, signed a serial, saved a QR and evidence, recorded a repair and retired the draft. Checked a 390 px dark layout and a desktop viewport. |
+| Customer handoff | Android API 36 and iPhone 17 Pro simulator release builds opened the same [downloaded PNG](studio-draft.png) through **Use photo**. Both showed the unpublished warning, Harbour travel satchel and HK-0071. After an oversized export stalled on iOS, the exporter switched to a smaller integer module scale and the app gained a photo decoding timeout. |
+| Persistence and verification | Reopened the local journal, rejected duplicate serials and stale edits, replayed update notes, prevented changes after retirement and checked evidence with the mobile reader. Exercised label decisions with simulated public results. |
+| Boundaries | Denied foreign origins, wrong content types, query objects, missing operator tokens, invalid approvals and public dashboard access. Checked HTML escaping and pending-page refusal. Used mocked HTTP for Broadcaster submission and status. |
+| Live read | Hearth 10 returned three entries with the latest state observed and all five history checks passing. No new public record was issued. |
+
+### Studio guardrail review
+
+The automated scan of the repository reported zero errors and zero warnings. Auto-detection returned unknown. Manual classification is shape B for the operator-managed wallet and read-only for the phone. The [trust model](../issuer/README.md#trust-and-recovery) covers both. These checks do not certify a funded deployment.
+
+| Manual checks | Disposition |
+| --- | --- |
+| G-05, G-07 | No user wallet login, extension or client wallet permissions. The funding wallet runs in the issuer process. |
+| G-11, G-13, G-23 | Code and offline tests passed. [Transport](../issuer/publishing.mts) scopes posts to one reviewed ID, distinguishes explicit rejection from uncertain responses and checks the network independently of the browser. Actual provider behaviour needs a live rehearsal. |
+| G-17, G-18 | Reference writer journals before submission. Wallet Toolbox handles reservations and aborts. Local duplicate and restart tests passed. Live interruption, rejection and coin recovery still need a funded test. |
+| G-19, G-29 | Checked fee from serialized size and wallet inputs against policy, reviewed output, operation cap and rolling spend budget. Funding is external. |
+| G-20, G-22 | No escrow or third-party funding flows. |
+| G-24 | Reference draft wallet uses deterministic test identities and synthetic funds. No bot or automatic funding. |
+| G-26, G-27, G-28, G-30 | No custom contracts. The pinned writer checks the requested output and signed history. Tests cover mismatches and invalid handoffs. |
+| G-32 | Native builds, clean Studio setup and loopback server passed. There is no deploy image. |
+| G-33 | **Open release gate.** Exercise issue, update, retirement, failed funding, abort and recovery against a registered funded Testnet wallet and the public index before Mainnet. |
+| G-35, G-37, G-38 | No payment channels. |
+
+Also test the production reverse proxy and public landing page, physical camera scans, printed stock, administrator access controls, recovery from backups and independently reviewed issuer grants.
