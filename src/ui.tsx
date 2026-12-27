@@ -1,5 +1,6 @@
 import React, { useState, type ReactNode } from 'react'
 import {
+  Alert,
   Pressable,
   Text,
   View,
@@ -81,6 +82,7 @@ export function T({
   color,
   style,
   selectable = false,
+  maxFontSizeMultiplier,
   lines
 }: {
   children: ReactNode
@@ -88,6 +90,7 @@ export function T({
   color?: string
   style?: TextStyle
   selectable?: boolean
+  maxFontSizeMultiplier?: number
   lines?: number
 }) {
   const c = useColors(),
@@ -96,6 +99,7 @@ export function T({
   return (
     <Text
       selectable={selectable}
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
       numberOfLines={lines}
       accessibilityRole={display ? 'header' : undefined}
       style={{
@@ -221,7 +225,7 @@ export function Header({ title, back, right }: { title: string; back?: () => voi
       ) : (
         <Image source={require('../assets/passcheck.png')} style={{ height: 37, width: 37, borderRadius: 8 }} />
       )}
-      <T kind="heading" style={{ ...grow, fontSize: 21 }}>
+      <T kind="heading" maxFontSizeMultiplier={back ? 1.8 : 1.45} style={{ ...grow, fontSize: 21 }}>
         {title}
       </T>
       {right}
@@ -311,9 +315,13 @@ export function Value({ label, value, copy = false }: { label: string; value: st
           label={'Copy ' + label}
           style={{ width: 46, alignItems: 'center' }}
           onPress={async () => {
-            await Clipboard.setStringAsync(value)
-            set(true)
-            setTimeout(() => set(false), 1800)
+            try {
+              if (!(await Clipboard.setStringAsync(value))) throw Error()
+              set(true)
+              setTimeout(() => set(false), 1800)
+            } catch {
+              Alert.alert('Could not copy', 'Select the text to copy it manually.')
+            }
           }}
         >
           <Icon size={18} color={c.brand} />

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { View, TextInput, Linking, AppState, useWindowDimensions, ActivityIndicator } from 'react-native'
+import { View, Platform, TextInput, Linking, AppState, useWindowDimensions, ActivityIndicator } from 'react-native'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import * as Clipboard from 'expo-clipboard'
 import {
@@ -51,7 +51,7 @@ export function Home({
   network: Network
 }) {
   const c = useColors(),
-    { height } = useWindowDimensions()
+    { height, fontScale } = useWindowDimensions()
   return (
     <Page>
       <Header
@@ -92,7 +92,7 @@ export function Home({
           onPress={actions.sample}
           style={{ ...row, padding: 14, borderRadius: 20, backgroundColor: c.card }}
         >
-          <ProductImage size={74} />
+          {fontScale <= 1.65 && <ProductImage size={74} />}
           <View style={{ ...grow, gap: 2 }}>
             <T kind="tag" color={c.sample}>
               SAMPLE · MAINNET
@@ -112,7 +112,7 @@ export function Home({
       {children}
       <Tap label="How Passcheck works" onPress={actions.info} style={{ ...row, gap: 7, marginTop: 'auto' }}>
         <ShieldCheck color={c.dim} size={17} />
-        <T kind="small" color={c.dim}>
+        <T kind="small" style={{ flexShrink: 1 }} color={c.dim}>
           Checked on this device
         </T>
         <ChevronRight size={15} color={c.dim} />
@@ -244,7 +244,9 @@ export function Manual({
         onPress={() => check(text, network, exact)}
       />
       <Tap onPress={() => check(SAMPLE, 'main')} label="Try the Hearth 10 sample" style={{ ...row, gap: 5 }}>
-        <T color={c.brand}>Try the Hearth 10 sample</T>
+        <T color={c.brand} style={{ flexShrink: 1, textAlign: 'center' }}>
+          Try the Hearth 10 sample
+        </T>
         <ArrowUpRight color={c.brand} size={17} />
       </Tap>
     </Page>
@@ -265,10 +267,26 @@ export function Scan({
     [permission, ask, refresh] = useCameraPermissions(),
     [torch, light] = useState(false),
     [error, setError] = useState(''),
-    held = useRef(false)
+    held = useRef(false),
+    camera = useRef<CameraView>(null)
+  const unavailable = () => {
+    light(false)
+    setError('The rear camera is unavailable. You can paste a link instead.')
+  }
+  const onReady = async () => {
+    // iOS also reports a ready view when there is no rear capture device.
+    const current = camera.current
+    if (Platform.OS !== 'ios' || !current) return
+    try {
+      const lenses = await current.getAvailableLensesAsync()
+      if (camera.current === current && !held.current && !lenses.length) unavailable()
+    } catch {
+      // Lens discovery is optional on devices where the preview is already working.
+    }
+  }
   useEffect(() => {
     const listener = AppState.addEventListener('change', s => {
-      if (s === 'active') void refresh()
+      if (s === 'active') void refresh().catch(unavailable)
       else light(false)
     })
     return () => listener.remove()
@@ -277,6 +295,7 @@ export function Scan({
   const onCode = ({ data }: { data: string }) => {
     if (held.current) return
     held.current = true
+    light(false)
     try {
       parseInput(data)
       check(data, network)
@@ -297,12 +316,14 @@ export function Scan({
         <>
           <View style={{ aspectRatio: 1, overflow: 'hidden', borderRadius: 24, backgroundColor: '#101224' }}>
             <CameraView
+              ref={camera}
+              onCameraReady={onReady}
               style={grow}
               facing="back"
               enableTorch={torch}
               barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
               onBarcodeScanned={onCode}
-              onMountError={() => setError('The camera is unavailable. You can paste a link instead.')}
+              onMountError={unavailable}
             />
             <View
               pointerEvents="none"
@@ -339,7 +360,10 @@ export function Scan({
             <Button
               icon={Camera}
               label={permission.canAskAgain ? 'Allow camera access' : 'Open settings'}
-              onPress={() => (permission.canAskAgain ? void ask() : void Linking.openSettings())}
+              onPress={() => {
+                if (permission.canAskAgain) void ask().catch(unavailable)
+                else void Linking.openSettings().catch(unavailable)
+              }}
             />
           )}
         </Panel>
