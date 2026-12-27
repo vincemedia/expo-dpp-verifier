@@ -23,7 +23,10 @@ export function Draft({ code, back, scan }: { code: string; back: () => void; sc
     return () => ac.abort()
   }, [code])
   return (
-    <Page header={<Header back={back} title="Draft preview" />}>
+    <Page
+      header={<Header back={back} title="Draft preview" />}
+      footer={<Button icon={ScanLine} label="Scan another code" onPress={scan} />}
+    >
       <Panel style={{ backgroundColor: c.cream, gap: 6 }}>
         <T color={c.warning} kind="label">
           Practice only · Unpublished
@@ -82,7 +85,6 @@ export function Draft({ code, back, scan }: { code: string; back: () => void; sc
       <T kind="small" color={c.dim}>
         This preview stays on your phone. It won’t appear in History.
       </T>
-      <Button icon={ScanLine} label="Scan another code" onPress={scan} />
     </Page>
   )
 }

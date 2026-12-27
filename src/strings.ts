@@ -4,6 +4,7 @@ export const languageFor = (code: string | null | undefined): Language =>
   languages.find(l => l === code?.toLowerCase().split(/[-_]/)[0]) ?? 'en'
 // App copy only. Never pass identifiers, signed records or supplied names through this catalogue.
 const rows = `
+Scan a product label to check its history.|Scan het etiket om de productgeschiedenis te bekijken.|Scanne das Etikett, um die Produktgeschichte zu prüfen.|Scannez l’étiquette pour vérifier l’historique du produit.|Escanea la etiqueta para consultar el historial del producto.
 months|maanden|Monate|mois|meses
 month|maand|Monat|mois|mes
 Try both outcomes or enter a serial below.|Probeer beide uitkomsten of voer een serienummer in.|Probiere beide Ergebnisse aus oder gib eine Seriennummer ein.|Testez les deux résultats ou saisissez un numéro de série.|Prueba los dos resultados o escribe un número de serie.

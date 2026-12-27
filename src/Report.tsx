@@ -358,8 +358,28 @@ export function HistoryPage({
     setFilter('all')
   }
   const [focused, focus] = useState(false)
+  const removeFilter = counts.all > 0 && !!query.trim()
+  const actions = !items.length ? (
+    <>
+      <Button label="Scan QR code" icon={ScanLine} onPress={scan} />
+      <Button secondary label="Try the Hearth 10 sample" icon={Play} onPress={sample} />
+    </>
+  ) : !visible.length ? (
+    removeFilter ? (
+      <Button
+        label="Remove filter"
+        icon={ListFilter}
+        onPress={() => {
+          Keyboard.dismiss()
+          setFilter('all')
+        }}
+      />
+    ) : (
+      <Button icon={History} label="Show all reports" onPress={reset} />
+    )
+  ) : null
   return (
-    <Page header={<Header title="History" back={back} />}>
+    <Page header={<Header title="History" back={back} />} footer={actions}>
       {items.length ? (
         <>
           <View style={{ gap: 10 }}>
@@ -436,38 +456,21 @@ export function HistoryPage({
                   ? 'Your filter is hiding results. Remove it to see the matches.'
                   : 'Try part of the name or the last few digits of the serial number.'
               }
-              primary={
-                counts.all && query.trim()
-                  ? {
-                      icon: ListFilter,
-                      label: 'Remove filter',
-                      onPress: () => {
-                        Keyboard.dismiss()
-                        setFilter('all')
-                      }
-                    }
-                  : { icon: History, label: 'Show all reports', onPress: reset }
-              }
             />
           )}
           {!filtered && (
-            <Tap label="Clear history" style={row} onPress={() => remove()}>
+            <Tap label="Clear history" style={{ ...row, marginTop: 'auto' }} onPress={() => remove()}>
               <Trash2 color={c.danger} size={19} />
               <T color={c.danger}>Clear history</T>
             </Tap>
           )}
         </>
       ) : (
-        <View style={{ flexGrow: 1, justifyContent: 'center', paddingBottom: 30 }}>
-          <EmptyState
-            scene="history"
-            title="No checks yet"
-            body="Scan your first product label. Your last 20 reports stay on this phone so you can read them offline."
-            primary={{ label: 'Scan QR code', icon: ScanLine, onPress: scan }}
-          >
-            <Button secondary label="Try the Hearth 10 sample" icon={Play} onPress={sample} />
-          </EmptyState>
-        </View>
+        <EmptyState
+          scene="history"
+          title="No checks yet"
+          body="Scan your first product label. Your last 20 reports stay on this phone so you can read them offline."
+        />
       )}
     </Page>
   )
@@ -905,7 +908,6 @@ export function Report({
         </View>
         <CopyButton label="Copy summary" confirmation="Summary copied" value={summaryText} />
       </Fold>
-      <Button secondary icon={Share2} label="Share text summary" onPress={summary} />
       <Divider />
       <ShareCard r={r} saved={saved} />
       <Divider />
@@ -936,6 +938,7 @@ export function Report({
       >
         <Page
           key="result"
+          footer={<Button secondary icon={ShieldCheck} label="Check another passport" onPress={another} />}
           header={
             <Header
               title="Check result"
@@ -1073,7 +1076,6 @@ export function Report({
             </Panel>
           )}
           <Button secondary icon={Share2} label="Share this check" onPress={() => setDetail('sharing')} />
-          <Button icon={ShieldCheck} label="Check another passport" onPress={another} />
           {stored && (
             <Tap label="Delete saved report" onPress={remove} style={row}>
               <Trash2 color={c.danger} size={17} />
@@ -1095,7 +1097,12 @@ export function Report({
           <SafeAreaProvider style={{ backgroundColor: c.page }}>
             <SafeAreaView style={grow} accessibilityViewIsModal>
               {detail === 'sharing' ? (
-                <Page header={<Header title="Sharing options" back={close} />}>{sharing}</Page>
+                <Page
+                  header={<Header title="Sharing options" back={close} />}
+                  footer={<Button icon={Share2} label="Share text summary" onPress={summary} />}
+                >
+                  {sharing}
+                </Page>
               ) : (
                 <Evidence r={r} saved={saved} back={close} share={share} />
               )}
@@ -1113,7 +1120,10 @@ function Evidence({ r, saved, back, share }: { r: Result; saved: boolean; back: 
   const checks = r.report.checks
   const visible = filter === 'all' ? checks : checks.filter(k => k.status === filter)
   return (
-    <Page header={<Header title="Evidence report" back={back} />}>
+    <Page
+      header={<Header title="Evidence report" back={back} />}
+      footer={<Button icon={Share2} label="Share full JSON report" onPress={share} />}
+    >
       <View style={{ gap: 4 }}>
         <T raw kind="heading">
           {r.name}
@@ -1198,7 +1208,6 @@ function Evidence({ r, saved, back, share }: { r: Result; saved: boolean; back: 
       <T kind="small" color={c.dim}>
         The full file includes product details, public IDs and every check, even when you filter the list.
       </T>
-      <Button icon={Share2} label="Share full JSON report" onPress={share} />
     </Page>
   )
 }

@@ -134,6 +134,13 @@ export function Checking({ stage, cancel, openSaved, ...props }: Props) {
   }, [])
   return (
     <Page
+      footer={
+        props.cached &&
+        (delayed || stage.retrying) &&
+        (!props.preview || props.preview.subject === props.cached.subject) && (
+          <Button secondary icon={Clock3} label="Open saved report" onPress={() => openSaved(props.cached!)} />
+        )
+      }
       header={
         <Header title="Checking passport" leading={<IconButton icon={X} label="Cancel check" onPress={cancel} />} />
       }
@@ -181,11 +188,6 @@ export function Checking({ stage, cancel, openSaved, ...props }: Props) {
         ) : null}
       </Panel>
       <Details {...props} />
-      {props.cached &&
-        (delayed || stage.retrying) &&
-        (!props.preview || props.preview.subject === props.cached.subject) && (
-          <Button secondary icon={Clock3} label="Open saved report" onPress={() => openSaved(props.cached!)} />
-        )}
     </Page>
   )
 }

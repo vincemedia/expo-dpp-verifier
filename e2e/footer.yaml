@@ -1,0 +1,30 @@
+appId: com.vincemedia.dppverifier
+---
+# Start with a saved Hearth 10 report. The main actions must be usable without
+# scrolling to the end of the report, its sharing options or the evidence.
+- launchApp
+- assertVisible: "Scan QR code"
+- tapOn: "History"
+- tapOn:
+    id: history-search
+- inputText: "nomatchxyz"
+- assertVisible: "Show all reports"
+- tapOn: "Show all reports"
+- tapOn: "Saved report for Hearth 10.*"
+- assertVisible: "Check another passport"
+- tapOn: "Share report"
+- assertVisible: "Share text summary"
+- tapOn: "Back"
+- scrollUntilVisible:
+    element: "Full evidence report"
+    centerElement: true
+- tapOn: "Full evidence report"
+- assertVisible: "Share full JSON report"
+- tapOn: "Back"
+- tapOn: "Check another passport"
+- tapOn: "Paste or type a link"
+- tapOn:
+    id: passport-input
+- inputText: "https://example.com/abc"
+- tapOn: "Check passport"
+- assertVisible: "Enter a passport link.*"

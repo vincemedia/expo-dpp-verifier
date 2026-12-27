@@ -12,7 +12,6 @@ import {
   KeyboardAvoidingView,
   Keyboard,
   TextInput,
-  Platform,
   type TextStyle,
   type StyleProp,
   type ViewStyle
@@ -73,6 +72,9 @@ export const useColors = () =>
       }
 export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 12 }
 export const grow: ViewStyle = { flex: 1, minWidth: 0 }
+// Native text can keep its old line measurements after a live Dynamic Type
+// change. Remeasure the text without resetting page state or focused fields.
+const PageFontScale = React.createContext(1)
 const sizes = {
   body: [16, 23],
   title: [32, 38],
@@ -107,6 +109,7 @@ export function T({
     display = kind === 'title' || kind === 'heading'
   return (
     <Text
+      key={React.useContext(PageFontScale)}
       selectable={selectable}
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       numberOfLines={lines}
@@ -267,46 +270,79 @@ export function Header({
     </View>
   )
 }
-export function Page({ header, children }: { header: ReactNode; children: ReactNode }) {
+export function Page({ header, children, footer }: { header: ReactNode; children: ReactNode; footer?: ReactNode }) {
+  const c = useColors()
+  const { fontScale } = useWindowDimensions()
+  const [available, setAvailable] = useState(0)
+  const [actionsHeight, setActionsHeight] = useState(0)
+  const [contentHeight, setContentHeight] = useState(0)
+  // The keyboard, landscape and large text can leave too little room for a
+  // separate action area. Let the buttons scroll after the content in that case.
+  const inline = !!footer && available > 0 && (available - actionsHeight < 190 || actionsHeight > available / 2)
+  const actions = footer ? (
+    <View
+      onLayout={e => setActionsHeight(e.nativeEvent.layout.height)}
+      style={{
+        gap: 10,
+        paddingTop: 12,
+        paddingBottom: 16,
+        marginTop: inline ? 'auto' : 0,
+        paddingHorizontal: inline ? 0 : 20,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: !inline && contentHeight > available - actionsHeight + 1 ? c.line : 'transparent'
+      }}
+    >
+      {footer}
+    </View>
+  ) : null
   const scroll = React.useRef<ScrollView>(null)
   React.useEffect(() => {
     const subscription = Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) => {
       const input = TextInput.State.currentlyFocusedInput()
       input?.measureInWindow((_x, y, _w, height) => {
-        // Keep the entry and its action visible below the fixed page header.
-        const space = 84
-        if (y + height + space <= endCoordinates.screenY) return
-        scroll.current?.getNativeScrollRef()?.measureInWindow((_, top) => {
+        // Reserve room for the bottom bar and for an inline submit button.
+        scroll.current?.getNativeScrollRef()?.measureInWindow((_, top, _width, viewport) => {
+          const covered = Math.max(0, endCoordinates.screenY - top - viewport)
+          const space = Math.max(covered, footer && !inline ? actionsHeight : 0) + 84
+          if (y + height + space <= endCoordinates.screenY) return
           if (input === TextInput.State.currentlyFocusedInput())
             scroll.current?.getScrollResponder()?.scrollResponderScrollNativeHandleToKeyboard(input, top + space, true)
         })
       })
     })
     return () => subscription.remove()
-  }, [])
+  }, [inline, actionsHeight, !!footer])
   return (
-    <KeyboardAvoidingView style={grow} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {header}
-      <ScrollView
-        ref={scroll}
-        contentInsetAdjustmentBehavior="never"
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: 12,
-          paddingBottom: 36,
-          gap: 16,
-          width: '100%',
-          maxWidth: 620,
-          alignSelf: 'center',
-          flexGrow: 1
-        }}
-      >
-        {children}
-      </ScrollView>
-    </KeyboardAvoidingView>
+    <PageFontScale.Provider value={fontScale}>
+      <KeyboardAvoidingView style={grow} behavior="padding">
+        {header}
+        <View
+          style={{ ...grow, width: '100%', maxWidth: 620, alignSelf: 'center' }}
+          onLayout={e => setAvailable(e.nativeEvent.layout.height)}
+        >
+          <ScrollView
+            ref={scroll}
+            style={grow}
+            contentInsetAdjustmentBehavior="never"
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
+            onContentSizeChange={(_, height) => setContentHeight(height)}
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingTop: 12,
+              paddingBottom: inline ? 0 : footer ? 12 : 24,
+              gap: 16,
+              flexGrow: 1
+            }}
+          >
+            {children}
+            {inline && actions}
+          </ScrollView>
+          {!inline && actions}
+        </View>
+      </KeyboardAvoidingView>
+    </PageFontScale.Provider>
   )
 }
 export function Fold({

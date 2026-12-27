@@ -122,6 +122,7 @@ export function Home({
     { width, height, fontScale } = useWindowDimensions()
   const { picking, choose, photoError } = usePhoto(actions.review)
   const returning = !!children
+  const compact = returning || height < 720 || fontScale > 1.15
   const [lesson, setLesson] = useState(0)
   const lessons = [
     'Try a fictional battery with a real history. No camera needed.',
@@ -130,36 +131,9 @@ export function Home({
   ]
   return (
     <Page
-      header={
-        <Header
-          title="Passcheck"
-          right={
-            <>
-              <IconButton icon={History} label="History" onPress={actions.history} />
-              <IconButton icon={CircleHelp} label="How it works and network" onPress={actions.info} />
-            </>
-          }
-        />
-      }
-    >
-      <View style={{ gap: 14 }}>
-        <View style={{ alignItems: 'center', paddingTop: height < 720 ? 0 : 8, paddingBottom: 8, gap: 8 }}>
-          <PassportArt height={Math.min(218, Math.max(112, height * (returning ? 0.15 : 0.23)))} />
-          <T kind="title" style={{ textAlign: 'center', marginTop: 6 }}>
-            Check a product
-          </T>
-          <T color={c.dim} style={{ textAlign: 'center', maxWidth: 310 }}>
-            A product passport records an item’s history. Scan the QR code on its label to check that history.
-          </T>
-        </View>
-        {network === 'test' && (
-          <Tap label="Switch network" onPress={actions.info} style={{ alignItems: 'center' }}>
-            <T kind="label" color={c.warning}>
-              Test mode is on · Change
-            </T>
-          </Tap>
-        )}
+      footer={
         <View style={{ gap: 10 }}>
+          <PhotoError message={photoError} />
           <Button label="Scan QR code" onPress={actions.scan} icon={ScanLine} />
           <View style={{ flexDirection: width < 355 || fontScale > 1.15 ? 'column' : 'row', gap: 10 }}>
             <View style={{ flexBasis: 'auto', flexGrow: 1, flexShrink: 1 }}>
@@ -182,8 +156,39 @@ export function Home({
               />
             </View>
           </View>
-          <PhotoError message={photoError} />
         </View>
+      }
+      header={
+        <Header
+          title="Passcheck"
+          right={
+            <>
+              <IconButton icon={History} label="History" onPress={actions.history} />
+              <IconButton icon={CircleHelp} label="How it works and network" onPress={actions.info} />
+            </>
+          }
+        />
+      }
+    >
+      <View style={{ gap: 14 }}>
+        <View style={{ alignItems: 'center', paddingTop: compact ? 0 : 8, paddingBottom: compact ? 0 : 8, gap: 8 }}>
+          <PassportArt height={compact ? Math.max(88, Math.min(140, height * 0.12)) : Math.min(218, height * 0.23)} />
+          <T kind="title" style={{ textAlign: 'center', marginTop: 6 }}>
+            Check a product
+          </T>
+          <T color={c.dim} style={{ textAlign: 'center', maxWidth: 310 }}>
+            {returning
+              ? 'Scan a product label to check its history.'
+              : 'A product passport records an item’s history. Scan the QR code on its label to check that history.'}
+          </T>
+        </View>
+        {network === 'test' && (
+          <Tap label="Switch network" onPress={actions.info} style={{ alignItems: 'center' }}>
+            <T kind="label" color={c.warning}>
+              Test mode is on · Change
+            </T>
+          </Tap>
+        )}
       </View>
       <View style={{ gap: 10, marginTop: 6 }}>
         <T kind="heading">Try a sample</T>
@@ -341,7 +346,10 @@ export function Manual({
     }
   }
   return (
-    <Page header={<Header title={exact ? 'Enter a passport ID' : 'Enter a link'} back={back} />}>
+    <Page
+      header={<Header title={exact ? 'Enter a passport ID' : 'Enter a link'} back={back} />}
+      footer={<Button label="Check passport" disabled={!text.trim()} icon={FileSearch} onPress={submit} />}
+    >
       <T color={c.dim}>
         {exact
           ? 'Only enter a public passport ID. Passcheck sends the whole ID to the passport service.'
@@ -427,7 +435,6 @@ export function Manual({
           </T>
         )}
       </Panel>
-      <Button label="Check passport" disabled={!text.trim()} icon={FileSearch} onPress={submit} />
       {cached && !error && (
         <Tap
           label={'Open saved report for ' + cached.name}
@@ -592,14 +599,11 @@ export function Scan({
             ? 'Allow camera access to read the QR code. Camera images stay on your phone.'
             : 'Turn on camera access for Passcheck in Settings, or choose a photo instead.')
     return (
-      <Page header={<Header title="Scan QR code" back={back} />}>
-        <View style={{ flexGrow: 1, justifyContent: 'center' }}>
-          <EmptyState
-            scene={useImage ? 'photo' : 'scan'}
-            title={title}
-            body={body}
-            primary={useImage ? photoAction : error ? retry : access}
-          >
+      <Page
+        header={<Header title="Scan QR code" back={back} />}
+        footer={
+          <>
+            <Button {...(useImage ? photoAction : error ? retry : access)} />
             {!useImage && <Button secondary {...photoAction} />}
             <Button secondary {...linkAction} />
             {useImage && (
@@ -610,13 +614,31 @@ export function Scan({
                 </T>
               </Tap>
             )}
-          </EmptyState>
-        </View>
+          </>
+        }
+      >
+        <EmptyState scene={useImage ? 'photo' : 'scan'} title={title} body={body} />
       </Page>
     )
   }
   return (
-    <Page header={<Header title="Scan QR code" back={back} />}>
+    <Page
+      header={<Header title="Scan QR code" back={back} />}
+      footer={
+        <>
+          {!picking && !!permission && (
+            <Button
+              icon={Light}
+              label={torch ? 'Turn off flashlight' : 'Turn on flashlight'}
+              secondary
+              onPress={() => light(!torch)}
+            />
+          )}
+          <Button secondary {...photoAction} disabled={picking} />
+          <Button secondary {...linkAction} disabled={picking} />
+        </>
+      }
+    >
       {picking ? (
         <Panel style={{ alignItems: 'center', gap: 12 }}>
           <ActivityIndicator color={c.brand} />
@@ -664,16 +686,8 @@ export function Scan({
             Fit one QR code inside the frame.{' '}
             {network === 'main' ? 'The check starts automatically.' : 'Test mode checks test passports only.'}
           </T>
-          <Button
-            icon={Light}
-            label={torch ? 'Turn off flashlight' : 'Turn on flashlight'}
-            secondary
-            onPress={() => light(!torch)}
-          />
         </>
       )}
-      <Button secondary {...photoAction} disabled={picking} />
-      <Button secondary {...linkAction} disabled={picking} />
     </Page>
   )
 }

@@ -362,43 +362,46 @@ function Reader() {
         ? history.find(r => r.network === net && r.subject === request.current.previous?.subject)
         : savedFor(history, text, net, exact)
       return (
-        <Page header={<Header title="Check result" back={back} />}>
-          <View style={{ flexGrow: 1, justifyContent: 'center', gap: 16 }}>
-            <EmptyState
-              scene={offline ? 'offline' : absent ? 'search' : 'warning'}
-              title={title}
-              body={
-                (net === 'test' ? 'Test mode is on. ' : '') +
-                (offline || absent || bad || blocked
-                  ? error.message
-                  : 'Passcheck couldn’t read the full history. Try again or ask the seller for the passport link.')
-              }
-              primary={retry ? { label: 'Try again', onPress: again, icon: RefreshCw } : edit}
-            >
+        <Page
+          header={<Header title="Check result" back={back} />}
+          footer={
+            <>
+              <Button {...(retry ? { label: 'Try again', onPress: again, icon: RefreshCw } : edit)} />
               {retry && <Button secondary {...edit} />}
               <Button secondary label="Scan another code" icon={ScanLine} onPress={scan} />
-            </EmptyState>
-            {previous && (offline || absent || request.current.previous) && (
-              <Panel>
-                <T kind="label">Open your last saved report</T>
-                <PastRow
-                  r={previous}
-                  open={() => {
-                    const origin = from.current
-                    open(previous)
-                    from.current = request.current.previous ? origin : 'home'
-                  }}
-                />
-              </Panel>
-            )}
-            {!bad && (
-              <Fold icon={Link2} title={exact ? 'Passport ID you checked' : 'Link you checked'}>
-                <T kind="mono" selectable>
-                  {text}
-                </T>
-              </Fold>
-            )}
-          </View>
+            </>
+          }
+        >
+          <EmptyState
+            scene={offline ? 'offline' : absent ? 'search' : 'warning'}
+            title={title}
+            body={
+              (net === 'test' ? 'Test mode is on. ' : '') +
+              (offline || absent || bad || blocked
+                ? error.message
+                : 'Passcheck couldn’t read the full history. Try again or ask the seller for the passport link.')
+            }
+          />
+          {previous && (offline || absent || request.current.previous) && (
+            <Panel>
+              <T kind="label">Open your last saved report</T>
+              <PastRow
+                r={previous}
+                open={() => {
+                  const origin = from.current
+                  open(previous)
+                  from.current = request.current.previous ? origin : 'home'
+                }}
+              />
+            </Panel>
+          )}
+          {!bad && (
+            <Fold icon={Link2} title={exact ? 'Passport ID you checked' : 'Link you checked'}>
+              <T kind="mono" selectable>
+                {text}
+              </T>
+            </Fold>
+          )}
         </Page>
       )
     }

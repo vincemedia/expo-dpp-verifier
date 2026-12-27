@@ -1,7 +1,7 @@
 appId: com.vincemedia.dppverifier
 ---
 - launchApp
-- assertVisible: "A product passport records.*"
+- assertVisible: "Scan a product label to check its history."
 - tapOn: "History"
 - tapOn: "Saved report for Hearth 10.*"
 - assertVisible: "A QR code can be copied.*"

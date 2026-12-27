@@ -9,6 +9,7 @@ appId: com.vincemedia.dppverifier
     id: "history-search"
 - inputText: "nomatchxyz"
 - assertVisible: "No matching reports"
+- assertVisible: "Show all reports"
 - assertNotVisible: "Clear history"
 - tapOn: "Show all reports"
 - assertVisible: "Clear history"
