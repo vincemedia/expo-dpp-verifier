@@ -115,8 +115,10 @@ export function shareSummary(r: Result, saved: boolean) {
       r.report.checkedAt +
       ' · ' +
       (r.network === 'main' ? 'Mainnet' : 'Testnet'),
+    '',
     titles[outcome(r)] + ' · ' + passed + ' of ' + core.length + ' passed',
     ...core.map(id => descriptions[id][0] + ' — ' + labels[statusOf(r, id)]),
+    '',
     r.entries.length + (r.entries.length === 1 ? ' journey entry' : ' journey entries'),
     ...(r.entries.at(-1)?.op === 'RETIRE' ? ['Last recorded event · Passport retired'] : []),
     freshness[r.report.observations.latestState],

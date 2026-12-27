@@ -1,5 +1,6 @@
-import React, { useState, type ReactNode } from 'react'
+import React, { useEffect, useState, type ReactNode } from 'react'
 import {
+  AccessibilityInfo,
   Alert,
   Pressable,
   Text,
@@ -344,10 +345,43 @@ export function Fold({
     </View>
   )
 }
+export function CopyButton({
+  label,
+  value,
+  confirmation = 'Copied',
+  compact = false
+}: {
+  label: string
+  value: string
+  confirmation?: string
+  compact?: boolean
+}) {
+  const c = useColors()
+  const [copied, setCopied] = useState(false)
+  const Icon = copied ? Check : Copy
+  useEffect(() => {
+    if (!copied) return
+    const reset = setTimeout(() => setCopied(false), 2500)
+    return () => clearTimeout(reset)
+  }, [copied])
+  const copy = async () => {
+    try {
+      if (!(await Clipboard.setStringAsync(value))) throw Error()
+      setCopied(true)
+      AccessibilityInfo.announceForAccessibility(confirmation)
+    } catch {
+      Alert.alert('Could not copy', 'Select the text to copy it manually.')
+    }
+  }
+  if (!compact) return <Button secondary icon={Icon} label={copied ? confirmation : label} onPress={copy} />
+  return (
+    <Tap label={label} style={{ width: 46, alignItems: 'center' }} onPress={copy}>
+      <Icon size={18} color={copied ? c.success : c.brand} />
+    </Tap>
+  )
+}
 export function Value({ label, value, copy = false }: { label: string; value: string; copy?: boolean }) {
-  const c = useColors(),
-    [copied, set] = useState(false),
-    Icon = copied ? Check : Copy
+  const c = useColors()
   return (
     <View style={{ ...row, justifyContent: 'space-between' }}>
       <View style={grow}>
@@ -358,23 +392,7 @@ export function Value({ label, value, copy = false }: { label: string; value: st
           {value}
         </T>
       </View>
-      {copy && (
-        <Tap
-          label={'Copy ' + label}
-          style={{ width: 46, alignItems: 'center' }}
-          onPress={async () => {
-            try {
-              if (!(await Clipboard.setStringAsync(value))) throw Error()
-              set(true)
-              setTimeout(() => set(false), 1800)
-            } catch {
-              Alert.alert('Could not copy', 'Select the text to copy it manually.')
-            }
-          }}
-        >
-          <Icon size={18} color={c.brand} />
-        </Tap>
-      )}
+      {copy && <CopyButton compact label={'Copy ' + label} value={value} />}
     </View>
   )
 }

@@ -10,6 +10,7 @@ import {
   CircleMinus,
   CircleHelp,
   FileText,
+  Eye,
   Database,
   ListFilter,
   OctagonAlert,
@@ -45,6 +46,7 @@ import {
   Value,
   ProductImage,
   Button,
+  CopyButton,
   Tap,
   IconButton,
   useColors,
@@ -597,9 +599,10 @@ export function Report({
   const passed = core.filter(id => statusOf(r, id) === 'pass').length
   const state = r.report.observations.latestState
   const share = () => shareReport(r, saved)
+  const summaryText = shareSummary(r, saved)
   const summary = async () => {
     try {
-      await Share.share({ message: shareSummary(r, saved) })
+      await Share.share({ message: summaryText })
     } catch {
       Alert.alert('Could not share the summary', 'Try again or check your device’s sharing settings.')
     }
@@ -727,6 +730,14 @@ export function Report({
               The summary includes the product name and results. The full report also includes public identifiers and
               transaction details.
             </T>
+            <Fold icon={Eye} title="Preview text summary">
+              <View style={{ backgroundColor: c.page, borderRadius: 12, padding: 14 }}>
+                <T selectable kind="small">
+                  {summaryText}
+                </T>
+              </View>
+              <CopyButton label="Copy summary" confirmation="Summary copied" value={summaryText} />
+            </Fold>
             <Button secondary icon={Share2} label="Share text summary" onPress={summary} />
             <Button secondary icon={FileText} label="Share JSON report" onPress={share} />
           </Panel>

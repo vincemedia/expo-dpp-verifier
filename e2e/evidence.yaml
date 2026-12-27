@@ -17,3 +17,8 @@ appId: com.vincemedia.dppverifier
 - scrollUntilVisible:
     element: "Share JSON report"
 - assertVisible: "Share text summary"
+- tapOn: "Preview text summary"
+- scrollUntilVisible:
+    element: "Copy summary"
+- tapOn: "Copy summary"
+- assertVisible: "Summary copied"
