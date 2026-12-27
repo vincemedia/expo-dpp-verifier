@@ -19,6 +19,7 @@ maestro test e2e/cancel-refresh.yaml
 maestro test e2e/portable.yaml
 maestro test e2e/guidance.yaml
 maestro test e2e/find.yaml
+maestro test e2e/footer.yaml
 maestro test e2e/evidence.yaml
 maestro test e2e/label.yaml
 maestro test e2e/inspect.yaml
@@ -29,7 +30,11 @@ maestro test e2e/empty.yaml
 maestro test e2e/ios-no-camera.yaml
 ```
 
-With more than one device connected, pass `--device <device ID>` before `test`. When running the links flow, check that the second link ends in SECOND and Testnet stays selected. Run the sample before the guidance, find, evidence, label, inspect, recheck and history flows so they can open a saved Hearth 10 result. The evidence flow copies the summary to the device clipboard. The serial flow previews the number from a typed link. The label flow compares the serial printed on an item with the signed ID.
+With more than one device connected, pass `--device <device ID>` before `test`. When running the links flow, check that the second link ends in SECOND and Testnet stays selected. Run the sample before the guidance, find, footer, evidence, label, inspect, recheck and history flows so they can open a saved Hearth 10 result. The evidence flow copies the summary to the device clipboard. The serial flow previews the number from a typed link. The label flow compares the serial printed on an item with the signed ID.
+
+### Bottom actions
+
+With the on-screen keyboard open, search History for a name that has no matches and tap **Show all reports** above the keyboard to restore the list. On a small phone, rotate the screen or increase the system text size and confirm that all buttons remain reachable by scrolling when space is tight.
 
 ### Photo and transaction checks
 

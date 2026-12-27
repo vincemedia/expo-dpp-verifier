@@ -131,8 +131,8 @@ The **[16 evidence findings](screenshots/evidence.png)** cover a wider range of 
 <table>
 <tr>
 <td width="33%"><img src="screenshots/history-filter.png" alt="History filtered to passing reports on iPhone"></td>
-<td width="33%"><img src="screenshots/event-reference.png" alt="The passport issue transaction under Author signatures"></td>
-<td width="33%"><img src="screenshots/summary-preview.png" alt="The exact plain text of a saved Hearth 10 check before sharing"></td>
+<td width="33%"><img src="screenshots/event-reference.png" alt="The passport issue transaction under Digital signatures"></td>
+<td width="33%"><img src="screenshots/summary-preview.png" alt="Preview of the Hearth 10 text summary before sharing"></td>
 </tr>
 </table>
 
@@ -152,7 +152,7 @@ Tap the share icon in the header or **Share this check** to see exactly what **C
 <table>
 <tr>
 <td width="33%"><img src="screenshots/saved.png" alt="Saved result showing its timestamp and Check again action"></td>
-<td width="33%"><img src="screenshots/dark-home.png" alt="Android home using the phone’s dark theme"></td>
+<td width="33%"><img src="screenshots/dark-home.png" alt="iPhone home using the phone’s dark theme"></td>
 <td width="33%"><img src="screenshots/dark-result.png" alt="iPhone result in dark mode after checking the Hearth 10 sample"></td>
 </tr>
 </table>
