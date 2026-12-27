@@ -26,10 +26,11 @@ import {
   ExternalLink,
   Trash2,
   ArrowRight,
+  type LucideIcon,
   History
 } from 'lucide-react-native'
 import { identify } from './identity'
-import { searchHistory } from './history'
+import { filterHistory, type HistoryFilter } from './history'
 import { labelDifference, recheckSummary, shareSummary } from './findings'
 import { transactionUrl } from './sources'
 import { core, outcome, statusOf, type Finding, type Result } from './verify'
@@ -146,9 +147,7 @@ async function shareReport(r: Result, saved: boolean) {
     Alert.alert('Could not share the report', 'Try again or check your device’s sharing settings.')
   }
 }
-function useVerdict(r: Result) {
-  const c = useColors(),
-    state = outcome(r)
+function verdict(state: ReturnType<typeof outcome>, c: ReturnType<typeof useColors>) {
   return {
     title: titles[state],
     Icon: state === 'passed' ? CircleCheck : state === 'failed' ? CircleX : OctagonAlert,
@@ -158,7 +157,7 @@ function useVerdict(r: Result) {
 }
 export function PastRow({ r, open, remove }: { r: Result; open: () => void; remove?: () => void }) {
   const c = useColors(),
-    { Icon, title, color } = useVerdict(r),
+    { Icon, title, color } = verdict(outcome(r), c),
     id = identify(r.subject)
   return (
     <View style={{ ...row, gap: 6 }}>
@@ -179,8 +178,16 @@ export function PastRow({ r, open, remove }: { r: Result; open: () => void; remo
           <T kind="caption" color={c.dim}>
             {stamp(r.report.checkedAt)}
           </T>
+          {remove && (
+            <View style={{ ...row, gap: 5, marginTop: 4 }}>
+              <Icon size={15} color={color} />
+              <T kind="small" color={color} style={{ flexShrink: 1 }}>
+                {title}
+              </T>
+            </View>
+          )}
         </View>
-        <Icon size={20} color={color} />
+        {!remove && <Icon size={20} color={color} />}
         {!remove && <ChevronRight color={c.dim} size={18} />}
       </Tap>
       {remove && (
@@ -191,10 +198,53 @@ export function PastRow({ r, open, remove }: { r: Result; open: () => void; remo
     </View>
   )
 }
+function FilterChip({
+  icon: Icon,
+  label,
+  count,
+  active,
+  onPress,
+  group,
+  color
+}: {
+  icon: LucideIcon
+  label: string
+  count: number
+  active: boolean
+  onPress: () => void
+  group: 'reports' | 'findings'
+  color?: string
+}) {
+  const c = useColors()
+  const ink = active ? '#FFFFFF' : (color ?? c.ink)
+  return (
+    <Tap
+      label={label + ' ' + group + ', ' + count}
+      selected={active}
+      onPress={onPress}
+      style={{
+        ...row,
+        gap: 6,
+        paddingHorizontal: 13,
+        paddingVertical: 8,
+        backgroundColor: active ? c.button : c.card,
+        borderRadius: 24
+      }}
+    >
+      <Icon color={ink} size={16} />
+      <T kind="small" style={{ flexShrink: 1 }} color={ink}>
+        {label} · {count}
+      </T>
+    </Tap>
+  )
+}
+const historyLabels = { all: 'All', passed: 'Passed', failed: 'Failed', partial: 'Incomplete', review: 'Review needed' }
 export function HistoryPage({
   items,
   query,
   setQuery,
+  filter,
+  setFilter,
   open,
   remove,
   back
@@ -202,12 +252,19 @@ export function HistoryPage({
   items: Result[]
   query: string
   setQuery: (value: string) => void
+  filter: HistoryFilter
+  setFilter: (filter: HistoryFilter) => void
   open: (r: Result) => void
   remove: (r?: Result) => void
   back: () => void
 }) {
   const c = useColors()
-  const visible = searchHistory(items, query)
+  const { visible, counts } = filterHistory(items, query, filter)
+  const filtered = !!query.trim() || filter !== 'all'
+  const reset = () => {
+    setQuery('')
+    setFilter('all')
+  }
   const [focused, focus] = useState(false)
   return (
     <Page header={<Header title="History" back={back} />}>
@@ -245,8 +302,26 @@ export function HistoryPage({
                 </Tap>
               )}
             </View>
+            <View style={{ ...row, flexWrap: 'wrap', gap: 8 }}>
+              {(['all', 'failed', 'review', 'partial', 'passed'] as const).map(key => {
+                if (!counts[key] && key !== filter && key !== 'all') return null
+                const { Icon, color } = key === 'all' ? { Icon: ListFilter, color: c.ink } : verdict(key, c)
+                return (
+                  <FilterChip
+                    key={key}
+                    group="reports"
+                    active={filter === key}
+                    label={historyLabels[key]}
+                    count={counts[key]}
+                    icon={Icon}
+                    color={color}
+                    onPress={() => setFilter(filter === key ? 'all' : key)}
+                  />
+                )
+              })}
+            </View>
             <T kind="small" color={c.dim}>
-              {query.trim() ? visible.length + ' of ' : ''}
+              {filtered ? visible.length + ' of ' : ''}
               {items.length} {items.length === 1 ? 'report' : 'reports'} saved on this device
             </T>
           </View>
@@ -262,11 +337,15 @@ export function HistoryPage({
           ) : (
             <Panel>
               <T kind="heading">No matching reports</T>
-              <T color={c.dim}>Try a shorter part of the name, serial number or transaction ID.</T>
-              <Button icon={History} secondary label="Show all reports" onPress={() => setQuery('')} />
+              <T color={c.dim}>
+                {counts.all
+                  ? 'Choose another result or select All to see every match.'
+                  : 'Try a shorter part of the name, serial number or transaction ID.'}
+              </T>
+              <Button icon={History} secondary label="Show all reports" onPress={reset} />
             </Panel>
           )}
-          {!query.trim() && (
+          {!filtered && (
             <Tap label="Clear history" style={row} onPress={() => remove()}>
               <Trash2 color={c.danger} size={19} />
               <T color={c.danger}>Clear history</T>
@@ -508,7 +587,7 @@ export function Report({
   another: () => void
 }) {
   const c = useColors(),
-    { title, Icon, color, bg } = useVerdict(r),
+    { title, Icon, color, bg } = verdict(outcome(r), c),
     [full, setFull] = useState(false)
   const passed = core.filter(id => statusOf(r, id) === 'pass').length
   const state = r.report.observations.latestState
@@ -732,27 +811,17 @@ function Evidence({ r, saved, back, share }: { r: Result; saved: boolean; back: 
           const active = filter === key
           const label = key === 'all' ? 'All' : labels[key]
           const Mark = key === 'all' ? ListFilter : icons[key]
-          const ink = active ? '#FFFFFF' : key === 'pass' ? c.success : key === 'fail' ? c.danger : c.ink
           return (
-            <Tap
+            <FilterChip
               key={key}
-              label={label + ' findings, ' + count}
-              selected={active}
+              group="findings"
+              icon={Mark}
+              label={label}
+              count={count}
+              active={active}
+              color={key === 'pass' ? c.success : key === 'fail' ? c.danger : c.ink}
               onPress={() => select(active ? 'all' : key)}
-              style={{
-                ...row,
-                gap: 6,
-                paddingHorizontal: 13,
-                paddingVertical: 8,
-                backgroundColor: active ? c.button : c.card,
-                borderRadius: 24
-              }}
-            >
-              <Mark color={ink} size={16} />
-              <T kind="small" style={{ flexShrink: 1 }} color={ink}>
-                {label} · {count}
-              </T>
-            </Tap>
+            />
           )
         })}
       </View>

@@ -260,7 +260,7 @@ test('discard cached outpoints that disagree with the original protocol report',
   assert.deepEqual(saved.map(outcome), ['passed', 'partial', 'failed'])
 })
 
-import { keepPrevious, savedFor, searchHistory } from '../src/history'
+import { filterHistory, keepPrevious, savedFor, searchHistory } from '../src/history'
 import { recheckSummary } from '../src/findings'
 test('a partial check only preserves a stronger result for the very same history', async () => {
   const r = await run(),
@@ -274,6 +274,20 @@ test('a partial check only preserves a stronger result for the very same history
   assert.equal(keepPrevious(shorter, partial), false)
   assert.match(recheckSummary(shorter, r), /1 new journey entry/)
   assert.match(recheckSummary(r, partial), /Transaction copies changed from passed to not checked/)
+})
+test('history counts reflect the search before filtering, including review and missing evidence', async () => {
+  const passed = await run()
+  const review = structuredClone(passed)
+  review.report.observations.latestState = 'superseded'
+  const partial = await run({ copy: async () => undefined })
+  const failed = await run({ copy: async () => 'deadbeef' })
+  const items = [failed, partial, passed, review]
+  const { counts, visible } = filterHistory(items, 'hearth e3d8', 'review')
+  assert.deepEqual(counts, { all: 4, passed: 1, partial: 1, failed: 1, review: 1 })
+  assert.deepEqual(visible, [review])
+  assert.deepEqual(filterHistory(items, '', 'all').visible, items)
+  assert.deepEqual(filterHistory([passed], '', 'failed').visible, [])
+  assert.equal(filterHistory(items, 'no match', 'partial').counts.all, 0)
 })
 test('history search combines terms and offline matches respect network, host and exact mode', async () => {
   const r = await run()

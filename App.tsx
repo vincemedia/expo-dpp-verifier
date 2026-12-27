@@ -21,7 +21,7 @@ import { Page, T, Panel, Header, Tap, Button, useColors, row, grow, fonts } from
 import { InputError, EvidenceError, incomingLink, SAMPLE, type Network } from './src/identity'
 import { connections, SourceError, NotFound } from './src/sources'
 import { verify, type Result } from './src/verify'
-import { readHistory, mergeHistory, historyKey, savedFor, keepPrevious } from './src/history'
+import { readHistory, mergeHistory, historyKey, savedFor, keepPrevious, type HistoryFilter } from './src/history'
 
 type Route = 'home' | 'scan' | 'manual' | 'about' | 'history' | 'report' | 'checking' | 'error'
 type Request = { text: string; network: Network; exact: boolean; previous?: Result }
@@ -34,6 +34,7 @@ function Reader() {
     [ready, setReady] = useState(false)
   const [entryRevision, resetEntry] = useState(0)
   const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<HistoryFilter>('all')
   const [result, setResult] = useState<Result>(),
     [saved, setSaved] = useState(false),
     [comparison, setComparison] = useState<Result>(),
@@ -198,6 +199,7 @@ function Reader() {
   const scan = () => show('scan')
   const list = () => {
     setQuery('')
+    setFilter('all')
     show('history')
   }
   const args = { back, network, change, check }
@@ -257,7 +259,7 @@ function Reader() {
     case 'about':
       return <About {...args} />
     case 'history':
-      return <HistoryPage {...{ back, items: history, open, remove, query, setQuery }} />
+      return <HistoryPage {...{ back, items: history, open, remove, query, setQuery, filter, setFilter }} />
     case 'report':
       return result ? (
         <Report

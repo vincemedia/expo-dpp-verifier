@@ -17,6 +17,18 @@ export function searchHistory(items: Result[], query: string) {
   })
 }
 
+export type HistoryFilter = 'all' | ReturnType<typeof outcome>
+export function filterHistory(items: Result[], query: string, filter: HistoryFilter) {
+  const matches = searchHistory(items, query)
+  const counts = { all: matches.length, passed: 0, failed: 0, partial: 0, review: 0 }
+  const visible = matches.filter(r => {
+    const state = outcome(r)
+    counts[state]++
+    return filter === 'all' || filter === state
+  })
+  return { counts, visible }
+}
+
 export function savedFor(items: Result[], text: string, network: Network, exact: boolean) {
   try {
     const input = exact ? exactInput(text) : parseInput(text)
