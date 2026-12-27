@@ -4,6 +4,11 @@ export const languageFor = (code: string | null | undefined): Language =>
   languages.find(l => l === code?.toLowerCase().split(/[-_]/)[0]) ?? 'en'
 // App copy only. Never pass identifiers, signed records or supplied names through this catalogue.
 const rows = `
+Scan serial|Serienummer scannen|Seriennummer scannen|Lire le numéro|Leer número
+Check the text against the label before comparing.|Controleer de tekst op het etiket voor je vergelijkt.|Prüfe den Text vor dem Vergleich am Etikett.|Vérifiez le texte sur l’étiquette avant de comparer.|Comprueba el texto de la etiqueta antes de comparar.
+Camera unavailable. Choose a photo or type the serial.|Camera niet beschikbaar. Kies een foto of typ het serienummer.|Kamera nicht verfügbar. Wähle ein Foto oder gib die Seriennummer ein.|Caméra indisponible. Choisissez une photo ou saisissez le numéro.|Cámara no disponible. Elige una foto o escribe el número.
+Try a closer photo of the serial or type it below.|Maak een foto van dichterbij of typ het serienummer hieronder.|Fotografiere die Seriennummer näher oder gib sie unten ein.|Prenez une photo plus proche ou saisissez le numéro ci-dessous.|Haz una foto más de cerca o escribe el número abajo.
+Which number is on the label?|Welk nummer staat op het etiket?|Welche Nummer steht auf dem Etikett?|Quel numéro figure sur l’étiquette ?|¿Qué número aparece en la etiqueta?
 Ask the seller for a different passport.|Vraag de verkoper om een ander paspoort.|Bitte den Verkäufer um einen anderen Pass.|Demandez un autre passeport au vendeur.|Pide otro pasaporte al vendedor.
 Check the label again|Controleer het etiket opnieuw|Etikett erneut prüfen|Revérifiez l’étiquette|Vuelve a revisar la etiqueta
 This passport may belong to another item.|Dit paspoort hoort mogelijk bij een ander product.|Dieser Pass gehört vielleicht zu einem anderen Artikel.|Ce passeport correspond peut-être à un autre article.|Este pasaporte podría corresponder a otro artículo.

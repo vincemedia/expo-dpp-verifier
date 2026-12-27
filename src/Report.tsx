@@ -53,6 +53,7 @@ import { t, language } from './locale'
 import { assess, type Comparison } from './assessment'
 import { warrantyFor } from './productUse'
 import { ProductArt, ProductHeading } from './ProductArt'
+import { SerialReader } from './SerialReader'
 import { ShareCard } from './ShareCard'
 import { Offline } from './Offline'
 import { identify } from './identity'
@@ -495,6 +496,11 @@ function LabelCheck({
   const matches = !difference
   const color = matches ? c.success : c.danger
   const Status = matches ? CircleCheck : CircleX
+  const edit = (value: string) => {
+    setEntered(value)
+    setCompared(false)
+    onCompare('unchecked')
+  }
   const compare = () => {
     Keyboard.dismiss()
     setCompared(Boolean(entered.trim()))
@@ -561,6 +567,7 @@ function LabelCheck({
               the start. It stays on this phone.
             </T>
           )}
+          <SerialReader fill={edit} />
           <TextInput
             testID="label-serial"
             accessibilityLabel={t('Serial on the product')}
@@ -571,11 +578,7 @@ function LabelCheck({
             autoCapitalize="none"
             spellCheck={false}
             value={entered}
-            onChangeText={value => {
-              setEntered(value)
-              setCompared(false)
-              onCompare('unchecked')
-            }}
+            onChangeText={edit}
             onFocus={() => focus(true)}
             onBlur={() => focus(false)}
             returnKeyType="done"

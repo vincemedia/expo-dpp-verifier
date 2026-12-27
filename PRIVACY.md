@@ -27,3 +27,7 @@ The app keeps temporary exports in cache for handoff, clears them on report dele
 ### Contact
 
 The publisher must provide a monitored privacy contact and a public policy URL before release. Do not send a passport ID or a serial number in a support request unless needed.
+
+### Optional serial recognition
+
+**Scan serial** and **Use photo** inside the label comparison use Apple Vision on iOS and bundled ML Kit text recognition on Android. Passcheck processes the selected photo locally and tries to remove the temporary picker copy after reading. The original photo remains under the control of the camera or photo library. Passcheck does not add the image or typed serial to saved reports. Text summaries and result cards can include the comparison outcome. Review any message or file before sharing it.

@@ -1,12 +1,15 @@
 import { scanFromURLAsync } from 'expo-camera'
 import { File, Paths } from 'expo-file-system'
-import { launchImageLibraryAsync } from 'expo-image-picker'
+import { launchImageLibraryAsync, type ImagePickerAsset } from 'expo-image-picker'
 import { InputError, photoPassport } from './identity'
 
 export async function choosePassportPhoto() {
   const selection = await launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 })
   if (selection.canceled) return
-  const { uri, width, height } = selection.assets[0]!
+  return readPickerCopy(selection.assets[0]!, async uri => photoPassport(await scanFromURLAsync(uri, ['qr'])))
+}
+
+export async function readPickerCopy<T>({ uri, width, height }: ImagePickerAsset, read: (uri: string) => Promise<T>) {
   const file = new File(uri)
   // Only process a local copy made by the picker. Never fetch a remote image or delete the original.
   if (!file.uri.startsWith(Paths.cache.uri.replace(/\/$/, '') + '/'))
@@ -22,7 +25,7 @@ export async function choosePassportPhoto() {
           15000
         )
       })
-      return photoPassport(await Promise.race([scanFromURLAsync(file.uri, ['qr']), timeout]))
+      return await Promise.race([read(file.uri), timeout])
     } finally {
       clearTimeout(timer)
     }
