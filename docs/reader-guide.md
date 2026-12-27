@@ -45,14 +45,14 @@ Open a service event, inspect the references behind a check or share a short sum
 <tr>
 <td width="69%" valign="top">
 
-**Already have Passcheck?** Tap **Hearth 10** under **Try a sample**. On the same phone, you can also save the [sample QR](hearth-10.png), select **Use photo**, review the link and tap **Check passport**.
+**Already have Passcheck?** Tap **Try the Hearth 10 sample** on the home screen. On the same phone, you can also save the [sample QR](hearth-10.png), select **Use photo**, review the link and tap **Check passport**.
 
 1. The sample says **Issuer unconfirmed** and **History checks passed**. All five history checks passed, but Passcheck can’t confirm the company behind the record.
 2. Tap **Compare serial numbers**. Use **Try a mismatch** to [see exactly where the numbers differ](screenshots/serial-mismatch.png). Use **Scan serial**, choose **Use photo** inside the comparison, or type the serial. [Review the reading](screenshots/serial-photo.png) for letters and leading zeros before tapping **Check for a match**. A mismatch changes the headline and pauses warranty, repair and resale actions. If it still differs after a second look, ask the seller for the right passport.
-3. Choose **Try a match** after testing a mismatch. Open **Warranty until**. Review the date and tap **Copy question for seller** to ask about coverage. The question includes the product name and serial. You choose where to paste it. A reported date alone cannot confirm coverage.
+3. Choose **Try a match**, then **Done**. Open **Warranty until**. Review the date and tap **Copy question for seller** to ask about coverage. The question includes the product name and serial. You choose where to paste it. A reported date alone cannot confirm coverage.
 4. Open **Product journey** to see when the battery was installed and what changed later. Tap the firmware update for its public record.
-5. Open [**Ask about a repair**](screenshots/repair.png) to prepare a message for a repair shop, or **Buying or selling used** for a handover note. Check the preview before sharing. Neither action contacts anyone automatically.
-6. For the evidence, open **What did we check?** or **Full evidence report → Not checked → Issuer authority**.
+5. Open **Repair & resale**. Choose [**Ask about a repair**](screenshots/repair.png) to prepare a message for a repair shop, or [**Buying or selling used**](screenshots/resale.png) for a handover note. Check the preview before sharing. Neither action contacts anyone automatically.
+6. Tap [**History checks passed**](screenshots/history-checks.png) to explore the five checks. For the issuer question, open **Full evidence report → Not checked → Issuer authority**.
 
 **No app installed yet?** [Build it locally](../README.md#quickstart) or open the [BSVA web verifier](https://dpp.bsvblockchain.tech/verify) and choose **Try sample** to compare the same public history.
 
@@ -118,7 +118,7 @@ The **[16 evidence findings](screenshots/evidence.png)** cover a wider range of 
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="screenshots/verified.png" alt="Hearth 10 with a serial comparison button, reported warranty date and latest firmware update"></td>
+<td width="33%" valign="top"><img src="screenshots/verified.png" alt="Hearth 10 with issuer advice, serial comparison and a five-check score"></td>
 <td width="33%" valign="top"><img src="screenshots/journey.png" alt="Three events from passport issue to installation and a firmware update"></td>
 <td width="33%" valign="top"><img src="screenshots/unchecked.png" alt="Filtered evidence report with the reason issuer authority was not checked"></td>
 </tr>
@@ -144,9 +144,9 @@ Open **History** from the home screen. Search by product name, serial, GTIN, net
 
 On the entry screen, a matching report on the selected network is available offline. A saved report shows its original check time. **Check again** starts a fresh lookup and highlights new journey entries.
 
-To trace a check, open **What did we check? → Digital signatures** and choose **1 · Passport issued**. The event shows the original reference, passport output and block height when available. Tap the copy icon to copy the reference or **View on WhatsOnChain** to open the transaction on the report’s network. Unmatched references remain available as plain text.
+To trace a check on the sample, open **History checks passed → Digital signatures** and choose **1 · Passport issued**. The event shows the original reference, passport output and block height when available. Tap the copy icon to copy the reference or **View on WhatsOnChain** to open the transaction on the report’s network. Unmatched references remain available as plain text.
 
-Tap the share icon in the header or **Share this check** to see exactly what **Copy summary** and **Share text summary** include. The text gives the product name, time, network, results, current comparison outcome and limits. It omits the passport URL, serial field and transaction IDs. For a technical export, open **Share the full report → Share JSON report**. This includes all findings, public identifiers, journey entries, recorded product details and observation times. Filters only change what you see on screen.
+Tap the share icon in the header, then [**Preview text summary**](screenshots/sharing.png) to see exactly what **Copy summary** and **Share text summary** include. The text gives the product name, time, network, results, current comparison outcome and limits. It omits the passport URL, serial field and transaction IDs. For a technical export, open **Share the full report → Share JSON report**. This includes all findings, public identifiers, journey entries, recorded product details and observation times. Filters only change what you see on screen.
 
 </details>
 
@@ -171,7 +171,7 @@ On a repeat scan, Passcheck can show matching **saved details** immediately, wit
 
 The reader requests the publisher policy while finding the passport. It groups up to 20 transaction copies per request, checks each against its own transaction ID and bytes, and reuses the latest copy within that check. Each new check requests fresh public evidence. The sample button starts with the known signed ID. Scanning another issuer’s label still uses the original identifier and network rules.
 
-Pin up to five products from their results. They stay at the top of History. **Check again** compares the signed history with the earlier one. A new entry appears in the journey. **What changed?** shows previous and current values when product details, findings or the last observed status change. A different first entry or truncated history blocks the recheck.
+Open the **…** menu on a result and choose **Pin to history**. You can pin up to five products. They stay at the top of History. **Check again** compares the signed history with the earlier one. A new entry appears in the journey. **What changed?** shows previous and current values when product details, findings or the last observed status change. A different first entry or truncated history blocks the recheck.
 
 **No newer entry found** means the lookup found no evidence of a later update at that time. A retired passport can still have an intact history. Ask for the current passport before relying on a retired one.
 
@@ -179,7 +179,7 @@ Pin up to five products from their results. They stay at the top of History. **C
 
 | Option | What the recipient gets |
 | --- | --- |
-| Text | The summary shown before sharing. A product name can itself include an identifier. |
+| Text | The text in **Preview text summary**. A product name can itself include an identifier. |
 | Image | A dated card. Supported Mainnet links include a QR code with the public item ID. Check the destination first. |
 | JSON report | A readable snapshot of the findings and identifiers. It carries no independent signature. |
 | Evidence file | The transaction evidence and any supplied publisher policy for repeating local checks. This file may disclose additional public data. |
@@ -190,7 +190,7 @@ Pin up to five products from their results. They stay at the top of History. **C
 
 ### Repeat a check offline
 
-1. Open a saved result and select **Check saved evidence offline**. If the file was shared with you, choose **Enter link → Open an evidence file** and pick the evidence JSON under 6 MB.
+1. Open a saved result and choose **… → Check saved evidence offline**. If the file was shared with you, choose **Enter link → Open an evidence file** and pick the evidence JSON under 6 MB.
 2. Compare the ID shown with the original label. The file supplies its own ID. Passcheck derives the findings again using the installed rules and public operator keys.
 3. Go online to check block inclusion, public copies, newer activity and current policy. An offline replay leaves History unchanged.
 

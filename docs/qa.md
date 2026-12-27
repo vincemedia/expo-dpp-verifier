@@ -2,6 +2,13 @@
 
 Tested release builds on an iPhone 17 Pro simulator with iOS 26.5 and Pixel phone emulators with Android API 36. These builds are for local testing. The Android package targets ARM64. The iOS app targets the simulator.
 
+## Result and bottom sheet checks
+
+- On iPhone, the live Hearth 10 result showed **Issuer unconfirmed** beside the advice and **5 / 5** on the history row. Opening the row revealed the five checks. The evidence report opened separately and retained its status filters.
+- On iPhone, the sample walkthrough covered warranty, serial match and mismatch, repair, resale, text previews, saved evidence, pinning and rechecking. The Studio sample opened with the draft code visible and its journey collapsed.
+- On Android, the keyboard left the serial action reachable. A photo filled in the serial for review. System Back and a tap outside the sheet returned to the result. In dark mode with text at 150%, the comparison and mismatch explanation stayed readable.
+- When updating the flows, scroll the last result row above the fixed footer before tapping it. A row outside the visible scroll area may still appear in the iOS accessibility tree.
+
 ## Guidance and recognition results
 
 The iPhone 17 Pro simulator and Android API 36 emulator both read `792B7797E3D8` from the same test photo. Both required a tap to compare it. A mismatch changed the guidance while preserving the history score. The iPhone walkthrough checked the summary, repair and resale actions and opened the Studio sample QR. Physical camera capture still needs a device test.
@@ -75,7 +82,7 @@ The simulator tests confirm what is displayed. We haven’t tested comprehension
 
 | Ask | Listen for |
 | --- | --- |
-| “What did the green result tell you?” | The history matched the public records. A copied QR code can still pass. |
+| “What does “History checks passed” tell you?” | The history matched the public records. A copied QR code can still pass. |
 | “What would you compare on the actual item?” | The serial number on the product and the one in its passport. Ask the seller if they still differ after checking for typos. |
 | “Can you find out when the battery was installed?” | The reader can find the installation event in Product journey without opening technical details. |
 | “What would you send a friend?” | The reader can preview the short summary and explain that the full report contains more identifying details. |
@@ -94,7 +101,7 @@ The plain-language update passed all six flows on both phone simulators. This ro
 | Saved image | Both phones decoded the sample PNG locally and waited for confirmation. The resulting live mainnet checks passed. The iPhone simulator’s picker cache was empty after the check. |
 | Offline shortcut | The Android home photo shortcut opened the sample with its saved report. Switching to testnet hid that mainnet report. On both phones opening the saved check and going back preserved the entry form. |
 | Filtered history | Both phones selected Passed, handled an empty search and found the sample by serial suffix. The query and verdict stayed selected after opening the result and returning. Clear history stayed hidden until both filters were cleared. Tests cover all four verdicts and counts after a search. |
-| Evidence references | On both phones, opening the first event under What did we check? → Digital signatures revealed its copyable reference, block height, output and explorer action. Tests confirm that a different output on the same transaction stays unlinked. |
+| Evidence references | On both phones, opening the first event under History checks passed → Digital signatures revealed its copyable reference, block height, output and explorer action. Tests confirm that a different output on the same transaction stays unlinked. |
 | Summary preview | Both phones expanded the preview and displayed confirmation after copying. The iPhone simulator clipboard contained the saved sample verdict and limitations without the serial, URL or transaction IDs. |
 | Sharing formats | Opened the native text summary sheet on both systems and the JSON sheet on Android without sending any data. Tests check the summary’s timestamp, verdict, limitations and omission of identifier fields. |
 | Printed serial | Both phones showed a mismatch for a changed final character, a match for the original and a fresh comparison after reopening. On Android we reproduced and fixed keyboard overlap, then confirmed that the field and button stayed visible while typing. |
