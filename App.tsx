@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, BackHandler, Keyboard, Linking, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
+import { getLinkingURL, clearInitialURL } from 'expo-linking'
 import { useFonts } from 'expo-font'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import {
@@ -72,7 +73,8 @@ function Reader() {
         if (current) setReady(true)
       })
     const onLink = (url: string | null) => {
-      if (!current) return
+      if (!current || !url) return
+      clearInitialURL()
       const text = incomingLink(url)
       if (text) {
         active.current?.abort()
@@ -83,8 +85,9 @@ function Reader() {
         show('manual')
       }
     }
-    void Linking.getInitialURL().then(onLink)
     const sub = Linking.addEventListener('url', e => onLink(e.url))
+    // Expo retains links delivered between native startup and the JS subscription.
+    onLink(getLinkingURL())
     return () => {
       current = false
       active.current?.abort()
