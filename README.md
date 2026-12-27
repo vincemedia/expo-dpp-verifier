@@ -12,20 +12,20 @@
 
 </div>
 
-**Why** — When buying a used battery, how can you tell whether someone altered the repair history behind its QR code?
+**Why** — A QR code links to a product’s history. How do you know the records haven’t changed since they were signed?
 
-**What** — Passcheck verifies the history in a Digital Product Passport (DPP) and shows which checks passed, failed or lacked evidence.
+**What** — Passcheck verifies the records in a Digital Product Passport (DPP) and shows which checks passed, failed or lacked evidence.
 
-**Who it’s for** — Teams implementing the BSV Association (BSVA) working draft can fork this open-source app or reuse the [TypeScript verifier](src/verify.ts) for customers, repair shops and receiving teams.
+**Who it’s for** — Developers implementing the BSV Association (BSVA) working draft can fork this open-source app or reuse the [TypeScript verifier](src/verify.ts) to help customers and staff check products across a catalogue.
 
-**How** — Scan a QR code, choose a photo or paste a link. The phone [checks signed records](#how-verification-works) against public blockchain data. Compare the passport serial number with the label. No account or wallet required.
+**How** — Scan a QR code, choose a photo or paste a link. The phone [checks signed records](#how-verification-works) against public blockchain data. If the passport includes a serial number, compare it with the one on the item. No account or wallet required.
 
 **Limitations** — Live checks need internet access. A copied QR code can lead to a valid record. Passing checks don’t prove authenticity, ownership, the truth of product claims or regulatory compliance. Your organisation decides [which issuers to trust](#2-configure-issuer-authority).
 
 <table>
 <tr>
 <td width="33%" align="center"><a href="docs/media/passcheck.mp4"><img src="docs/media/passcheck.gif" width="230" alt="Animated preview of the Passcheck explainer"></a></td>
-<td width="33%" align="center"><img src="docs/screenshots/verified.png" width="230" alt="Hearth 10 with five passing history checks, an unconfirmed issuer and a serial comparison button"></td>
+<td width="33%" align="center"><img src="docs/screenshots/verified.png" width="230" alt="Example passport with five passing history checks, an unconfirmed issuer and a serial comparison button"></td>
 <td width="33%" align="center"><img src="docs/screenshots/unchecked.png" width="230" alt="Evidence report explaining why issuer authority is unknown"></td>
 </tr>
 <tr><td align="center"><a href="docs/media/passcheck.mp4">Watch the 64-second demo</a></td><td align="center">Compare the serial on the item</td><td align="center">See what remains unchecked</td></tr>
@@ -63,16 +63,22 @@ npm test
 npm run test:live
 ```
 
-This runs the same [verification function](src/verify.ts) used on the phone against the [Hearth 10 sample](https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8). The battery is fictional. Its three records are published on BSV mainnet. The test checks the signed identifier, product name, entry count and five required history checks. No transaction is submitted.
+This runs the phone’s [verification function](src/verify.ts) against a [sample passport](https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8) for a fictional product with three public records on BSV mainnet. The test checks the signed identifier, product name, entry count and five required history checks. No transaction is submitted.
 
 | Expected diagnostic | How to interpret it |
 | --- | --- |
-| `3 entries` | Passport issued, battery installed, firmware updated |
+| `3 entries` | The sample contains the original passport record and two updates. Other products can have different histories. |
 | `overall passed` | The history meets the reader’s [default policy](#how-verification-works) |
 | `issuerAuthority unknown` | The starter ships without an approved issuer directory |
 | `schema unknown` | The installed validators cannot establish schema coverage for this history |
 
-These last two findings are useful when designing stricter rules. Live checks depend on the published history and external services. Use `npm test` for repeatable results.
+**Try your own product.** Set `PUBLIC_MAINNET_URL` to a public mainnet passport URL from your catalogue, then run the same check.
+
+```sh
+npm run test:live -- "$PUBLIC_MAINNET_URL"
+```
+
+With a custom URL, the command prints findings and skips the sample-specific assertions. Inspect `overall` and the individual findings even if the command exits successfully. See [label matching](#1-match-your-labels-to-signed-passport-ids) if the lookup returns no record.
 
 ### Run the mobile app
 
@@ -85,7 +91,7 @@ Choose one target after the [root install](#quickstart). The first build generat
 
 Append `-- --device` to choose a target. Use `npm start` for subsequent JavaScript changes with the development build installed.
 
-**Try Hearth 10.** Tap **Try the Hearth 10 sample** to check the known signed ID. To test how the reader resolves a printed label, choose **Use photo** with the [sample QR](docs/hearth-10.png) or paste this URL under **Enter link**.
+Tap **Try the Hearth 10 sample** to check the reference passport using its signed ID. To test how the reader resolves a printed label, choose **Use photo** with the [sample QR](docs/hearth-10.png) or paste this URL under **Enter link**.
 
 ```text
 https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8
@@ -192,7 +198,7 @@ inspectDelivery(SAMPLE, 'main', new AbortController().signal)
   .then(({ history, meetsReceivingPolicy }) => console.log({ history, meetsReceivingPolicy }))"
 ```
 
-For Hearth 10, expect `history === 'passed'` and `meetsReceivingPolicy === false` when the live sample matches the reference. This example applies a stricter local policy. Your organisation still needs to match the delivery to the expected item and decide what physical inspection is required.
+For the reference passport, expect `history === 'passed'` and `meetsReceivingPolicy === false`. This example applies a stricter local policy. Your organisation still needs to match the delivery to the expected item and decide what physical inspection is required.
 
 - Pass `new AbortController().signal` for a one-off check. In a screen, retain the controller, abort it on navigation or replacement, and ignore late results. The optional fourth argument receives progress and provisional product details. Only the resolved result contains findings.
 - Handle rejected promises separately. [`InputError` and `EvidenceError`](src/identity.ts) cover unsupported input and unusable evidence. [`NotFound` and `SourceError`](src/sources.ts) cover empty lookups and service errors. An unavailable source can also leave a finding `unknown`.
@@ -211,7 +217,7 @@ First obtain a known item’s **printed URL, exact signed passport ID, network a
 | A recognised resolver URL, such as the sample above | Tries the normalised ID first. An empty lookup can fall back to the GS1 key for eligible paths. |
 | An opaque public ID, such as `urn:example:passport:42` | Use **Enter link → Advanced options → Use an exact passport ID**. This sends the full ID to the index. |
 
-For Hearth 10 the signed subject is `https://dpp.bsvb.net/01/09522156492290/21/792B7797E3D8`. The website printed on the label is different. The app queries a configured index without visiting the scanned website.
+The printed URL and signed passport ID can use different domains. For example, the [sample label](docs/hearth-10.png) uses `dpp.bsvblockchain.tech`, while the signed subject is `https://dpp.bsvb.net/01/09522156492290/21/792B7797E3D8`. The app queries a configured index without visiting the scanned website.
 
 If your organisation controls a resolver that maps labels to another host, review `parseInput()`, `resolvers` and `bindSubject()` in [identity.ts](src/identity.ts) together. Allowing a resolver changes which returned subjects the reader accepts. Keep the unique-subject, HTTPS and exact item-key checks for discovery. Add [identity tests](tests/identity.test.ts) for the intended mapping, a different serial, an unrelated host and two competing matches. Normal entry drops query strings and fragments. Use exact mode when they form part of a public signed ID.
 
@@ -270,7 +276,7 @@ Separately, update `product()` in [verify.ts](src/verify.ts) for fields and unit
 
 ### 4. Choose your evidence sources
 
-The [default adapters](src/sources.ts) use `dpp-overlay.bsvb.net` on mainnet and `dpp-overlay-testnet.bsvb.net` on testnet. **Enter link → Advanced options** selects the network. The Hearth 10 shortcut always uses mainnet.
+The [default adapters](src/sources.ts) use `dpp-overlay.bsvb.net` on mainnet and `dpp-overlay-testnet.bsvb.net` on testnet. **Enter link → Advanced options** selects the network. The built-in sample always uses mainnet.
 
 To integrate your own services, implement [`Connections`](src/sources.ts) and pass it as the fifth argument to `verify()`. [Protocol tests](tests/protocol.test.ts) show a fixture-backed adapter. Its stubbed header checks are for tests only.
 
@@ -419,4 +425,4 @@ To try a range of serialised items, use **Import & review batches → Use sample
 
 For a verification change, include a minimal public or fictional fixture, the relevant draft revision, expected individual findings and a regression test. Run `npm run check` and `npm test`. Keep real customer identifiers, keys and private evidence out of issues and fixtures.
 
-The starter code uses the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) and [PATENTS](PATENTS). The Expo foundation was adapted from [BSV Browser](https://github.com/bsv-blockchain/bsv-browser). The icon comes from the BSVA battery demo and the Hearth 10 artwork from the BSVA DPP reference project. Review the separate [Open BSV asset licence](assets/LICENSE) and [fixture notices](tests/fixtures/NOTICE) before redistributing them.
+The starter code uses the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) and [PATENTS](PATENTS). The Expo foundation was adapted from [BSV Browser](https://github.com/bsv-blockchain/bsv-browser). The app icon comes from a BSVA demo and the sample artwork from the BSVA DPP reference project. Review the separate [Open BSV asset licence](assets/LICENSE) and [fixture notices](tests/fixtures/NOTICE) before redistributing them.
