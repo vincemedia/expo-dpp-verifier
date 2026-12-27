@@ -24,6 +24,7 @@ const paths = {
   right: 'm9 6 6 6-6 6',
   check: 'M4 5l8-3 8 3v6c0 6-8 11-8 11S4 17 4 11zM8 11l3 3 5-5',
   print: 'M6 8V3h12v5M6 17H2V8h20v9h-4M6 14h12v7H6z',
+  expand: 'M3 9V3h6M15 3h6v6M3 15v6h6M15 21h6v-6',
   arrow: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
   time: 'M12 7v5l4 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'
 }
@@ -249,7 +250,23 @@ function detail(item) {
 async function inspect() {
   const item = selected,
     box = $('#label')
-  const checked = await api('check', { id: item.id })
+  inspection = undefined
+  const loading = document.createElement('p')
+  loading.className = 'checking'
+  loading.setAttribute('role', 'status')
+  loading.textContent = data.live ? 'Checking the latest public history…' : 'Checking the draft on this computer…'
+  box.prepend(loading)
+  let checked
+  try {
+    checked = await api('check', { id: item.id })
+  } catch (error) {
+    if (item !== selected || !box.isConnected) return
+    // A previous label must not remain available after a failed refresh.
+    detail(item)
+    throw error
+  } finally {
+    loading.remove()
+  }
   if (item !== selected || !box.isConnected) return
   inspection = checked
   const { printable, svg, ok } = checked
@@ -263,18 +280,30 @@ async function inspect() {
   }
   const msg = printable
     ? 'Public history checked. Customers should compare the serial with the item.'
-    : data.live
-      ? 'Labels stay locked until an active Mainnet history matches the public records, with all five checks, a known schema and no newer observed entry.'
-      : !ok
-        ? 'This draft could not be verified.'
-        : svg
-          ? 'Scan with Passcheck or use a photo of the code. This signed snapshot is for practice only.'
-          : 'The history is too large for a preview QR. In Passcheck, choose Enter link → Open an evidence file.'
+    : item.status === 'retired'
+      ? 'This passport has ended. Its history is still available for review.'
+      : data.live
+        ? data.network === 'test'
+          ? 'Testnet rehearsal only. In Passcheck, choose Testnet under Advanced options and paste the link below.'
+          : 'Printing is locked. Check the history, product format and latest public entry before trying again.'
+        : !ok
+          ? 'This draft could not be verified.'
+          : svg
+            ? 'Scan with Passcheck or save the QR and choose Use photo. This draft shows a snapshot. Save it again after updates.'
+            : 'The history is too large for a preview QR. In Passcheck, choose Enter link → Open an evidence file.'
+  const findings = checked.checks
+    .map(([name, status]) => {
+      const [label, tone] =
+        status === 'pass' ? ['Passed', 'good'] : status === 'fail' ? ['Failed', 'bad'] : ['Not checked', 'pending']
+      return `<li><span>${h(checkNames[name])}</span><strong class="${tone}">${label}</strong></li>`
+    })
+    .join('')
   box.innerHTML = `<div class="ticket"><div class="tag">${printable ? 'Product passport' : data.live ? 'Public check · ' + h(checked.publicCheck) : 'Unpublished draft'}</div><h2>${h(item.payload.name)}</h2>
  ${svg ? `<img alt="QR code for ${h(item.serial)}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">` : ''}
  <strong>Serial ${h(item.serial)}</strong><p class="mono">GTIN ${h(item.gtin)}</p>${printable ? '<p>Scan to check the history</p>' : ''}</div>
- <p>${msg}</p>
- <details><summary>Check results</summary>${pairs(checked.checks.map(([name, status]) => [checkNames[name], { pass: 'Passed', fail: 'Failed', unknown: 'Not checked' }[status] ?? status]))}</details>
+ ${svg ? btn('expand', 'Enlarge QR', 'plain expand', 'expand') : ''}
+ <p role="status">${msg}</p>
+ <details class="findings" ${checked.checks.some(([, s]) => s === 'fail') ? 'open' : ''}><summary>Check results</summary><ul>${findings}</ul></details>
  <p class="sub">${h(fmt(checked.checked))} · ${checked.authority === 'pass' ? 'Issuer recognised by this installation' : 'Issuer authority unconfirmed'}</p>
  <div class="actions">${printable ? btn('print', 'Print label', '', 'print') : ''}
  ${svg ? btn('qr', printable ? 'Save QR' : 'Save draft QR', 'secondary', 'arrow') : ''}${btn('file', 'Evidence file', 'plain', 'arrow')}${btn('inspect', 'Check again', 'plain', 'check')}</div>
@@ -377,7 +406,9 @@ async function write(decision) {
   modal.close()
   await load()
   detail(data.items.find(i => i.id === result.id) || result)
-  if (!data.live) await inspect()
+  // The new item is already saved. Keep editing and navigation responsive
+  // while its preview loads. inspect drops responses for an old detail view.
+  if (!data.live) void inspect().catch(error)
 }
 async function action(key) {
   const [go, arg] = key.split(':')
@@ -440,6 +471,15 @@ async function action(key) {
         pending = null
         modal.close()
       }
+      break
+    case 'expand':
+      if (data.live) await inspect()
+      if (!inspection?.svg) throw Error('No current code is available.')
+      dialog(
+        inspection.printable ? 'Product passport' : 'Unpublished draft',
+        `<div class="large-code"><img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(inspection.svg)}" alt="QR code for ${h(selected.serial)}"><strong>${h(selected.payload.name)}</strong><p class="mono">Serial ${h(selected.serial)}</p></div>`,
+        btn('cancel', 'Done', 'secondary')
+      )
       break
     case 'qr':
       if (data.live) await inspect()
@@ -525,6 +565,12 @@ document.addEventListener('input', e => {
 modal.addEventListener('cancel', e => {
   e.preventDefault()
   if (!working) void run(() => action(pending?.txid ? 'reject' : 'cancel'))
+})
+modal.addEventListener('close', () => {
+  if (modal.querySelector('.large-code')) {
+    modal.replaceChildren()
+    $('#label .expand')?.focus({ preventScroll: true })
+  }
 })
 document.addEventListener('submit', e => {
   e.preventDefault()

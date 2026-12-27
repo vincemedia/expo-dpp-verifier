@@ -533,6 +533,75 @@ details {
 .label .mono {
   margin: auto;
 }
+.expand {
+  margin: 4px auto;
+}
+.checking {
+  background: var(--ice);
+  color: var(--brand);
+  padding: 12px;
+  border-radius: 12px;
+}
+.label:has(.checking) .ticket,
+.label:has(.checking) .actions {
+  display: none;
+}
+.findings {
+  border-block: 1px solid var(--line);
+  text-align: left;
+}
+.findings summary {
+  padding: 12px 0;
+  margin: 0;
+  font-weight: 600;
+}
+.findings ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 8px;
+}
+.findings li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  font-size: 14px;
+}
+.findings strong {
+  font-size: 12px;
+  border-radius: 14px;
+  padding: 4px 9px;
+  white-space: nowrap;
+  background: var(--cream);
+  color: var(--warn);
+}
+.findings .good {
+  background: var(--mint);
+  color: var(--green);
+}
+.findings .bad {
+  background: var(--pink);
+  color: var(--red);
+}
+#dialog:has(.large-code) {
+  text-align: center;
+  width: min(94%, 780px);
+  padding: 20px;
+}
+#dialog:has(.large-code) .actions {
+  justify-content: center;
+}
+.large-code img {
+  display: block;
+  margin: 14px auto;
+  width: min(100%, 58dvh);
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+.large-code p {
+  margin: 4px auto;
+}
 .landing {
   width: min(94%, 640px);
   margin: 40px auto;
@@ -641,6 +710,10 @@ details {
   }
 }
 @media print {
+  #dialog,
+  #dialog::backdrop {
+    display: none !important;
+  }
   .label:has(.ticket):has([data-go='qr']):not(:has([data-go='print'])) .ticket img {
     display: none;
   }
