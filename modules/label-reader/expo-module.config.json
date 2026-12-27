@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["LabelReaderModule"] },
+  "android": { "modules": ["tech.passcheck.labels.LabelReaderModule"] }
+}

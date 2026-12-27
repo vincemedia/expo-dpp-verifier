@@ -10,7 +10,7 @@
       "bundleIdentifier": "com.vincemedia.dppverifier",
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "Scan a QR code to check its product passport."
+        "NSCameraUsageDescription": "Scan a passport QR code or read a printed serial number on this device."
       }
     },
     "android": {
@@ -31,15 +31,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Choose a photo or screenshot to read a passport QR code on this device.",
-          "cameraPermission": "Scan a QR code to check its product passport.",
+          "photosPermission": "Choose a photo or screenshot to read a passport QR code or serial number on this device.",
+          "cameraPermission": "Scan a passport QR code or read a printed serial number on this device.",
           "microphonePermission": false
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Scan a QR code to check its product passport.",
+          "cameraPermission": "Scan a passport QR code or read a printed serial number on this device.",
           "recordAudioAndroid": false,
           "microphonePermission": false
         }

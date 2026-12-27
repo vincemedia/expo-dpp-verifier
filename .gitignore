@@ -25,3 +25,5 @@ issuer/.engine/
 issuer/data/
 issuer/local/
 *.sqlite*
+!modules/label-reader/android/
+!modules/label-reader/ios/
