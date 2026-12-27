@@ -15,6 +15,7 @@ maestro test e2e/entry.yaml
 maestro test e2e/serial.yaml
 maestro test e2e/links.yaml
 maestro test e2e/sample.yaml
+maestro test e2e/guidance.yaml
 maestro test e2e/find.yaml
 maestro test e2e/evidence.yaml
 maestro test e2e/label.yaml
@@ -25,7 +26,7 @@ maestro test e2e/history.yaml
 maestro test e2e/ios-no-camera.yaml
 ```
 
-With more than one device connected, pass `--device <device ID>` before `test`. When running the links flow, check that the second link ends in SECOND and Testnet stays selected. Run the sample before the find, evidence, label, inspect, recheck and history flows so they can open a saved Hearth 10 result. The evidence flow copies the summary to the device clipboard. The serial flow previews the number from a typed link. The label flow compares the serial printed on an item with the signed ID.
+With more than one device connected, pass `--device <device ID>` before `test`. When running the links flow, check that the second link ends in SECOND and Testnet stays selected. Run the sample before the guidance, find, evidence, label, inspect, recheck and history flows so they can open a saved Hearth 10 result. The evidence flow copies the summary to the device clipboard. The serial flow previews the number from a typed link. The label flow compares the serial printed on an item with the signed ID.
 
 ### Photo and transaction checks
 
@@ -34,15 +35,32 @@ With more than one device connected, pass `--device <device ID>` before `test`. 
 3. Open **Compare with the label**. Check that the input and action remain above the keyboard. Try a different final character and then the original serial. Reopening the report should clear the comparison.
 4. Open **Passport issued** in the journey. Confirm output `0` and tap **View on WhatsOnChain**. The first transaction ID begins with `d249923b` and ends in `0020c`. The external viewer uses the network recorded in the report.
 
+### First-time reader check
+
+The simulator tests confirm what is displayed. We haven’t tested comprehension with teenagers. For a usability session, give a first-time reader the Hearth 10 sample and ask these questions without explaining the app first.
+
+| Ask | Listen for |
+| --- | --- |
+| “What did the green result tell you?” | The history matched the public records. A copied QR code can still pass. |
+| “What would you compare on the actual item?” | The serial number on the product and the one in its passport. Ask the seller if they still differ after checking for typos. |
+| “Can you find out when the battery was installed?” | The reader can find the installation event in Product journey without opening technical details. |
+| “What would you send a friend?” | The reader can preview the short summary and explain that the full report contains more identifying details. |
+
+If someone concludes the item must be genuine, treat that as a comprehension problem even if they completed every tap.
+
 ## Results and coverage
+
+The plain-language update passed all six flows on both phone simulators. This round covered sample, guidance, serial, entry, label and evidence. The table also includes earlier regression checks.
 
 | Area | Observed behavior |
 | --- | --- |
 | Mainnet | Both platforms returned five passing history checks across the three Hearth 10 entries. The evidence report listed sixteen findings. Issuer authority and product data remained unchecked. |
+| First use | Both phones showed the copied-code warning on the result. The five individual checks started collapsed on a passing report. The sharing shortcut opened a preview and kept the full export behind a separate action. |
+| Other verdicts | Automated tests cover incomplete format checks, failed issuer authority and conflicting updates alongside five passing history checks. Each case suppresses the perfect score in the summary. |
 | Saved image | Both phones decoded the sample PNG locally and waited for confirmation. The resulting live mainnet checks passed. The iPhone simulator’s picker cache was empty after the check. |
 | Offline shortcut | The Android home photo shortcut opened the sample with its saved report. Switching to testnet hid that mainnet report. On both phones opening the saved check and going back preserved the entry form. |
 | Filtered history | Both phones selected Passed, handled an empty search and found the sample by serial suffix. The query and verdict stayed selected after opening the result and returning. Clear history stayed hidden until both filters were cleared. Tests cover all four verdicts and counts after a search. |
-| Evidence references | On both phones, opening the first event under Author signatures revealed its copyable reference, block height, output and explorer action. Tests confirm that a different output on the same transaction stays unlinked. |
+| Evidence references | On both phones, opening the first event under What did we check? → Digital signatures revealed its copyable reference, block height, output and explorer action. Tests confirm that a different output on the same transaction stays unlinked. |
 | Summary preview | Both phones expanded the preview and displayed confirmation after copying. The iPhone simulator clipboard contained the saved sample verdict and limitations without the serial, URL or transaction IDs. |
 | Sharing formats | Opened the native text summary sheet on both systems and the JSON sheet on Android without sending any data. Tests check the summary’s timestamp, verdict, limitations and omission of identifier fields. |
 | Printed serial | Both phones showed a mismatch for a changed final character, a match for the original and a fresh comparison after reopening. On Android we reproduced and fixed keyboard overlap, then confirmed that the field and button stayed visible while typing. |
