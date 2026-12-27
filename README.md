@@ -211,7 +211,7 @@ Choose the target from Expo’s device list. If you have more than one device ru
 <details>
 <summary><strong>Open the sample from another app</strong></summary>
 
-The `passcheck://check?link=` scheme accepts a URL-encoded passport link. Passcheck fills in the form for review. The user must confirm the lookup. Opening another link replaces the current entry and keeps the selected network.
+The `passcheck://check?link=` scheme accepts one URL-encoded passport link. Passcheck removes query parameters and fragments from the supplied link, fills in the form for review and waits for confirmation. Opening another supported link replaces the current entry and keeps the selected network. A deep link cannot enable exact-ID mode.
 
 ```sh
 LINK='passcheck://check?link=https%3A%2F%2Fdpp.bsvblockchain.tech%2Fpassport%2F01%2F09522156492290%2F21%2F792B7797E3D8'
@@ -241,7 +241,14 @@ For a GS1 Digital Link, supply a 14-digit product code and a serial number. A ba
 
 A product page can display a record stored under another identifier. On Hearth 10 the page starts with `dpp.bsvblockchain.tech/passport/`. The signed ID starts with `dpp.bsvb.net/`. Each carries the same product code and serial. Open **Product details** to compare them.
 
-The reader only tries this lookup for recognised resolver paths or a bare item key. A mismatch or ambiguous result blocks verification. [See the matching rules](src/identity.ts).
+The reader only tries this lookup for recognised resolver paths or a bare item key. The returned ID must use HTTPS and a [recognised resolver](src/identity.ts). If the issuer uses a different host, enter their full signed ID. A matching serial alone cannot establish that two records belong to the same item.
+
+</details>
+
+<details>
+<summary><strong>What happens when I tap “Check again”?</strong></summary>
+
+Passcheck looks up the signed ID on the original network and checks the evidence again. New entries can extend the journey. If an earlier transaction or output changes or disappears, Passcheck blocks the update and keeps your previous report. A fresh scan starts an independent check.
 
 </details>
 
@@ -330,6 +337,8 @@ The reader starts with an exact lookup when the input supplies an ID. For an eli
 | Testnet | [dpp-overlay-testnet.bsvb.net/publisher-policy](https://dpp-overlay-testnet.bsvb.net/publisher-policy) | `api.whatsonchain.com/v1/bsv/test` |
 
 The phone queries `/lookup` and retrieves `/publisher-policy` from the selected index. Network-specific operator keys live in [sources.ts](src/sources.ts). The app caps histories at 100 entries and applies a 12-second timeout per request. Explorer reads are spaced out. Temporary throttling receives bounded retries. An unavailable comparison remains unchecked.
+
+Each header must report the requested block height. If the explorer finds no spend, Passcheck also requires a byte-for-byte match for the transaction containing the last passport output before reporting that no later spend was observed. A missing copy leaves the latest state unknown. A different copy fails the history check.
 
 </details>
 

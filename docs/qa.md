@@ -15,12 +15,13 @@ maestro test e2e/entry.yaml
 maestro test e2e/serial.yaml
 maestro test e2e/links.yaml
 maestro test e2e/sample.yaml
+maestro test e2e/recheck.yaml
 maestro test e2e/history.yaml
 # On an iPhone simulator with no rear camera
 maestro test e2e/ios-no-camera.yaml
 ```
 
-With more than one device connected, pass `--device <device ID>` before `test`. When running the links flow, check that the second link ends in SECOND and Testnet stays selected. The history flow needs a saved Hearth 10 result from the sample flow. The serial flow previews the number from a typed label and clears the field without making a lookup.
+With more than one device connected, pass `--device <device ID>` before `test`. When running the links flow, check that the second link ends in SECOND and Testnet stays selected. Run the sample before the recheck and history flows so they can open a saved Hearth 10 result. The serial flow previews the number from a typed label and clears the field without making a lookup.
 
 ## Results and coverage
 
@@ -39,6 +40,12 @@ With more than one device connected, pass `--device <device ID>` before `test`. 
 The iOS automation originally waited for a progress animation until the check had already finished. The entry flow disables iOS animations and limits the wait before tapping Cancel. The Android emulator stopped responding to ADB during repeated launches with both host and software graphics. Android sample and history passed in the first run, and the entry flow passed on the restarted emulator. These Android results span runs. A separate headless emulator completed the camera and offline tests.
 
 ## BSVA review
+
+On the iPhone 17 Pro simulator and Pixel API 36 emulator, **Check again** replaced a dated Hearth 10 report with a fresh check and five passing results. Both devices also received the first link during startup and switched from the first to the second link while preserving Testnet. The startup test originally missed the first link on both phones. Passcheck now consumes the link cached by Expo while the app starts.
+
+The security regression tests cover a missing spend with no matching transaction, missing and mismatched header heights, malformed policy versions, unrelated resolver hosts, changed or truncated histories and inconsistent cached outputs. An additional case confirms a new entry can extend a saved history. The live test prints check names and outcomes without printing scanned IDs or product names.
+
+Bopen’s code audit scanned the tracked project files for secrets, debug calls and outstanding code annotations. The first run flagged three console calls in the live test. The repeat scan and `npm audit` reported zero findings. These checks cover known patterns and advisories. They cannot establish that the app is free of vulnerabilities.
 
 The local BSV guardrail check initially reported one documentation warning, G-34. The [trust model](../README.md#trust-model) now describes the installed bundle, public sources, inclusion requirements and money boundaries. The repeat check reported zero errors and zero warnings. There is no wallet custody shape or contract in this reader.
 
