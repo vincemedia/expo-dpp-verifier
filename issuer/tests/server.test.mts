@@ -53,6 +53,7 @@ test('operator APIs stay on loopback, public pages escape maker content, preview
     const { id } = JSON.parse(issued.text)
     assert.equal((await call('/api/write', { ...create, requestId: 'new' })).status, 409)
     const path = new URL(id).pathname
+    assert.equal((await call('/api/evidence', { id: { $ne: null } })).status, 400)
     assert.equal((await call(path)).status, 404)
     const result = JSON.parse((await call('/api/check', { id })).text)
     assert.equal(result.printable, false)

@@ -237,6 +237,8 @@ export async function workspace(env: NodeJS.ProcessEnv, filename: string) {
             .all()
             .map(row => JSON.parse(String(row.snapshot)))
     const get = async (id: string) => {
+      if (typeof id !== 'string' || id.length > 512 || !id.startsWith('https://' + allocation.host + '/01/'))
+        throw new Problem('Choose a passport from this workspace.', 400)
       const item = await store.getPassport(id)
       if (!item || item.brandId !== brandId || !item.states.length) throw new Problem('Passport not found.', 404)
       return item

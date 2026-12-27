@@ -5,6 +5,11 @@
   "engines": {
     "node": ">=24"
   },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true,
+    "esbuild@0.28.2": true,
+    "fsevents@2.3.3": false
+  },
   "scripts": {
     "postinstall": "node prepare.mjs",
     "start": "tsx server.mts",

@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { workspace, bundleFor, settings, printAllowed } from '../workspace.mts'
-import { seen, postApproved, quotation, disposition } from '../publishing.mts'
+import { seen, postApproved, approvedSend, quotation, disposition } from '../publishing.mts'
 import { Transaction, LockingScript, UnlockingScript } from '@bsv/sdk'
 import { replayEvidence, statusOf } from '../../src/verify.ts'
 export const model = {
@@ -127,7 +127,7 @@ test('unconfigured workspaces cannot spend, post or imply acceptance', async () 
   assert.equal(seen('a', { txid: 'a', txStatus: 'SEEN_ON_NETWORK', competingTxs: ['b'] }), false)
   assert.equal(seen('a', { txid: 'a', txStatus: 'SEEN_ON_NETWORK', competingTxs: [] }), true)
 })
-test('review binds the requested output, transaction ID, serialized fee and spend cap', () => {
+test('review binds the requested output, transaction ID, serialized fee and spend cap', async t => {
   const source = new Transaction()
   const script = LockingScript.fromHex('51')
   source.addOutput({ satoshis: 100, lockingScript: script })
@@ -145,4 +145,23 @@ test('review binds the requested output, transaction ID, serialized fee and spen
   assert.throws(() => quotation(built, rate, 11, '52'))
   assert.throws(() => quotation({ ...built, txid: 'incorrect' }, rate, 11, '51'))
   assert.throws(() => quotation(built, { satoshis: 1000, bytes: 1000 }, 11, '51'))
+  const methods: string[] = []
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    const method = init.method ?? 'GET'
+    methods.push(method)
+    if (method === 'POST') {
+      assert.equal(init.body, tx.toHexEF())
+      return Response.json({ txStatus: 'ACCEPTED_BY_NETWORK' })
+    }
+    assert.ok(url.endsWith('/tx/' + built.txid))
+    return Response.json({ txid: built.txid, txStatus: 'SEEN_ON_NETWORK' })
+  })
+  const status = await approvedSend('test', built, async () => {
+    await assert.rejects(postApproved(null, ['other']), /approval/)
+    const result = await postApproved(null, [built.txid])
+    return result[0]!.status
+  })
+  assert.equal(status, 'accepted')
+  assert.deepEqual(methods, ['POST', 'GET', 'GET'])
+  await assert.rejects(postApproved(null, [built.txid]), /approval/)
 })
