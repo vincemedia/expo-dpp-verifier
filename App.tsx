@@ -23,7 +23,7 @@ import { verify, type Result } from './src/verify'
 import { readHistory, mergeHistory, historyKey } from './src/history'
 
 type Route = 'home' | 'scan' | 'manual' | 'about' | 'history' | 'report' | 'checking' | 'error'
-type Request = { text: string; network: Network; exact: boolean }
+type Request = { text: string; network: Network; exact: boolean; previous?: Result }
 function Reader() {
   const c = useColors(),
     [loaded, fontError] = useFonts(fonts)
@@ -111,13 +111,13 @@ function Reader() {
     })
     return () => subscription.remove()
   }, [screen])
-  const check = async (text: string, net: Network, exact = false) => {
+  const check = async (text: string, net: Network, exact = false, previous?: Result) => {
     cancelTo.current = screen === 'report' || screen === 'manual' ? screen : 'home'
     Keyboard.dismiss()
     active.current?.abort()
     const controller = new AbortController()
     active.current = controller
-    request.current = { text, network: net, exact }
+    request.current = { text, network: net, exact, previous }
     step({ label: 'Finding the passport', n: 0 })
     show('checking')
     try {
@@ -129,7 +129,7 @@ function Reader() {
           if (!controller.signal.aborted) step({ label, n })
         },
         undefined,
-        exact
+        { exact, previous }
       )
       if (controller.signal.aborted) return
       setResult(r)
@@ -148,8 +148,8 @@ function Reader() {
     }
   }
   const again = () => {
-    const { text, network, exact } = request.current
-    void check(text, network, exact)
+    const { text, network, exact, previous } = request.current
+    void check(text, network, exact, previous)
   }
   const open = (r: Result) => {
     from.current = screen
@@ -239,7 +239,7 @@ function Reader() {
           saved={saved}
           stored={history.includes(result)}
           back={back}
-          recheck={() => check(result.requested, result.network, result.exact)}
+          recheck={() => check(result.requested, result.network, result.exact, result)}
           remove={() => remove(result)}
           another={home}
         />
@@ -279,7 +279,7 @@ function Reader() {
                 {request.current.text}
               </T>
             )}
-            {previous && offline && (
+            {previous && (offline || (blocked && request.current.previous)) && (
               <>
                 <T kind="label">Last saved report</T>
                 <PastRow

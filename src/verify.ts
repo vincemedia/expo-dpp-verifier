@@ -120,19 +120,22 @@ export async function verify(
   signal: AbortSignal,
   progress: Progress = () => {},
   provider = connections(network, signal),
-  exact = false
+  { exact = false, previous }: { exact?: boolean; previous?: Result } = {}
 ): Promise<Result> {
   const input = exact ? exactInput(text) : parseInput(text)
+  if (previous && (network !== previous.network || input.requested !== previous.requested || exact !== previous.exact))
+    throw new EvidenceError('Check this report using its original network and identifier.')
   progress('Finding the passport', 0)
-  let byKey = !input.exact
-  let found = unpack(await provider.lookup(input.exact ? { passportId: input.exact } : { gs1Key: input.key! }))
-  if (!found.subjects.length && !byKey && input.discover && input.key) {
+  const target = previous?.subject ?? input.exact
+  let byKey = !target
+  let found = unpack(await provider.lookup(target ? { passportId: target } : { gs1Key: input.key! }))
+  if (!previous && !found.subjects.length && !byKey && input.discover && input.key) {
     byKey = true
     found = unpack(await provider.lookup({ gs1Key: input.key }))
   }
   if (!found.subjects.length)
     throw new NotFound('This index has no entries for this passport. Check the network and serial number.')
-  const subject = bindSubject(input, found.subjects, byKey)
+  const subject = bindSubject(previous ? exactInput(previous.subject) : input, found.subjects, byKey)
   let chain: Transaction[]
   try {
     chain = chainFromBeef(found.beef, subject)
@@ -144,6 +147,15 @@ export async function verify(
   } catch {
     throw new EvidenceError('The supplied entries do not form one complete history for this passport.')
   }
+  if (
+    previous &&
+    previous.entries.some((entry, i) => {
+      const tx = chain[i]
+      return !tx || tx.id('hex') !== entry.id || findDppOutputs(tx)[0]!.outputIndex !== entry.out
+    })
+  )
+    throw new EvidenceError('The new history omits or changes an earlier entry. Your previous report is unchanged.')
+  const genesis = previous?.entries[0]
   cancelled(signal)
   progress('Checking the publisher policy', 1)
   const publisherPolicy = await provider.policy()
@@ -171,7 +183,11 @@ export async function verify(
   }
   const report = await verifyPassportEvidence(
     { tokenHistory: chain },
-    { passportId: subject, source: byKey ? 'established-binding' : 'request-context' },
+    {
+      passportId: subject,
+      source: byKey || previous ? 'established-binding' : 'request-context',
+      ...(genesis && { expectedGenesisOutpoint: { txid: genesis.id, outputIndex: genesis.out } })
+    },
     {
       policyId: 'bsva-public-' + network,
       publisherPolicy,

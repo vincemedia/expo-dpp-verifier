@@ -77,8 +77,13 @@ export function bindSubject(input: Identity, subjects: string[], byKey: boolean)
     try {
       resolved = parseInput(subject)
     } catch {}
-    if (resolved?.exact === subject && resolved.key === input.key && new URL(subject).pathname === '/' + input.key)
+    if (resolved?.exact === subject && resolved.key === input.key && new URL(subject).pathname === '/' + input.key) {
+      if (!resolved.discover)
+        throw new EvidenceError(
+          'This item key points to another host. Enter the full signed passport ID from the issuer to check it.'
+        )
       return subject
+    }
   }
   throw new EvidenceError('The returned passport does not match the requested item. Check the label and serial number.')
 }

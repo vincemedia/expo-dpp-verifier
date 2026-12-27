@@ -198,3 +198,64 @@ test('only a matching tip copy corroborates a missing spend, with one lookup per
   })
   assert.equal(spent.report.observations.latestState, 'superseded')
 })
+
+test('rechecking uses only the signed ID, pins genesis and permits an extended history', async () => {
+  const previous = await run({
+    lookup: async q => ('gs1Key' in q ? { ...hearth, outputs: hearth.outputs.slice(0, 1) } : { outputs: [] })
+  })
+  assert.equal(previous.entries.length, 1)
+  const queries: unknown[] = []
+  const lookup: Connections['lookup'] = async q => {
+    queries.push(q)
+    return service.lookup(q)
+  }
+  const r = await verify(SAMPLE, 'main', new AbortController().signal, undefined, { ...service, lookup }, { previous })
+  assert.deepEqual(queries, [{ passportId: SIGNED_SAMPLE }])
+  assert.equal(outcome(r), 'passed')
+  assert.deepEqual(r.report.expectedSubject.expectedGenesisOutpoint, { txid: previous.entries[0]!.id, outputIndex: 0 })
+  assert.equal(readHistory(JSON.stringify([r])).length, 1)
+  await assert.rejects(
+    verify(SAMPLE, 'test', new AbortController().signal, undefined, service, { previous }),
+    EvidenceError
+  )
+})
+test('rechecking rejects truncated or replaced history without falling back to discovery', async () => {
+  const previous = await run()
+  const check = (outputs: unknown[]) =>
+    verify(
+      SAMPLE,
+      'main',
+      new AbortController().signal,
+      undefined,
+      {
+        ...service,
+        lookup: async q => {
+          assert.deepEqual(q, { passportId: SIGNED_SAMPLE })
+          return { outputs }
+        }
+      },
+      { previous }
+    )
+  await assert.rejects(check([]), NotFound)
+  await assert.rejects(check(hearth.outputs.slice(0, 1)), EvidenceError)
+  previous.entries[1]!.id = 'a'.repeat(64)
+  await assert.rejects(check(hearth.outputs), EvidenceError)
+})
+test('discard cached outpoints that disagree with the original protocol report', async () => {
+  const r = await run()
+  const bad = [
+    { out: -1 },
+    { out: 1 },
+    { id: 'b'.repeat(64) },
+    { id: r.entries[0]!.id },
+    { copy: 'not-applicable' }
+  ].map(change => ({
+    ...r,
+    entries: [r.entries[0], { ...r.entries[1], ...change }, r.entries[2]]
+  }))
+  const wrongTip = { ...r, report: { ...r.report, suppliedTip: null } }
+  const partial = await run({ copy: async () => undefined })
+  const failed = await run({ chainTracker: { ...service.chainTracker, isValidRootForHeight: async () => false } })
+  const saved = readHistory(JSON.stringify([...bad, wrongTip, r, partial, failed]))
+  assert.deepEqual(saved.map(outcome), ['passed', 'partial', 'failed'])
+})

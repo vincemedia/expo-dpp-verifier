@@ -42,3 +42,12 @@ test('opaque identifiers are explicit and never rewritten', () => {
   assert.equal(exactInput('urn:example:passport:1').exact, 'urn:example:passport:1')
   assert.throws(() => exactInput('ü'.repeat(257)))
 })
+
+test('resolver discovery cannot establish a binding to a different operator or insecure origin', () => {
+  for (const host of ['https://shop.example', 'http://dpp.bsvb.net', 'https://dpp.bsvb.net:8443']) {
+    const id = host + '/' + SAMPLE_KEY
+    assert.throws(() => bindSubject(parseInput(SAMPLE), [id], true))
+    assert.throws(() => bindSubject(parseInput(SAMPLE_KEY), [id], true))
+    assert.equal(bindSubject(parseInput(id), [id], false), id)
+  }
+})
