@@ -392,6 +392,9 @@ export function Report({
           </T>
         )}
       </Panel>
+      {!saved && outcome(r) === 'partial' && (
+        <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
+      )}
       <Identity r={r} />
       <View style={{ ...row, alignItems: 'flex-start' }}>
         <Info color={c.dim} size={18} />

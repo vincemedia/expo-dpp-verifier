@@ -36,7 +36,7 @@ async function read(url: string, signal: AbortSignal, body?: string) {
       throw new EvidenceError('This evidence package is too large for this reader.')
     const text = await response.text()
     if (text.length > limit) throw new EvidenceError('This evidence package is too large for this reader.')
-    return { text, status: response.status, ok: response.ok }
+    return { text, status: response.status, ok: response.ok, retryAfter: response.headers.get('retry-after') }
   } catch (e) {
     if (e instanceof EvidenceError) throw e
     throw new SourceError('The public source did not respond. Check your connection and try again.')
@@ -60,19 +60,35 @@ function wait(ms: number, signal: AbortSignal) {
   })
 }
 
+export function retryDelay(header: string | null, attempt: number, now = Date.now()) {
+  const fallback = 2500 * 2 ** attempt
+  if (!header) return fallback
+  const delay = /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header) - now
+  return Number.isNaN(delay) ? fallback : Math.max(fallback, delay)
+}
+
 export function connections(network: Network, signal: AbortSignal) {
   const { index, operators } = sources[network]
   const explorer = 'https://api.whatsonchain.com/v1/bsv/' + network
   let nextRequest = 0
+  let retries = 4
+  let limited = false
   // Header, spend and raw transaction requests share the same anonymous quota.
   async function explorerRead(path: string) {
-    for (let n = 0; n < 2; n++) {
+    if (limited) throw new SourceError('Explorer rate limit reached.')
+    for (let n = 0; n < 3; n++) {
       const start = Math.max(Date.now(), nextRequest)
       nextRequest = start + 1150
       await wait(start - Date.now(), signal)
       const response = await read(explorer + path, signal)
-      if (n === 0 && (response.status === 429 || response.status >= 500)) continue
-      return response
+      if (response.status !== 429 && response.status < 500) return response
+      const delay = retryDelay(response.retryAfter, n)
+      if (n === 2 || retries === 0 || delay > 15000) {
+        limited = response.status === 429 || delay > 15000
+        return response
+      }
+      retries--
+      nextRequest = Math.max(nextRequest, Date.now() + delay)
     }
     throw new SourceError('Explorer unavailable.')
   }
