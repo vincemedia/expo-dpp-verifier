@@ -179,8 +179,8 @@ function Reader() {
         }
       ]
     )
-  const manual = () => {
-    request.current = { text: '', network, exact: false }
+  const manual = (text = '') => {
+    request.current = { text, network, exact: false }
     show('manual')
   }
   const retryManual = () => {
@@ -196,7 +196,7 @@ function Reader() {
       return (
         <Home
           actions={{
-            paste: manual,
+            paste: () => manual(),
             scan,
             history: list,
             info: () => show('about'),
@@ -229,7 +229,7 @@ function Reader() {
     case 'manual':
       return <Manual key={entryRevision} {...args} initial={request.current.text} exactMode={request.current.exact} />
     case 'scan':
-      return <Scan {...args} paste={manual} />
+      return <Scan {...args} paste={() => manual()} review={manual} />
     case 'about':
       return <About {...args} />
     case 'history':

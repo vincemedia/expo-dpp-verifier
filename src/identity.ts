@@ -6,6 +6,16 @@ const resolvers = new Set(['dpp.bsvblockchain.tech', 'dpp.bsvb.net', 'dpp-proof.
 export class InputError extends Error {}
 export class EvidenceError extends Error {}
 export const maxLinkLength = 1024
+export function photoPassport(codes: readonly { data: string }[]) {
+  if (!codes.length) throw new InputError('No QR code found. Try a clearer photo with the code filling the frame.')
+  if (codes.length !== 1)
+    throw new InputError('More than one code found. Crop the photo to one product QR code and try again.')
+  try {
+    return parseInput(codes[0]!.data).requested
+  } catch {
+    throw new InputError('This QR code isn’t a supported passport link. No data was sent.')
+  }
+}
 export type Identity = {
   requested: string
   exact?: string

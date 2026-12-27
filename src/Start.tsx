@@ -4,6 +4,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera'
 import * as Clipboard from 'expo-clipboard'
 import {
   ScanLine,
+  Image as Photo,
   ClipboardPaste,
   CircleX,
   Barcode,
@@ -41,6 +42,7 @@ import {
   Fold
 } from './ui'
 import { PassportArt } from './PassportArt'
+import { choosePassportPhoto } from './photo'
 
 type StartActions = { scan: () => void; paste: () => void; history: () => void; info: () => void; sample: () => void }
 export function Home({
@@ -316,23 +318,55 @@ export function Manual({
 export function Scan({
   back,
   paste,
+  review,
   check,
   network
 }: {
   back: () => void
   paste: () => void
+  review: (link: string) => void
   check: Check
   network: Network
 }) {
   const c = useColors(),
     [permission, ask, refresh] = useCameraPermissions(),
+    [picking, setPicking] = useState(false),
+    mounted = useRef(true),
     [torch, light] = useState(false),
     [error, setError] = useState(''),
     held = useRef(false),
     camera = useRef<CameraView>(null)
   const unavailable = () => {
     light(false)
-    setError('The rear camera is unavailable. You can paste a link instead.')
+    setError('The rear camera is unavailable. Choose a photo or paste a link instead.')
+  }
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  const choose = async () => {
+    if (picking) return
+    held.current = true
+    light(false)
+    setPicking(true)
+    try {
+      const link = await choosePassportPhoto()
+      if (mounted.current && link) review(link)
+    } catch (e) {
+      if (mounted.current)
+        setError(
+          e instanceof InputError
+            ? e.message
+            : 'Could not read this photo. Try a screenshot or paste the passport link.'
+        )
+    } finally {
+      if (mounted.current) {
+        held.current = false
+        setPicking(false)
+      }
+    }
   }
   const onReady = async () => {
     // iOS also reports a ready view when there is no rear capture device.
@@ -370,7 +404,12 @@ export function Scan({
   }
   return (
     <Page header={<Header title="Scan QR code" back={back} />}>
-      {!permission ? (
+      {picking ? (
+        <Panel style={{ alignItems: 'center', gap: 12 }}>
+          <ActivityIndicator color={c.brand} />
+          <T kind="label">Reading QR code on this device…</T>
+        </Panel>
+      ) : !permission ? (
         <ActivityIndicator color={c.brand} />
       ) : permission.granted && !error ? (
         <>
@@ -446,7 +485,8 @@ export function Scan({
           )}
         </Panel>
       )}
-      <Button icon={Keyboard} secondary label="Paste or type a link" onPress={paste} />
+      <Button icon={Photo} secondary label="Choose a photo or screenshot" disabled={picking} onPress={choose} />
+      <Button icon={Keyboard} secondary label="Paste or type a link" disabled={picking} onPress={paste} />
     </Page>
   )
 }

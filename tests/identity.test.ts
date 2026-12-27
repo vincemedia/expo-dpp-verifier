@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseInput, bindSubject, SAMPLE, SIGNED_SAMPLE, SAMPLE_KEY } from '../src/identity'
+import { photoPassport, parseInput, bindSubject, SAMPLE, SIGNED_SAMPLE, SAMPLE_KEY } from '../src/identity'
 test('page address is distinct from signed ID and only its exact item can resolve', () => {
   const i = parseInput(SAMPLE + '?private=ignored#abc')
   assert.equal(i.requested, SAMPLE)
@@ -70,4 +70,13 @@ test('external links can only prefill one supported public identifier and strip 
 test('exact ID entry cannot forward URL credentials to the public index', () => {
   assert.throws(() => exactInput('https://name:password@shop.example/record'))
   assert.equal(exactInput('urn:example:public').exact, 'urn:example:public')
+})
+
+test('photo import requires one supported QR and strips private parameters before review', () => {
+  assert.equal(photoPassport([{ data: SAMPLE + '?token=private#hidden' }]), SAMPLE)
+  assert.equal(photoPassport([{ data: SAMPLE_KEY }]), SAMPLE_KEY)
+  assert.throws(() => photoPassport([]), /No QR code/)
+  assert.throws(() => photoPassport([{ data: SAMPLE }, { data: SIGNED_SAMPLE }]), /More than one/)
+  assert.throws(() => photoPassport([{ data: 'https://example.com/' }]), /supported passport/)
+  assert.throws(() => photoPassport([{ data: 'urn:example:public' }]), /supported passport/)
 })

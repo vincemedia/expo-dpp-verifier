@@ -29,6 +29,14 @@
     },
     "plugins": [
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo or screenshot to read a passport QR code on this device.",
+          "cameraPermission": "Scan a QR code to check its product passport.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Scan a QR code to check its product passport.",
