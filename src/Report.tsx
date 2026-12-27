@@ -30,7 +30,7 @@ import {
 } from 'lucide-react-native'
 import { identify } from './identity'
 import { searchHistory } from './history'
-import { recheckSummary } from './findings'
+import { labelDifference, recheckSummary, shareSummary } from './findings'
 import { transactionUrl } from './sources'
 import { core, outcome, statusOf, type Finding, type Result } from './verify'
 import { descriptions, labels, limit, freshness, exportReport, titles, explanation } from './findings'
@@ -85,9 +85,19 @@ function CheckRow({ r, id }: { r: Result; id: Finding }) {
         ))}
       {check?.scope?.stateIndex != null && <T kind="small">Entry {check.scope.stateIndex + 1}</T>}
       {!!check?.evidenceRefs.length && (
-        <T kind="caption" color={c.dim}>
-          {check.evidenceRefs.length} evidence references in the export
-        </T>
+        <Fold icon={Database} title={'Evidence references · ' + check.evidenceRefs.length}>
+          {check.evidenceRefs.map((ref, index) => {
+            const entry = r.entries.findIndex(e => e.id + ':' + e.out === ref || e.id === ref)
+            return (
+              <Value
+                key={index}
+                label={entry === -1 ? 'Reference ' + (index + 1) : 'Journey entry ' + (entry + 1)}
+                value={ref}
+                copy
+              />
+            )
+          })}
+        </Fold>
       )}
     </Fold>
   )
@@ -279,7 +289,8 @@ function LabelCheck({ serial }: { serial: string }) {
   const [entered, setEntered] = useState('')
   const [compared, setCompared] = useState(false)
   const [focused, focus] = useState(false)
-  const matches = entered === serial
+  const difference = compared ? labelDifference(serial, entered) : undefined
+  const matches = !difference
   const color = matches ? c.success : c.danger
   const Status = matches ? CircleCheck : CircleX
   const compare = () => {
@@ -336,7 +347,7 @@ function LabelCheck({ serial }: { serial: string }) {
           <T kind="small" style={grow} color={color}>
             {matches
               ? 'The label matches the passport ID. A copied label can also match.'
-              : 'Check the characters again. If they differ, this passport may belong to another item.'}
+              : difference + ' Check the label again. This may be a different item.'}
           </T>
         </View>
       ) : (
@@ -411,7 +422,7 @@ function TransactionLink({ network, id }: { network: Result['network']; id: stri
   }
   return <Button secondary icon={ExternalLink} label="View on WhatsOnChain" onPress={open} />
 }
-function Journey({ r }: { r: Result }) {
+function Journey({ r, previous }: { r: Result; previous?: Result }) {
   const c = useColors()
   return (
     <Panel style={{ paddingVertical: 6, gap: 0 }}>
@@ -450,9 +461,17 @@ function Journey({ r }: { r: Result }) {
                     ? 'Passport transferred'
                     : e.note || 'Record updated'
             }
-            subtitle={stamp(e.time)}
+            subtitle={[
+              previous && i >= previous.entries.length ? 'New' : '',
+              stamp(e.time),
+              e.copy === 'fail' ? 'Copy differs' : e.copy === 'unknown' ? 'Copy unavailable' : ''
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            color={e.copy === 'fail' ? c.danger : e.copy === 'unknown' ? c.warning : undefined}
           >
             <Value label="Operation" value={e.op} />
+            {e.note && e.op !== 'UPDATE' && <Value label="Recorded note" value={e.note} />}
             {e.block != null && <Value label="Block height" value={String(e.block)} />}
             <Value label="Transaction ID" value={e.id} copy />
             <Value label="Passport output" value={String(e.out)} />
@@ -494,6 +513,13 @@ export function Report({
   const passed = core.filter(id => statusOf(r, id) === 'pass').length
   const state = r.report.observations.latestState
   const share = () => shareReport(r, saved)
+  const summary = async () => {
+    try {
+      await Share.share({ message: shareSummary(r, saved) })
+    } catch {
+      Alert.alert('Could not share the summary', 'Try again or check your device’s sharing settings.')
+    }
+  }
   return (
     <View style={grow}>
       <View
@@ -579,6 +605,16 @@ export function Report({
           {!saved && outcome(r) === 'partial' && (
             <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
           )}
+          {r.entries.at(-1)?.op === 'RETIRE' && (
+            <Panel style={{ backgroundColor: c.cream, gap: 6 }}>
+              <T color={c.warning} kind="label">
+                Passport retired
+              </T>
+              <T kind="small">
+                The last supplied entry records retirement. Ask the issuer before relying on this passport.
+              </T>
+            </Panel>
+          )}
           <Identity r={r} />
           <View style={{ ...row, alignItems: 'flex-start' }}>
             <Info color={c.dim} size={18} />
@@ -590,7 +626,7 @@ export function Report({
           <Checks r={r} ids={core} />
           <Button secondary label="Full evidence report" icon={FileText} onPress={() => setFull(true)} />
           <T kind="heading">Product journey</T>
-          <Journey r={r} />
+          <Journey r={r} previous={previous} />
           <View style={{ ...row, alignItems: 'flex-start' }}>
             <Layers color={c.dim} size={18} />
             <T kind="small" style={grow} color={c.dim}>
@@ -601,7 +637,15 @@ export function Report({
           <T kind="small" color={c.dim}>
             {limit}
           </T>
-          <Button secondary icon={Share2} label="Share JSON report" onPress={share} />
+          <Panel style={{ gap: 10 }}>
+            <T kind="heading">Share this check</T>
+            <T kind="small" color={c.dim}>
+              The summary includes the product name and results. The full report also includes public identifiers and
+              transaction details.
+            </T>
+            <Button secondary icon={Share2} label="Share text summary" onPress={summary} />
+            <Button secondary icon={FileText} label="Share JSON report" onPress={share} />
+          </Panel>
           <Button icon={ShieldCheck} label="Check another passport" onPress={another} />
           {stored && (
             <Tap label="Delete saved report" onPress={remove} style={row}>
@@ -664,6 +708,14 @@ function Evidence({ r, saved, back, share }: { r: Result; saved: boolean; back: 
             value={r.policyVersion ? 'Version ' + r.policyVersion : 'Unavailable'}
           />
           <Value label="Headers, spend status and copies" value="WhatsOnChain" />
+          <Value label="Latest status at check time" value={freshness[r.report.observations.latestState]} />
+          {r.report.suppliedTip && (
+            <Value
+              label="Last inspected output"
+              value={r.report.suppliedTip.txid + ':' + r.report.suppliedTip.outputIndex}
+              copy
+            />
+          )}
           <Value label="Protocol" value="@bsv/dpp-protocol 0.3.0-beta.14" />
         </Fold>
       </Panel>

@@ -121,6 +121,7 @@ function readable(r: Result) {
         c =>
           validStatus.has(c.status) &&
           Array.isArray(c.evidenceRefs) &&
+          c.evidenceRefs.every(isText) &&
           (c.reasonCode == null || isText(c.reasonCode)) &&
           (c.scope?.stateIndex == null || Number.isSafeInteger(c.scope.stateIndex))
       ) &&

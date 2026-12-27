@@ -289,3 +289,36 @@ test('history search combines terms and offline matches respect network, host an
     undefined
   )
 })
+
+import { labelDifference, shareSummary } from '../src/findings'
+test('the text summary includes time, limits and check outcomes without exporting identifiers', async () => {
+  const result = await run()
+  const summary = shareSummary(result, true)
+  assert.ok(summary.includes('Saved check · ' + result.report.checkedAt))
+  assert.ok(summary.includes('5 of 5 passed'))
+  assert.match(summary, /physical authenticity remain unverified/)
+  for (const field of [
+    result.requested,
+    result.subject,
+    '792B7797E3D8',
+    result.entries[0]!.id,
+    result.entries[0]!.actor
+  ])
+    assert.equal(summary.includes(field), false)
+  const failed = await run({ copy: async () => 'deadbeef' })
+  assert.match(shareSummary(failed, false), /Transaction copies — Failed/)
+  assert.match(shareSummary(failed, false), /Checks failed/)
+})
+test('comparison reports the first exact difference and preserves meaningful spaces, case and zeros', () => {
+  assert.equal(labelDifference('001A', '001A'), undefined)
+  assert.match(labelDifference('001A', '001a')!, /character 4/)
+  assert.match(labelDifference('001A', '01A')!, /character 2/)
+  assert.match(labelDifference('001A', '001A ')!, /Extra/)
+  assert.match(labelDifference('A B', 'A ')!, /shorter/)
+})
+test('saved evidence references must be displayable strings', async () => {
+  const result = await run()
+  const check = result.report.checks.find(c => c.name === 'inclusion')!
+  Object.assign(check, { evidenceRefs: [{}] })
+  assert.deepEqual(readHistory(JSON.stringify([result])), [])
+})

@@ -79,6 +79,33 @@ export const freshness = {
   conflicting: 'The sources disagree about the latest record.'
 }
 export const limit = 'These checks cannot establish physical authenticity, ownership or regulatory compliance.'
+export function labelDifference(expected: string, entered: string) {
+  const actual = Array.from(entered)
+  const target = Array.from(expected)
+  const position = target.findIndex((char, index) => char !== actual[index])
+  if (position === -1 && actual.length === target.length) return
+  if (position === -1) return 'Extra characters after position ' + target.length + '.'
+  if (position === actual.length) return 'The printed serial you entered is shorter than the passport serial.'
+  return 'First difference at character ' + (position + 1) + '.'
+}
+
+export function shareSummary(r: Result, saved: boolean) {
+  const passed = core.filter(id => statusOf(r, id) === 'pass').length
+  return [
+    'Passcheck · ' + (r.sample ? 'Sample · ' : '') + r.name,
+    (saved ? 'Saved check' : 'Checked') +
+      ' · ' +
+      r.report.checkedAt +
+      ' · ' +
+      (r.network === 'main' ? 'Mainnet' : 'Testnet'),
+    titles[outcome(r)] + ' · ' + passed + ' of ' + core.length + ' passed',
+    ...core.map(id => descriptions[id][0] + ' — ' + labels[statusOf(r, id)]),
+    r.entries.length + (r.entries.length === 1 ? ' journey entry' : ' journey entries'),
+    ...(r.entries.at(-1)?.op === 'RETIRE' ? ['Last recorded event · Passport retired'] : []),
+    freshness[r.report.observations.latestState],
+    'Issuer authority, product claims and physical authenticity remain unverified.'
+  ].join('\n')
+}
 // Only called after verification has established continuity with the previous history.
 export function recheckSummary(previous: Result, current: Result) {
   const added = current.entries.length - previous.entries.length
