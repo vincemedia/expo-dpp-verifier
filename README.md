@@ -30,9 +30,13 @@ The five history checks cover author signatures, the signed publisher policy at 
 
 **Full evidence report** shows all 16 findings from [the working draft](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/spec/verification.md). The reader checks token history for record versions 1 and 2. It does not retrieve separate credential, claim, anchor or private acceptance packages, validate product profiles, or supply an issuer authority list. Missing evidence stays visible. In particular, successful checks cannot establish the authenticity of a physical item, legal ownership or regulatory compliance. The public index may omit entries, the header and copy checks rely on the same explorer, and a label can be copied.
 
+## Trust model
+
+Passcheck is a read-only native app. Users trust the installed bundle to run the checks and display the result accurately. It has no wallet permissions, grouped grants, keys, payment or signing paths. Neither the app nor an index can move a user's funds through Passcheck. The reader never submits transactions or decides payment finality. A zero-confirmation entry lacks the block proof required for a passing inclusion check. The app relies on public headers and does not model miner collusion or verify the entire header chain. The index and explorer can withhold data, disagree or be unavailable. A cached report is a local snapshot with no independent signature.
+
 ## Privacy and offline use
 
-The selected index receives the public identifier and supplies its signed policy. WhatsOnChain receives block heights and transaction references. Neither receives camera images. Use only public identifiers. Up to 20 recent reports are stored in the app's local AsyncStorage, subject to a size limit. History is unencrypted and can be cleared or individually deleted. A saved report is a dated observation. A fresh check needs internet access. Sharing sends a JSON report containing the public identifiers, journey, transaction references, checks and observation times to the destination you choose. It is not a signed certificate or an independently replayable evidence package.
+The selected index receives the public identifier and supplies its signed policy. WhatsOnChain receives block heights and transaction references. Neither receives camera images. Use only public identifiers. Up to 20 recent reports are stored in the app's local AsyncStorage, subject to a size limit. History is unencrypted and can be cleared or individually deleted. A saved report is a dated observation. A fresh check needs internet access. Sharing sends a JSON report containing the public identifiers, journey, transaction references, checks and observation times to the destination you choose. The app removes its temporary share files when deleting a report and cleans up files older than a day on startup. Copies saved by other apps are outside its control. The export is not a signed certificate or an independently replayable evidence package.
 
 ## Verify the build
 
@@ -41,6 +45,8 @@ npm run check
 npm test
 npm run test:live
 ```
+
+The npm overrides are scoped to Expo fingerprinting and SVG selector parsing. They pin patched versions of minimatch and css-select beyond their parents' declared ranges. Recheck both native bundles, fingerprint generation and the SVG adapter after changing them. Remove the overrides when the upstream dependencies include those fixes.
 
 The offline suite includes the 20 unmodified [evidence v2 vectors](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/fixtures/evidence-v2.json) and recorded public Hearth 10 index data under tests/fixtures. The live test uses the real index, signed publisher policy and explorer. It expects the historical three-entry sample and all five checks to pass. Services and records may change. The app does not import test fixtures.
 
