@@ -37,6 +37,7 @@ import {
   type LucideIcon,
   History
 } from 'lucide-react-native'
+import { t } from './locale'
 import { ProductArt } from './ProductArt'
 import { ShareCard } from './ShareCard'
 import { Offline } from './Offline'
@@ -231,10 +232,10 @@ export function PastRow({ r, open, remove }: { r: Result; open: () => void; remo
       >
         {r.sample ? <ProductImage size={54} /> : <ProductArt r={r} size={54} />}
         <View style={grow}>
-          <T kind="label" lines={1}>
+          <T raw kind="label" lines={1}>
             {r.name}
           </T>
-          <T kind="caption" lines={1} color={c.dim}>
+          <T raw kind="caption" lines={1} color={c.dim}>
             {r.network === 'test' ? 'Testnet · ' : ''}
             {id.serial ?? r.subject}
           </T>
@@ -353,8 +354,8 @@ export function HistoryPage({
               <Search size={20} color={focused ? c.brand : c.dim} />
               <TextInput
                 testID="history-search"
-                accessibilityLabel="Search saved reports"
-                placeholder="Name, serial or product code"
+                accessibilityLabel={t('Search saved reports')}
+                placeholder={t('Name, serial or product code')}
                 placeholderTextColor={c.dim}
                 value={query}
                 onChangeText={setQuery}
@@ -484,8 +485,8 @@ function LabelCheck({ serial, sample }: { serial: string; sample: boolean }) {
       </T>
       <TextInput
         testID="label-serial"
-        accessibilityLabel="Serial on the product"
-        placeholder="Serial on the product"
+        accessibilityLabel={t('Serial on the product')}
+        placeholder={t('Serial on the product')}
         placeholderTextColor={c.dim}
         autoComplete="off"
         autoCorrect={false}
@@ -559,12 +560,12 @@ function Identity({ r }: { r: Result }) {
           <T kind="tag" color={r.sample ? c.sample : c.brand}>
             {r.sample ? 'FICTIONAL SAMPLE' : r.network === 'main' ? 'PRODUCT' : 'TEST PASSPORT'}
           </T>
-          <T kind="heading" lines={3}>
+          <T raw kind="heading" lines={3}>
             {r.name}
           </T>
           {id.serial && (
             <T kind="mono" color={c.dim}>
-              Serial · {id.serial}
+              {t('Serial')} · {id.serial}
             </T>
           )}
         </View>
@@ -660,6 +661,7 @@ function Journey({ r, previous }: { r: Result; previous?: Result }) {
               </View>
             }
             title={journeyTitle(e)}
+            rawTitle={!!e.note && e.op === 'UPDATE'}
             subtitle={[
               previous && i >= previous.entries.length ? 'New' : '',
               stamp(e.time),
@@ -795,7 +797,7 @@ export function Report({
           {saved && (
             <Panel style={{ gap: 6, backgroundColor: c.cream }}>
               <T kind="label" color={c.warning}>
-                Saved report · {stamp(r.report.checkedAt)}
+                {t('Saved report')} · {stamp(r.report.checkedAt)}
               </T>
               <T kind="small">You’re viewing an earlier check. New updates may be missing.</T>
               <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
@@ -852,7 +854,7 @@ export function Report({
             </View>
             {!saved && (
               <T kind="caption" color={c.dim}>
-                Checked on this device · {stamp(r.report.checkedAt)}
+                {t('Checked on this device')} · {stamp(r.report.checkedAt)}
               </T>
             )}
           </Panel>
@@ -967,7 +969,9 @@ function Evidence({ r, saved, back, share }: { r: Result; saved: boolean; back: 
   return (
     <Page header={<Header title="Evidence report" back={back} />}>
       <View style={{ gap: 4 }}>
-        <T kind="heading">{r.name}</T>
+        <T raw kind="heading">
+          {r.name}
+        </T>
         <T kind="small" color={c.dim}>
           {saved ? 'Saved · ' : ''}
           {stamp(r.report.checkedAt)} · {r.network === 'main' ? 'Mainnet' : 'Testnet'}

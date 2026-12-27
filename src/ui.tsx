@@ -17,6 +17,7 @@ import {
   type StyleProp,
   type ViewStyle
 } from 'react-native'
+import { t, language } from './locale'
 import { Image } from 'expo-image'
 import { ArrowLeft, ChevronDown, ChevronRight, Check, Copy, type LucideIcon } from 'lucide-react-native'
 import * as Clipboard from 'expo-clipboard'
@@ -85,6 +86,7 @@ const sizes = {
 export function T({
   children,
   kind = 'body',
+  raw = false,
   color,
   style,
   selectable = false,
@@ -92,6 +94,7 @@ export function T({
   lines
 }: {
   children: ReactNode
+  raw?: boolean
   kind?: keyof typeof sizes
   color?: string
   style?: TextStyle
@@ -123,7 +126,9 @@ export function T({
         ...style
       }}
     >
-      {children}
+      {raw || kind === 'mono'
+        ? children
+        : React.Children.map(children, child => (typeof child === 'string' ? t(child) : child))}
     </Text>
   )
 }
@@ -143,7 +148,7 @@ export function Tap({
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      accessibilityLabel={label}
+      accessibilityLabel={t(label)}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled, selected, expanded }}
       onFocus={() => focus(true)}
@@ -296,6 +301,7 @@ export function Page({ header, children }: { header: ReactNode; children: ReactN
 export function Fold({
   icon: Icon,
   title,
+  rawTitle = false,
   subtitle,
   inlineStatus,
   leading,
@@ -305,6 +311,7 @@ export function Fold({
 }: {
   icon: LucideIcon
   title: string
+  rawTitle?: boolean
   subtitle?: string
   inlineStatus?: boolean
   leading?: ReactNode
@@ -320,14 +327,16 @@ export function Fold({
   return (
     <View>
       <Tap
-        label={title + (subtitle ? ', ' + subtitle : '')}
+        label={(rawTitle ? title : t(title)) + (subtitle ? ', ' + t(subtitle) : '')}
         expanded={show}
         onPress={() => set(!show)}
         style={{ ...row, minHeight: 53, paddingVertical: 8 }}
       >
         {leading ?? <Icon size={21} color={color ?? c.brand} strokeWidth={1.9} />}
         <View style={grow}>
-          <T kind="label">{title}</T>
+          <T raw={rawTitle} kind="label">
+            {title}
+          </T>
           {subtitle && !compact && (
             <T kind="small" color={color ?? c.dim}>
               {subtitle}
@@ -388,7 +397,7 @@ export function Value({ label, value, copy = false }: { label: string; value: st
         <T kind="caption" color={c.dim}>
           {label}
         </T>
-        <T selectable kind={copy ? 'mono' : 'body'}>
+        <T raw selectable kind={copy ? 'mono' : 'body'}>
           {value}
         </T>
       </View>
@@ -399,7 +408,7 @@ export function Value({ label, value, copy = false }: { label: string; value: st
 export function stamp(iso: string, dateOnly = false) {
   const d = new Date(iso)
   if (!Number.isFinite(d.getTime())) return 'Date unavailable'
-  return d.toLocaleString('en-GB', {
+  return d.toLocaleString(language() === 'en' ? 'en-GB' : language(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

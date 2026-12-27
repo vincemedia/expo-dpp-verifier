@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { View, Platform, TextInput, Linking, AppState, useWindowDimensions, ActivityIndicator } from 'react-native'
 import * as Haptics from 'expo-haptics'
+import { t } from './locale'
 import { Offline } from './Offline'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import * as Clipboard from 'expo-clipboard'
@@ -374,7 +375,7 @@ export function Manual({
         <TextInput
           ref={field}
           testID="passport-input"
-          accessibilityLabel={exact ? 'Passport ID' : 'Passport link'}
+          accessibilityLabel={t(exact ? 'Passport ID' : 'Passport link')}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType={exact ? 'default' : 'url'}

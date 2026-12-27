@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { t } from './locale'
 import { useMotion } from './EmptyArt'
 import { Animated, ActivityIndicator, View } from 'react-native'
 import { Check, Circle, X } from 'lucide-react-native'
@@ -50,7 +51,8 @@ export function Checking({
         </View>
         <View style={{ alignItems: 'center', gap: 6 }}>
           <T kind="tag" color={c.brand}>
-            {network === 'test' ? 'TEST MODE · ' : ''}STEP {stage.n + 1} OF {steps.length}
+            {network === 'test' ? 'TEST MODE · ' : ''}
+            {t('STEP')} {stage.n + 1} {t('OF')} {steps.length}
           </T>
           <T kind="heading" style={{ textAlign: 'center' }}>
             Checking on this device
@@ -66,7 +68,7 @@ export function Checking({
                 accessible
                 accessibilityLiveRegion={active ? 'polite' : 'none'}
                 accessibilityLabel={
-                  (done ? 'Completed step. ' : active ? 'In progress. ' : 'Next. ') + (active ? stage.label : label)
+                  (done ? 'Completed step. ' : active ? 'In progress. ' : 'Next. ') + t(active ? stage.label : label)
                 }
                 style={{ ...row, paddingVertical: 11 }}
               >

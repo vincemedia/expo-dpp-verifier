@@ -55,6 +55,15 @@
             "backgroundColor": "#0E1020"
           }
         }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "android": ["en", "nl", "de", "fr", "es"],
+            "ios": ["en", "nl", "de", "fr", "es"]
+          }
+        }
       ]
     ]
   }

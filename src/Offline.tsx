@@ -68,7 +68,7 @@ export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
               ? 'Offline check failed'
               : 'Offline check · Limited result'}
           </T>
-          <T>{result.name}</T>
+          <T raw>{result.name}</T>
           <Value label={result.network === 'test' ? 'Testnet' : 'Mainnet'} value={result.subject} />
           <T kind="small">The file supplied this ID. Compare it with the original label.</T>
           {([...core, 'subjectBinding', 'recordEncoding', 'schema', 'issuerAuthority'] as const).map(key => (

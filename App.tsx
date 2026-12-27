@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { useLocales } from 'expo-localization'
+import { refreshLanguage, t } from './src/locale'
 import { ActivityIndicator, Alert, BackHandler, Keyboard, Linking, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
@@ -180,12 +182,12 @@ function Reader() {
   }
   const remove = (r?: Result) =>
     Alert.alert(
-      r ? 'Delete this report?' : 'Clear all history?',
-      'This removes the saved results from this device. Public records stay unchanged.',
+      t(r ? 'Delete this report?' : 'Clear all history?'),
+      t('This removes the saved results from this device. Public records stay unchanged.'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('Delete'),
           style: 'destructive',
           onPress: () => {
             pruneExports(true)
@@ -369,6 +371,7 @@ function Reader() {
   }
 }
 export default function App() {
+  refreshLanguage(useLocales()[0]?.languageCode)
   const c = useColors()
   return (
     <SafeAreaProvider>
