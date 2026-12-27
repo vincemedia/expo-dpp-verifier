@@ -1,5 +1,7 @@
 # Pilot a verifier with your organisation
 
+[All guides](README.md) · [Measured results](operations.md#measured-performance) · [Live demo](https://vincemedia.github.io/expo-dpp-verifier/)
+
 Run these exercises before treating the starter as ready for your workflow. Each target is a proposed pilot criterion. No external participant results are implied. Use fictional or approved public data, obtain consent, and record anonymous observations.
 
 ## Can an unfamiliar developer integrate it in 30 minutes?
@@ -31,3 +33,7 @@ Starting targets for a pilot are scanner ready under 500 ms when warm, saved rep
 | Session | OS or runtime | Task and scope | Time to first useful content | Time to decision | Needed help | Correct explanation | Next change |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Anonymous ID | | | | | | | |
+
+## Publish pilot findings
+
+Keep names, links, order numbers and product identifiers out of the public record. Get approval for any quotations or case study. Include the build revision and date, how many people attempted each task, how many completed it unaided, how many mistook an intact record for a genuine product, and which actions they chose. Report dropouts and source failures. Keep participant timings separate from automated network measurements. Link the approved findings from [Pilot results](operations.md#pilot-results).

@@ -1,5 +1,7 @@
 # Passcheck mobile QA
 
+[All guides](README.md) · [Live demo](https://vincemedia.github.io/expo-dpp-verifier/)
+
 ## Verifier integration checks
 
 After a successful Hearth 10 check, run [the workflow test](../e2e/purpose.yaml) on a simulator with the sample in recent reports. It selects warehouse receiving, checks the hold guidance, enters a mismatched serial and confirms the warning. The scenario passed on iPhone 17 Pro and the Android API 36 emulator.
@@ -142,7 +144,7 @@ The security regression tests cover a missing spend with no matching transaction
 
 Bopen’s code audit scanned the tracked project files for secrets, debug calls and outstanding code annotations. The first run flagged three console calls in the live test. The repeat scan and `npm audit` reported zero findings. These checks cover known patterns and advisories. They cannot establish that the app is free of vulnerabilities.
 
-The local BSV guardrail check initially reported one documentation warning, G-34. The [trust model](../README.md#trust-model) now describes the installed bundle, public sources, inclusion requirements and money boundaries. The repeat check reported zero errors and zero warnings. There is no wallet custody shape or contract in this reader.
+The local BSV guardrail check initially reported one documentation warning, G-34. The [trust model](verification.md#trust-model) now describes the installed bundle, public sources, inclusion requirements and money boundaries. The repeat check reported zero errors and zero warnings. There is no wallet custody shape or contract in this reader.
 
 | Manual checks | Result |
 | --- | --- |
@@ -215,3 +217,15 @@ The automated scan of the repository reported zero errors and zero warnings. Aut
 | G-35, G-37, G-38 | No payment channels. |
 
 Also test the production reverse proxy and public landing page, physical camera scans, printed stock, administrator access controls, recovery from backups and independently reviewed issuer grants.
+
+## Hosted walkthrough
+
+On 28 December 2026 the [public reader](https://vincemedia.github.io/expo-dpp-verifier/) served the deployed HTML, CSS and JavaScript from the project subdirectory. The walkthrough below passed in Google Chrome at a 390 × 844 viewport against the live public sample. The expected outcome depends on current evidence.
+
+1. Choose **Check the sample passport**. Confirm that the five history checks pass and issuer authority stays unconfirmed. Verify that the information fits without horizontal scrolling.
+2. Select **Try a mismatch**. The serial changes by one digit, the label warning appears and the same five history checks still pass.
+3. Switch to **Warehouse receiving**. The advice should say to hold the delivery. Choose **Inspect the findings** and check the expanded sections.
+4. Save both downloads. In the report, confirm that `localGuidance` records the receiving workflow and mismatch. In the evidence file, confirm that the three original signed records remain available for replay without the user's comparison.
+5. Choose **Check another passport**. An unrelated URL must leave no previous findings visible. Cancel a new check and confirm that a late response cannot replace the entry screen.
+
+Run the [three developer examples](../examples/README.md) separately. The automated receipt test uses an in-memory Studio database. It stages the same two fictional rows twice and checks for one batch, no private cost and no issued items.

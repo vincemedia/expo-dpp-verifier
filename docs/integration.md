@@ -1,5 +1,7 @@
 # Bring Passcheck into your product
 
+[All guides](README.md) · [Live demo](https://vincemedia.github.io/expo-dpp-verifier/)
+
 Start with a single label. Decide what your user needs to do, who can approve an issuer and what evidence is required. Keep every unknown visible. A verified history can still describe a different physical item.
 
 ## Choose a surface
@@ -8,7 +10,7 @@ Start with a single label. Decide what your user needs to do, who can approve an
 | --- | --- | --- |
 | Check a link without installing an app | `npm run build:web` | Static [browser reader](../packages/verifier-web) in `dist/web` |
 | Embed verification in TypeScript | `npm run build:packages` | Three locally installable npm tarballs in `dist/packages` |
-| Add a scanner, offline history or serial recognition | [Run the Expo app](../README.md#run-the-mobile-app) | iOS and Android reader |
+| Add a scanner, offline history or serial recognition | [Run the Expo app](setup.md#run-the-mobile-app) | iOS and Android reader |
 | Create a draft, add a repair and scan it | [Run Studio](../issuer/README.md) | Separate issuer workspace |
 
 Build with Node 24 after `npm ci`. The build scripts use the shell environment. Export public configuration before building. Run `npm run test:packages` for a clean external TypeScript install and offline replay of the three-entry fixture. These packages are local build outputs. No registry account is needed.
@@ -91,7 +93,7 @@ The common checks require a complete passing history, matching subject, known is
 
 ## Signed issuer directories
 
-For small pilots use the [bundled directory](../README.md#2-configure-issuer-authority). To update grants without rebuilding, pin the directory signing public key independently of the issuer and the passport. The snapshot format below belongs to this starter. It does not confer BSVA endorsement.
+For small pilots use the [bundled directory](configure.md#2-configure-issuer-authority). To update grants without rebuilding, pin the directory signing public key independently of the issuer and the passport. The snapshot format below belongs to this starter. It does not confer BSVA endorsement.
 
 ```dotenv
 EXPO_PUBLIC_TRUST_SOURCES='[{"id":"makers","url":"https://trust.example/directory.json","signer":"<compressed-public-key>","minimumVersion":7}]'

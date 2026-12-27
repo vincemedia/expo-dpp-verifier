@@ -1,10 +1,12 @@
 # Release checklist
 
+[All guides](README.md) · [Live demo](https://vincemedia.github.io/expo-dpp-verifier/)
+
 Passcheck · com.vincemedia.dppverifier on both platforms · passcheck scheme
 
 ## Build and sign
 
-Pushes to main and pull requests run the [GitHub workflow](../.github/workflows/check.yml) on Node 24. It generates pinned validators, checks types, runs local tests and bundles both platforms. Dispatch it manually for a test APK and a simulator app signed with Xcode’s local simulator identity. The workflow verifies the embedded [Quick Scan extension](../README.md#quick-scan) and the app signature before packaging. Local Expo prebuild uses a debug Android key. Never upload that APK to a store.
+Pushes to main and pull requests run the [GitHub workflow](../.github/workflows/check.yml) on Node 24. It generates pinned validators, checks types, runs local tests and bundles both platforms. Dispatch it manually for a test APK and a simulator app signed with Xcode’s local simulator identity. The workflow verifies the embedded [Quick Scan extension](setup.md#quick-scan) and the app signature before packaging. Local Expo prebuild uses a debug Android key. Never upload that APK to a store.
 
 The [EAS profiles](../eas.json) separate simulator, internal distribution and store builds. Follow Expo’s [build configuration](https://docs.expo.dev/build/eas-json/) and [managed signing](https://docs.expo.dev/app-signing/managed-credentials/) instructions. From an authorised Expo account link this checkout to its own project. Verify the app ID and the extension ID (the app ID with `.QuickScan` appended), set up remote signing for both platforms, register internal iOS devices and confirm the correct Apple team. Never copy identifiers, keys or provisioning profiles from the original browser app.
 
@@ -43,3 +45,12 @@ Try the fictional Hearth 10 battery without using the camera. No account or wall
 - Use the original phone captures at native resolution for the target devices. Capture the home screen, a live result, a saved date, evidence and a QR preview. Use only the fictional sample. Confirm tablet layouts before advertising tablet support.
 - Run the [device and reader test protocol](qa.md#remaining-human-and-hardware-tests) and record results. Check translations with native speakers. Expert explanations, shared summaries, image cards and machine-readable reports retain English in this build.
 - Confirm public endpoints, pinned policy keys, accepted schemas and issuer grants. Run the positive testnet test with an independently published token history. Never use a registry-only claim or a mainnet result as a substitute.
+
+## Release checklist
+
+- [ ] Pin the target draft and package versions. Compare your verifier against [upstream evidence vectors](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/fixtures/evidence-v2.json) when upgrading.
+- [ ] Document required findings, permitted issuers, retirement handling and what to do when a source is unavailable. Test positive and negative cases against your own labels.
+- [ ] Run a published testnet history through the full flow. Use the [mobile QA guide](qa.md) for real camera, accessibility, offline, cancellation and sharing checks.
+- [ ] Review provider capacity, data retention, exported identifiers, translations and privacy contact details. Replace the draft privacy policy.
+- [ ] Tap Quick Scan on both platforms. Test lock screen access where supported, camera permission denial and the photo fallback.
+- [ ] Set your own app identifiers and signing credentials. Follow the [signing instructions](#build-and-sign) for internal and store builds.

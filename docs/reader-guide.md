@@ -1,6 +1,6 @@
 # Using Passcheck
 
-[First check](#your-first-check) · [Results](#what-the-result-means) · [Screenshots](#a-tour-of-passcheck) · [Questions](#questions-people-ask) · [Developer guide](../README.md)
+[All guides](README.md) · [First check](#your-first-check) · [Results](#what-the-result-means) · [Screenshots](#a-tour-of-passcheck) · [Questions](#questions-people-ask) · [Developer guide](../README.md)
 
 ## What is Passcheck?
 
@@ -69,7 +69,7 @@ Choose **Checking for** to switch between buying, buying second-hand, receiving 
 5. Open **Repair & resale**. Choose [**Ask about a repair**](screenshots/repair.png) to prepare a message for a repair shop, or [**Buying or selling used**](screenshots/resale.png) for a handover note. Check the preview before sharing. Neither action contacts anyone automatically.
 6. Tap [**History checks passed**](screenshots/history-checks.png) to explore the five checks. For the issuer question, open **Full evidence report → Not checked → Issuer authority**.
 
-**No app installed yet?** [Build it locally](../README.md#quickstart) or open the [BSVA web verifier](https://dpp.bsvblockchain.tech/verify) and choose **Try sample** to compare the same public history.
+**No app installed yet?** [Open Passcheck in your browser](https://vincemedia.github.io/expo-dpp-verifier/) and choose **Check the sample passport**. Compare the same public history with [the BSVA reference reader](https://dpp.bsvblockchain.tech/verify).
 
 </td>
 <td width="31%" align="center" valign="middle">
