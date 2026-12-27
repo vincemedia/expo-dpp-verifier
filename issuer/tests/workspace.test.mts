@@ -51,18 +51,19 @@ test('issue, duplicate protection, local verification, reopen, update, recheck, 
       op: 'UPDATE',
       id: first.id,
       tip: first.tip,
-      note: 'Repaired strap',
+      kind: 'repair',
+      note: 'Replaced strap',
       careNote: 'Air dry'
     })
     assert.equal(updated.events.length, 2)
-    assert.equal(updated.events.at(-1)?.note, 'Repaired strap')
+    assert.equal(updated.events.at(-1)?.note, 'Repaired · Replaced strap')
     await assert.rejects(
       w.write({ op: 'UPDATE', id: first.id, tip: first.tip, note: 'Stale', careNote: 'Old' }),
       /newer/
     )
     const r = await w.get(first.id)
     const check = await replayEvidence(bundleFor(r, 'test'), new AbortController().signal)
-    assert.equal(check.entries.at(-1)?.note, 'Repaired strap')
+    assert.equal(check.entries.at(-1)?.note, 'Repaired · Replaced strap')
     assert.equal(statusOf(check, 'schema'), 'pass')
     assert.equal(statusOf(check, 'actorSignatures'), 'pass')
     assert.equal(printAllowed(r, check, 'test'), false)

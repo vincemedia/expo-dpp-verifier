@@ -1,3 +1,4 @@
+import { describeEvent } from './lifecycle'
 import { Beef, Transaction, Utils } from '@bsv/sdk'
 import {
   chainFromBeef,
@@ -245,7 +246,7 @@ export async function verify(
       return { ...answer, result: tipCopy === 'pass' ? 'unspent' : 'unavailable' }
     }
   }
-  const issuer = issuerFor(network, subject)
+  const issuer = issuerFor(network, subject, undefined, findDppOutputs(chain[0]!)[0]!.state.actorIdentityKey)
   const report = await verifyPassportEvidence(
     { tokenHistory: chain },
     {
@@ -276,7 +277,7 @@ export async function verify(
       time: state.timestamp,
       op: state.op,
       actor: state.actorIdentityKey,
-      note: label(object(state.eventData).note) || label(object(state.eventData).reason) || undefined,
+      note: label(describeEvent(object(state.eventData))) || undefined,
       block: tx.merklePath?.blockHeight,
       copy
     })

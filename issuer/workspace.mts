@@ -1,3 +1,4 @@
+import { describeEvent, eventLabel } from '../src/lifecycle.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname, isAbsolute } from 'node:path'
@@ -121,7 +122,7 @@ export function eventNote(entry: PassportRecord['states'][number]) {
   const output = findDppOutputs(Transaction.fromHex(entry.rawTx)).find(o => o.outputIndex === entry.outputIndex)
   if (!output) throw new Problem('This journal entry is missing its passport output.')
   const data = JSON.parse(output.state.eventData)
-  const note = data?.note ?? data?.reason
+  const note = describeEvent(data ?? {})
   return typeof note === 'string' ? note : undefined
 }
 function view(r: PassportRecord) {
@@ -393,12 +394,13 @@ export async function workspace(env: NodeJS.ProcessEnv, filename: string) {
             const note = clean(data.note, 240, 'public event description')
             if (data.op === 'UPDATE') {
               if (record.states.length >= 99) throw new Problem('The final entry is reserved for retirement.')
+              if (data.kind && !eventLabel(data.kind)) throw new Problem('Unsupported lifecycle event.')
               const current = view(record).payload
               result = await writer.update({
                 record,
                 actor: brand,
                 payload: { ...current, careNote: clean(data.careNote, 480, 'care instructions') },
-                eventData: { note }
+                eventData: { note, ...(data.kind && { kind: data.kind }) }
               })
             } else if (data.op === 'RETIRE') result = await writer.retire({ record, actor: brand, reason: note })
             else throw new Problem('Unknown operation.')

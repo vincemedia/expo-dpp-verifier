@@ -309,11 +309,30 @@ async function inspect() {
  ${svg ? btn('qr', printable ? 'Save QR' : 'Save draft QR', 'secondary', 'arrow') : ''}${btn('file', 'Evidence file', 'plain', 'arrow')}${btn('inspect', 'Check again', 'plain', 'check')}</div>
  ${data.live ? `<p class="mono">${h(item.id)}</p><details><summary>Request issuer review</summary><p>Share these public details with your Passcheck distributor. They must confirm your business and signing rights independently.</p>${btn('review-key', 'Save review request', 'secondary', 'arrow')}</details>` : ''}`
 }
+const kinds = {
+  '': 'General update',
+  sale: 'Sale',
+  repair: 'Repair',
+  refurbishment: 'Refurbishment',
+  recycling: 'Recycling'
+}
 function edit(retire) {
   render(
     btn('detail', 'Back to passport', 'plain', 'back') +
       heading(retire ? 'Retire passport' : 'Record an update', selected.payload.name + ' · ' + selected.serial) +
       `<div class="grid"><form class="card" id="${retire ? 'retire' : 'update'}"><div class="fields">
+ ${
+   retire
+     ? ''
+     : `<fieldset class="wide kinds"><legend>What happened?</legend><div class="row">${Object.entries(kinds)
+         .map(
+           ([key, title]) =>
+             `<label><input type="radio" name="kind" value="${key}" ${key ? '' : 'checked'}>${title}</label>`
+         )
+         .join(
+           ''
+         )}</div><small>A sale records an event only. Control stays with the issuer. Recycling keeps this passport open until you retire it.</small></fieldset>`
+ }
  ${notes('note', retire ? 'Why is this passport ending?' : 'What changed?', '', 240)}
  ${retire ? '' : notes('careNote', 'Current care instructions', selected.payload.careNote)}
  </div><div class="actions"><button>${retire ? 'Review retirement' : 'Review update'}</button>${btn('detail', 'Cancel', 'secondary')}</div></form><aside class="stack">${retire ? '<div class="notice">Retirement is permanent. The existing public history stays readable. No further entries can be added.</div>' : ''}${safety()}</aside></div>`
@@ -334,7 +353,8 @@ function review(body) {
     : [
         ['Product', selected.payload.name],
         ['Serial', selected.serial],
-        ['Event', body.note],
+        ['Event', retire ? 'Retirement' : kinds[body.kind || '']],
+        ['Description', body.note],
         ['Care', body.careNote]
       ]
   dialog(

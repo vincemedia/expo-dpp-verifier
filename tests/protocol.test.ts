@@ -598,3 +598,42 @@ test('malformed stored source details and replay files cannot reach native repor
   assert.equal(items.length, 1)
   assert.equal(items[0]!.subject, good.subject)
 })
+
+test('organisation grants require an exact origin and GTIN, and revocation wins over all matching grants', async () => {
+  const sample = await run()
+  const key = sample.entries[0]!.actor
+  const row = {
+    network: 'main',
+    origin: 'https://dpp.bsvb.net',
+    gtin: '09522156492290',
+    name: 'Test manufacturer',
+    key
+  }
+  const group = JSON.stringify([row])
+  assert.deepEqual(issuerFor('main', sample.subject, group)?.keys, [key])
+  for (const subject of [
+    sample.subject + '/other',
+    sample.subject.replace('952', '953'),
+    sample.subject.replace('.net', '.net.example'),
+    sample.subject + '?extra=1'
+  ])
+    assert.equal(issuerFor('main', subject, group), undefined)
+  assert.equal(issuerFor('test', sample.subject, group), undefined)
+  assert.throws(() => issuerFor('main', sample.subject, JSON.stringify([{ ...row, subject: sample.subject }])))
+  const before = process.env.EXPO_PUBLIC_ISSUER_DIRECTORY
+  try {
+    process.env.EXPO_PUBLIC_ISSUER_DIRECTORY = group
+    assert.equal(statusOf(await run(), 'issuerAuthority'), 'pass')
+    const deny = { network: 'main', revoked: true, key }
+    for (const rows of [[row, deny], [deny]]) {
+      process.env.EXPO_PUBLIC_ISSUER_DIRECTORY = JSON.stringify(rows)
+      const r = await run()
+      assert.equal(statusOf(r, 'issuerAuthority'), 'fail')
+      assert.equal(outcome(r), 'failed')
+      assert.equal(r.issuer, undefined)
+    }
+  } finally {
+    if (before === undefined) delete process.env.EXPO_PUBLIC_ISSUER_DIRECTORY
+    else process.env.EXPO_PUBLIC_ISSUER_DIRECTORY = before
+  }
+})

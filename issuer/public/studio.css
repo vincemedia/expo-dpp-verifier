@@ -765,3 +765,36 @@ details {
 h1[tabindex='-1']:focus {
   outline: none;
 }
+.kinds {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.kinds legend {
+  margin-bottom: 10px;
+}
+.kinds label,
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.kinds label {
+  border: 1px solid var(--line);
+  padding: 5px 12px;
+  border-radius: 12px;
+}
+.kinds label:has(:checked) {
+  background: var(--ice);
+  border-color: var(--blue);
+}
+.kinds input,
+.choice input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--blue);
+}
