@@ -24,7 +24,7 @@ export class NotFound extends Error {}
 export function cancelled(signal: AbortSignal) {
   if (signal.aborted) throw new SourceError('Check cancelled.')
 }
-async function read(url: string, signal: AbortSignal, body?: string) {
+async function read(url: string, signal: AbortSignal, body?: string, timeout = 12000) {
   cancelled(signal)
   const controller = new AbortController()
   const abort = () => controller.abort()
@@ -100,21 +100,43 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
     throw new SourceError('Explorer unavailable.')
   }
   const headers = new Map<number, Promise<string>>()
+  const coverage = new Map<number, string>()
+  const header = async (height: number) => {
+    const [primary, secondary] = await Promise.allSettled([
+      explorerRead('/block/' + height + '/header'),
+      read(
+        'https://' + network + 'net-chaintracks.babbage.systems/findHeaderHexForHeight?height=' + height,
+        signal,
+        undefined,
+        4500
+      )
+    ])
+    cancelled(signal)
+    const getRoot = (reply: typeof primary, other = false) => {
+      if (reply.status !== 'fulfilled' || !reply.value.ok) return
+      try {
+        const json = JSON.parse(reply.value.text)
+        const h = other ? (json.status === 'success' ? json.value : null) : json
+        const root = other ? h?.merkleRoot : h?.merkleroot
+        if (h?.height === height && typeof root === 'string' && hexId.test(root)) return root.toLowerCase() as string
+      } catch {
+        /* An unreadable reply is unavailable, not a mismatch. */
+      }
+    }
+    const a = getRoot(primary),
+      b = getRoot(secondary, true)
+    if (!a && !b) throw new SourceError('Header unavailable.')
+    if (a && b && a !== b) {
+      coverage.set(height, 'conflict')
+      return ''
+    }
+    coverage.set(height, a && b ? 'both' : a ? 'WhatsOnChain' : 'Chaintracks')
+    return (a ?? b)!
+  }
   const chainTracker: ChainTracker = {
     async isValidRootForHeight(root, height) {
       if (!Number.isSafeInteger(height) || height < 0 || !hexId.test(root)) return false
-      if (!headers.has(height))
-        headers.set(
-          height,
-          (async () => {
-            const response = await explorerRead('/block/' + height + '/header')
-            if (!response.ok) throw new SourceError('Header source unavailable.')
-            const header = JSON.parse(response.text)
-            if (typeof header?.merkleroot !== 'string' || !hexId.test(header.merkleroot) || header.height !== height)
-              throw new SourceError('Header unavailable.')
-            return header.merkleroot.toLowerCase() as string
-          })()
-        )
+      if (!headers.has(height)) headers.set(height, header(height))
       return (await headers.get(height)) === root.toLowerCase()
     },
     async currentHeight() {
@@ -138,6 +160,7 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
   }
   return {
     chainTracker,
+    coverage,
     observer,
     async lookup(query: { passportId: string } | { gs1Key: string }): Promise<unknown> {
       const r = await read(index + '/lookup', signal, JSON.stringify({ service: 'ls_dpp', query }))
@@ -175,4 +198,4 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
     }
   }
 }
-export type Connections = ReturnType<typeof connections>
+export type Connections = Omit<ReturnType<typeof connections>, 'coverage'> & { coverage?: Map<number, string> }

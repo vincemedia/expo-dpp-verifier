@@ -1,15 +1,17 @@
-import { Beef, Transaction } from '@bsv/sdk'
+import { Beef, Transaction, Utils } from '@bsv/sdk'
 import {
   chainFromBeef,
   findDppOutputs,
   verifyPassportEvidence,
+  type PublisherPolicy,
   type CheckStatus,
   type EvidenceCheckName,
   type EvidenceReport,
   type LatestStateObserver
 } from '@bsv/dpp-protocol'
 import { bindSubject, EvidenceError, parseInput, exactInput, SIGNED_SAMPLE, type Network } from './identity'
-import { cancelled, connections, NotFound, sources } from './sources'
+import { issuerFor, validateProduct } from './trust'
+import { type Connections, cancelled, connections, NotFound, sources } from './sources'
 
 export type Entry = {
   id: string
@@ -21,7 +23,20 @@ export type Entry = {
   block?: number
   copy: CheckStatus
 }
+export type EvidenceBundle = {
+  format: 'passcheck-1'
+  network: Network
+  subject: string
+  records: { beef: string; outputIndex: number }[]
+  policy?: PublisherPolicy[]
+}
 export type Result = {
+  bundle?: EvidenceBundle
+  offline?: boolean
+  pinned?: boolean
+  issuer?: string
+  headers?: Record<string, string>
+
   network: Network
   exact: boolean
   requested: string
@@ -72,6 +87,14 @@ function product(text: string, sample: boolean) {
     ['category', 'Category'],
     ['brandName', 'Brand'],
     ['manufacturerName', 'Manufacturer'],
+    ['manufacturer', 'Manufacturer'],
+    ['modelIdentifier', 'Model'],
+    ['made', 'Made'],
+    ['recycledContent', 'Recycled content', '%'],
+    ['guarantee', 'Guarantee'],
+    ['careNote', 'Care'],
+    ['repairability', 'Repairability'],
+    ['recyclability', 'Recyclability'],
     ['model', 'Model'],
     ['profile', 'Profile'],
     ['chemistry', 'Chemistry'],
@@ -81,6 +104,7 @@ function product(text: string, sample: boolean) {
   ] as const
   for (const field of fields) {
     const v = data[field[0]]
+    if (facts.some(([k]) => k === field[1])) continue
     if ((typeof v === 'number' && Number.isFinite(v)) || label(v))
       facts.push([field[1], (typeof v === 'number' ? String(v) : label(v)) + (field[2] ?? '')])
   }
@@ -112,14 +136,19 @@ function unpack(answer: unknown) {
       'These entries could not be decoded as distinct passport records. No match can be confirmed.'
     )
   }
-  return { beef, subjects, ids }
+  return {
+    beef,
+    subjects,
+    ids,
+    records: outputs.map(o => ({ beef: Utils.toBase64(o.beef), outputIndex: o.outputIndex }))
+  }
 }
 export async function verify(
   text: string,
   network: Network,
   signal: AbortSignal,
   progress: Progress = () => {},
-  provider = connections(network, signal),
+  provider: Connections = connections(network, signal),
   { exact = false, previous }: { exact?: boolean; previous?: Result } = {}
 ): Promise<Result> {
   const input = exact ? exactInput(text) : parseInput(text)
@@ -189,6 +218,7 @@ export async function verify(
       return { ...answer, result: tipCopy === 'pass' ? 'unspent' : 'unavailable' }
     }
   }
+  const issuer = issuerFor(network, subject)
   const report = await verifyPassportEvidence(
     { tokenHistory: chain },
     {
@@ -199,6 +229,8 @@ export async function verify(
     {
       policyId: 'bsva-public-' + network,
       publisherPolicy,
+      payloadValidator: validateProduct,
+      ...(issuer && { authority: { required: true, genesisIssuers: issuer.keys } }),
       chainTracker: provider.chainTracker,
       observers: [observer],
       managedAcceptance: { required: true }
@@ -233,6 +265,64 @@ export async function verify(
     entries,
     report,
     source: sources[network].index,
+    bundle: { format: 'passcheck-1', network, subject, records: found.records, policy: publisherPolicy?.chain },
+    issuer: issuer?.name,
+    headers: Object.fromEntries(provider.coverage ?? []),
     policyVersion: publisherPolicy?.chain.at(-1)?.policyVersion
   }
+}
+
+// Replay only the signed material. Never trust a file's findings, operator keys,
+// claimed header roots, external transaction copies, or spend observations.
+export async function replayEvidence(data: unknown, signal: AbortSignal, progress?: Progress) {
+  const b = data as EvidenceBundle
+  if (
+    !b ||
+    b.format !== 'passcheck-1' ||
+    (b.network !== 'main' && b.network !== 'test') ||
+    typeof b.subject !== 'string' ||
+    !Array.isArray(b.records) ||
+    !b.records.length ||
+    b.records.length > 100 ||
+    (b.policy != null && (!Array.isArray(b.policy) || b.policy.length > 512))
+  )
+    throw new EvidenceError('Choose a Passcheck evidence file with up to 100 records.')
+  const outputs = b.records.map(row => {
+    if (
+      !row ||
+      !Number.isSafeInteger(row.outputIndex) ||
+      row.outputIndex < 0 ||
+      row.outputIndex > 0xffffffff ||
+      typeof row.beef !== 'string' ||
+      row.beef.length > 2000000 ||
+      !/^[a-zA-Z0-9+/]+={0,2}$/.test(row.beef)
+    )
+      throw new EvidenceError('This evidence file is damaged.')
+    const bytes = Utils.toArray(row.beef, 'base64')
+    if (Utils.toBase64(bytes) !== row.beef) throw new EvidenceError('This evidence file is damaged.')
+    return { beef: bytes, outputIndex: row.outputIndex }
+  })
+  const result = await verify(
+    b.subject,
+    b.network,
+    signal,
+    progress,
+    {
+      lookup: async () => ({ outputs }),
+      policy: async () =>
+        b.policy ? { chain: b.policy, operatorIdentityKeys: sources[b.network].operators } : undefined,
+      chainTracker: {
+        async isValidRootForHeight() {
+          throw new Error('Offline')
+        },
+        async currentHeight() {
+          throw new Error('Offline')
+        }
+      },
+      observer: { id: 'offline', kind: 'spend-status', observe: async () => ({ result: 'unavailable' }) },
+      copy: async () => undefined
+    },
+    { exact: true }
+  )
+  return { ...result, offline: true }
 }

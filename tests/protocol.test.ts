@@ -376,3 +376,68 @@ test('saved evidence references must be displayable strings', async () => {
   Object.assign(check, { evidenceRefs: [{}] })
   assert.deepEqual(readHistory(JSON.stringify([result])), [])
 })
+
+import { replayEvidence } from '../src/verify'
+import { togglePin } from '../src/history'
+import { issuerFor, validateProduct } from '../src/trust'
+test('a portable replay verifies signatures, never inherits online status or issuer settings', async t => {
+  const r = await run()
+  const b = JSON.parse(JSON.stringify(r.bundle))
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw Error('Network forbidden')
+  })
+  const replay = await replayEvidence({ ...b, report: r.report, issuer: 'untrusted' }, new AbortController().signal)
+  assert.equal(replay.offline, true)
+  assert.equal(statusOf(replay, 'actorSignatures'), 'pass')
+  assert.equal(statusOf(replay, 'publisherSignatures'), 'pass')
+  assert.equal(statusOf(replay, 'issuerAuthority'), 'unknown')
+  assert.equal(statusOf(replay, 'inclusion'), 'unknown')
+  assert.equal(statusOf(replay, 'copies'), 'unknown')
+  assert.equal(outcome(replay), 'partial')
+  assert.equal(replay.report.observations.latestState, 'unknown')
+  assert.equal((globalThis.fetch as any).mock.callCount(), 0)
+  await assert.rejects(replayEvidence({ ...b, subject: 'unrelated' }, new AbortController().signal))
+  await assert.rejects(
+    replayEvidence({ ...b, records: [{ beef: '?!', outputIndex: 0 }] }, new AbortController().signal)
+  )
+})
+test('issuer grants are bound to a network, exact subject and genesis key', async () => {
+  const r = await run()
+  const directory = JSON.stringify([{ name: 'Example', network: 'main', subject: r.subject, key: r.entries[0]!.actor }])
+  assert.equal(issuerFor('test', r.subject, directory), undefined)
+  assert.equal(issuerFor('main', 'another', directory), undefined)
+  const before = process.env.EXPO_PUBLIC_ISSUER_DIRECTORY
+  try {
+    process.env.EXPO_PUBLIC_ISSUER_DIRECTORY = directory
+    assert.equal(statusOf(await run(), 'issuerAuthority'), 'pass')
+    process.env.EXPO_PUBLIC_ISSUER_DIRECTORY = directory.replace(
+      r.entries[0]!.actor,
+      sources.main.operators['BSV Blockchain Mainnet']
+    )
+    assert.equal(statusOf(await run(), 'issuerAuthority'), 'fail')
+  } finally {
+    if (before === undefined) delete process.env.EXPO_PUBLIC_ISSUER_DIRECTORY
+    else process.env.EXPO_PUBLIC_ISSUER_DIRECTORY = before
+  }
+})
+test('declared schemas are version specific and retired profiles stay unknown', async () => {
+  const payload = {
+    profile: 'general',
+    profileVersion: 1,
+    payloadPublic: '{"profile":"general","profile_version":1}',
+    stateIndex: 0,
+    ref: 'a'.repeat(64) + ':0',
+    passportId: 'test'
+  }
+  assert.equal((await validateProduct(payload)).status, 'pass')
+  assert.equal((await validateProduct({ ...payload, profileVersion: 2 })).status, 'fail')
+  assert.equal((await validateProduct({ ...payload, profile: 'battery', profileVersion: 4 })).status, 'unknown')
+})
+test('pins survive rechecks and the 20 item limit', async () => {
+  const r = await run()
+  let rows = togglePin([r], r)
+  for (let i = 0; i < 24; i++) rows = mergeHistory(rows, { ...r, subject: r.subject + i })
+  assert.equal(rows[0]!.subject, r.subject)
+  assert.equal(mergeHistory(rows, r)[0]!.pinned, true)
+  assert.equal(togglePin(rows, r)[0]!.pinned, false)
+})

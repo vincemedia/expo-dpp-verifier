@@ -16,3 +16,4 @@ ios/
 *.apk
 *.ipa
 coverage/
+src/validators.js

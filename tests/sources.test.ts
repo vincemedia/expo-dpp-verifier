@@ -71,3 +71,19 @@ test('malformed policy metadata cannot reach a report', async t => {
   t.mock.method(globalThis, 'fetch', async () => new Response('[{"policyVersion":{}}]'))
   assert.equal(await connections('main', new AbortController().signal).policy(), undefined)
 })
+
+test('independent headers can corroborate, cover an outage, or disagree', async t => {
+  const root = 'b'.repeat(64)
+  for (const mode of ['both', 'outage', 'conflict']) {
+    const fetch = t.mock.method(globalThis, 'fetch', async (url: RequestInfo | URL) => {
+      if (String(url).includes('chaintracks'))
+        return Response.json({ status: 'success', value: { height: 120, merkleRoot: root } })
+      if (mode === 'outage') throw Error('unavailable')
+      return Response.json({ height: 120, merkleroot: mode === 'conflict' ? 'a'.repeat(64) : root })
+    })
+    const api = connections('test', new AbortController().signal)
+    assert.equal(await api.chainTracker.isValidRootForHeight(root, 120), mode !== 'conflict')
+    assert.equal(api.coverage.get(120), mode === 'outage' ? 'Chaintracks' : mode)
+    fetch.mock.restore()
+  }
+})

@@ -60,11 +60,42 @@ export function keepPrevious(previous: Result | undefined, next: Result) {
     outcome(previous) !== 'partial'
   )
 }
+export const sameProduct = (a: Result, b: Result) => a.subject === b.subject && a.network === b.network
 export function mergeHistory(items: Result[], next: Result) {
-  if (JSON.stringify([next]).length > maxLength) throw new RangeError('This report is too large to save.')
-  const updated = [next, ...items.filter(r => r.subject !== next.subject || r.network !== next.network)].slice(0, 20)
-  while (updated.length > 1 && JSON.stringify(updated).length > maxLength) updated.pop()
+  const prior = items.find(r => sameProduct(r, next))
+  const recent = prior?.pinned ? { ...next, pinned: true } : next
+  const updated = [recent, ...items.filter(r => !sameProduct(r, next))]
+    .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned))
+    .slice(0, 20)
+  if (!updated.includes(recent)) throw new RangeError('Unpin a report before adding another.')
+  // Prefer keeping 20 readable reports. Discard the oldest replay material before a report.
+  let size = JSON.stringify(updated).length
+  for (let i = updated.length - 1; i >= 0 && size > maxLength; i--) {
+    const row = updated[i]!
+    if (row.bundle) {
+      updated[i] = { ...row, bundle: undefined }
+      size = JSON.stringify(updated).length
+    }
+  }
+  while (size > maxLength) {
+    const last = updated.at(-1)!
+    if (last.pinned || last === recent || sameProduct(last, next))
+      throw new RangeError('This report is too large to save.')
+    updated.pop()
+    size = JSON.stringify(updated).length
+  }
   return updated
+}
+export function togglePin(items: Result[], item: Result) {
+  const sorted = items
+    .map(r => (sameProduct(r, item) ? { ...r, pinned: !r.pinned } : r))
+    .sort(
+      (a, b) =>
+        Number(!!b.pinned) - Number(!!a.pinned) || Date.parse(b.report.checkedAt) - Date.parse(a.report.checkedAt)
+    )
+  if (sorted.filter(r => r.pinned).length > 5 || JSON.stringify(sorted).length > maxLength)
+    throw new RangeError('Pin limit reached')
+  return sorted
 }
 
 const isText = (v: unknown) => typeof v === 'string'
@@ -95,6 +126,10 @@ function readable(r: Result) {
     const input = r.exact ? exactInput(r.requested) : parseInput(r.requested)
     bindSubject(input, [subject], input.exact !== subject)
     return (
+      (r.pinned == null || typeof r.pinned === 'boolean') &&
+      (r.issuer == null || isText(r.issuer)) &&
+      !r.offline &&
+      (r.bundle == null || (r.bundle.network === network && r.bundle.subject === subject)) &&
       typeof r.exact === 'boolean' &&
       r.sample === (network === 'main' && subject === SIGNED_SAMPLE) &&
       r.source === sources[network].index &&
