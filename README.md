@@ -45,7 +45,7 @@ See which checks passed. Enter the serial printed on the product to compare it w
 
 **3. Inspect the evidence**
 
-Open a service event, look up a missing check or share the full report as a JSON file.
+Open a service event, inspect the references behind a check or share a short summary or the full JSON report.
 
 </td>
 </tr>
@@ -60,7 +60,7 @@ Open a service event, look up a missing check or share the full report as a JSON
 <tr>
 <td width="69%" valign="top">
 
-**Already have Passcheck?** Tap **Hearth 10** under **Try a sample**. On the same phone, you can also save the [sample QR](docs/hearth-10.png), open **Scan QR code → Choose a photo or screenshot**, review the link and tap **Check passport**.
+**Already have Passcheck?** Tap **Hearth 10** under **Try a sample**. On the same phone, you can also save the [sample QR](docs/hearth-10.png), select **Use photo**, review the link and tap **Check passport**.
 
 1. Look for **History checks passed** and **5 of 5 passed · 3 entries**.
 2. Open **Compare with the label**. Try `792B7797E3D8`, then change the last digit to see a mismatch. Capital letters, spaces and leading zeros matter.
@@ -81,7 +81,7 @@ Open a service event, look up a missing check or share the full report as a JSON
 </tr>
 </table>
 
-Copy this address into **Paste or type a link** if you’re using one phone.
+Choose **Enter link** and paste this address to review the product code and serial before checking.
 
 ```text
 https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8
@@ -115,12 +115,12 @@ The **[16 evidence findings](docs/screenshots/evidence.png)** cover a wider rang
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/home-ios.png" alt="Home screen with scan, paste and Hearth 10 actions"></td>
+<td width="33%" valign="top"><img src="docs/screenshots/home-ios.png" alt="Home screen with scan, link, photo and Hearth 10 actions"></td>
 <td width="33%" valign="top"><img src="docs/screenshots/enter.png" alt="Manual entry showing the serial number extracted from a pasted GS1 link"></td>
 <td width="33%" valign="top"><img src="docs/screenshots/checking.png" alt="Progress showing the phone checking signatures and block proofs"></td>
 </tr>
 <tr>
-<td valign="top"><strong>Start where you are.</strong> Use the camera, enter an address or try the sample.</td>
+<td valign="top"><strong>Start where you are.</strong> Use the camera, pick a photo, enter an address or try the sample.</td>
 <td valign="top"><strong>Check the serial.</strong> Review the number in the link before sending a lookup.</td>
 <td valign="top"><strong>Follow the check.</strong> See which step is running and cancel at any time.</td>
 </tr>
@@ -146,13 +146,15 @@ The **[16 evidence findings](docs/screenshots/evidence.png)** cover a wider rang
 <tr>
 <td width="33%"><img src="docs/screenshots/saved.png" alt="Saved result showing its timestamp and Check again action"></td>
 <td width="33%"><img src="docs/screenshots/dark-home.png" alt="Android home using the phone’s dark theme"></td>
-<td width="33%"><img src="docs/screenshots/dark-result.png" alt="Android result in dark mode after scanning the Hearth 10 QR"></td>
+<td width="33%"><img src="docs/screenshots/dark-result.png" alt="Android result in dark mode after checking the Hearth 10 sample"></td>
 </tr>
 </table>
 
-Open **History** using the clock arrow at the top of the home screen. A saved report shows its original check time. **Check again** starts a fresh lookup. A completed check replaces the older result for the same signed ID and network.
+Open **History** using the clock arrow on the home screen. Search by product name, serial, GTIN, network or part of a transaction ID. Combine terms such as `Hearth E3D8`. Search runs locally. Opening a result and returning to History keeps your search.
 
-Use the share icon to hand the full JSON report to the system share sheet. Filters only change what you see on screen. The export includes all findings, public identifiers, journey entries, recorded product details and observation times.
+On the entry screen, a matching report on the selected network is available offline. A saved report shows its original check time. **Check again** starts a fresh lookup and highlights new journey entries.
+
+**Share text summary** includes the product name, check time, network, results and limits. It omits the passport URL, serial field and transaction IDs. **Share JSON report** and the header share icon include all findings, public identifiers, journey entries, recorded product details and observation times. Filters only change what you see on screen.
 
 The app follows the phone’s light or dark appearance. It also responds to the system text size.
 
@@ -248,7 +250,9 @@ The reader only tries this lookup for recognised resolver paths or a bare item k
 <details>
 <summary><strong>What happens when I tap “Check again”?</strong></summary>
 
-Passcheck looks up the signed ID on the original network and checks the evidence again. New entries can extend the journey. If an earlier transaction or output changes or disappears, Passcheck blocks the update and keeps your previous report. A fresh scan starts an independent check.
+Passcheck looks up the signed ID on the original network and checks the evidence again. The result shows how many entries were added and flags changes in the history checks. If an earlier transaction or output changes or disappears, Passcheck blocks the update and keeps your previous report. A fresh scan starts an independent check.
+
+When a check is incomplete for the same sequence of transactions and outputs, a previous passing, failed or review result stays in History. The screen still shows the new incomplete result. A new failure, warning about a later spend or change in the supplied history is never hidden by this rule.
 
 </details>
 
@@ -282,7 +286,7 @@ The serial you type for comparison stays on this screen and is excluded from sav
 
 Passcheck keeps up to 20 recent reports in local, unencrypted app storage, subject to a size limit. Delete individual results with the bin icon or use **Clear history**. This leaves public records unchanged.
 
-Sharing creates a temporary JSON file in the app cache. Deleting a report removes temporary exports. At startup Passcheck also cleans up exports older than a day. Copies saved by other apps are outside Passcheck’s control.
+Sharing the full report creates a temporary JSON file in the app cache. Deleting a report removes temporary exports. At startup Passcheck also cleans up exports older than a day. Copies saved by other apps are outside Passcheck’s control.
 
 </details>
 

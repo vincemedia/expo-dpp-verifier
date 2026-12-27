@@ -1,0 +1,17 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- tapOn: "History"
+- tapOn: "Saved report for Hearth 10.*"
+- scrollUntilVisible:
+    element: "Author signatures.*"
+- tapOn: "Author signatures.*"
+- scrollUntilVisible:
+    element: "Evidence references.*"
+- tapOn: "Evidence references.*"
+- scrollUntilVisible:
+    element: "Copy Journey entry 1"
+- assertVisible: "Copy Journey entry 1"
+- scrollUntilVisible:
+    element: "Share JSON report"
+- assertVisible: "Share text summary"

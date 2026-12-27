@@ -15,6 +15,8 @@ maestro test e2e/entry.yaml
 maestro test e2e/serial.yaml
 maestro test e2e/links.yaml
 maestro test e2e/sample.yaml
+maestro test e2e/find.yaml
+maestro test e2e/evidence.yaml
 maestro test e2e/label.yaml
 maestro test e2e/inspect.yaml
 maestro test e2e/recheck.yaml
@@ -27,7 +29,7 @@ With more than one device connected, pass `--device <device ID>` before `test`. 
 
 ### Photo and transaction checks
 
-1. Save the [Hearth 10 QR](hearth-10.png) to the test device. Open **Scan QR code → Choose a photo or screenshot**. Select the image and confirm that the app waits at the entry form with serial `792B7797E3D8`.
+1. Save the [Hearth 10 QR](hearth-10.png) to the test device. Choose **Use photo** on the home screen or **Choose a photo or screenshot** in the scanner. Confirm that the app waits at the entry form with serial `792B7797E3D8` and GTIN `09522156492290`.
 2. Tap **Check passport** on mainnet. Expect three entries and five passing history checks. No camera access is needed for this route.
 3. Open **Compare with the label**. Check that the input and action remain above the keyboard. Try a different final character and then the original serial. Reopening the report should clear the comparison.
 4. Open **Passport issued** in the journey. Confirm output `0` and tap **View on WhatsOnChain**. The first transaction ID begins with `d249923b` and ends in `0020c`. The external viewer uses the network recorded in the report.
@@ -38,6 +40,9 @@ With more than one device connected, pass `--device <device ID>` before `test`. 
 | --- | --- |
 | Mainnet | Both platforms returned five passing history checks across the three Hearth 10 entries. The evidence report listed sixteen findings. Issuer authority and product data remained unchecked. |
 | Saved image | Both phones decoded the sample PNG locally and waited for confirmation. The resulting live mainnet checks passed. The iPhone simulator’s picker cache was empty after the check. |
+| Offline shortcut | The Android home photo shortcut opened the sample with its saved report. Switching to testnet hid that mainnet report. On both phones opening the saved check and going back preserved the entry form. |
+| Search and evidence | Both phones handled an empty search, found the sample by serial suffix and preserved the filter after returning. Each opened author signature references, showed the copy action for journey entry 1 and reached both sharing options. |
+| Sharing formats | Opened the native text summary sheet on both systems and the JSON sheet on Android without sending any data. Tests check the summary’s timestamp, verdict, limitations and omission of identifier fields. |
 | Printed serial | Both phones showed a mismatch for a changed final character, a match for the original and a fresh comparison after reopening. On Android we reproduced and fixed keyboard overlap, then confirmed that the field and button stayed visible while typing. |
 | Transaction inspection | Both phones displayed the output index, copy control and explorer action. Android handed the exact issue transaction URL to Chrome. Unit tests cover mainnet and testnet destinations and malformed IDs. |
 | Input | Both platforms rejected an unrelated link, allowed correction, found no record for the example exact ID on testnet, and supported cancellation. A second incoming link replaced the first one and reset exact-ID mode while preserving the network. |

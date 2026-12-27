@@ -1,0 +1,20 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- assertVisible: "Choose a photo or screenshot"
+- tapOn: "History"
+- tapOn:
+    id: "history-search"
+- inputText: "nomatchxyz"
+- assertVisible: "No matching reports"
+- assertNotVisible: "Clear history"
+- tapOn: "Clear search"
+- tapOn:
+    id: "history-search"
+- inputText: "e3d8"
+- tapOn: "Saved report for Hearth 10.*"
+- assertVisible: "Saved report · .*"
+- tapOn: "Back"
+- assertVisible: "Clear search"
+- tapOn: "Clear search"
+- assertVisible: "Saved report for Hearth 10.*"
