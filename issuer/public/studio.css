@@ -878,3 +878,37 @@ h1 {
     margin: 2mm auto;
   }
 }
+
+.num.done,
+.practice.complete {
+  background: var(--mint);
+  color: var(--green);
+}
+.steps [aria-current='step'] .num {
+  background: var(--blue);
+  color: white;
+}
+.practice {
+  background: var(--ice);
+  padding: 18px;
+  border-radius: 16px;
+  text-align: left;
+  margin: 16px 0;
+}
+.practice input {
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.practice input::placeholder {
+  letter-spacing: normal;
+  text-transform: none;
+}
+.practice [role='alert'] {
+  color: var(--red);
+}
+.practice button {
+  width: 100%;
+}
+#label {
+  scroll-margin-top: 94px;
+}

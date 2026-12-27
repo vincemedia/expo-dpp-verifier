@@ -1,3 +1,12 @@
+import {
+  guide as draftGuide,
+  practiceStep,
+  sampleSerial,
+  matchesPhone,
+  phoneForm,
+  exampleReference
+} from './walkthrough.js'
+const confirmed = tip => sessionStorage.getItem('practice:' + tip) === 'matched'
 import { dashboard } from './dashboard.js'
 import { h, btn, icon, pairs, info, fmt, kinds, tag } from './ui.js'
 import { inbox, batchView, sampleSheet } from './imports.js'
@@ -75,21 +84,23 @@ const art = `<svg aria-hidden="true" viewBox="0 0 180 215">
 function home() {
   selected = inspection = undefined
   const empty = data.models.length === 0
-  const guide = `<aside class="card"><h2>From product to label</h2><ol class="steps">${[
-    ['Save a product', 'Add public details once for every item in the range.'],
-    ['Give each item its own passport', 'Use the serial on the item. Different serials have separate histories.'],
-    [
-      'Check in Passcheck',
-      data.live
-        ? 'Run the public checks before printing labels.'
-        : 'Scan the preview QR with the mobile app or open the evidence file.'
-    ]
-  ]
-    .map(
-      ([title, desc], i) =>
-        `<li><span class="num">${i + 1}</span><div><strong>${title}</strong><p>${desc}</p></div></li>`
-    )
-    .join('')}</ol>${btn('help', 'Publication requirements', 'plain', 'check')}</aside>`
+  const guide = !data.live
+    ? draftGuide(data, confirmed)
+    : `<aside class="card"><h2>From product to label</h2><ol class="steps">${[
+        ['Save a product', 'Add public details once for every item in the range.'],
+        ['Give each item its own passport', 'Use the serial on the item. Different serials have separate histories.'],
+        [
+          'Check in Passcheck',
+          data.live
+            ? 'Run the public checks before printing labels.'
+            : 'Scan the preview QR with the mobile app or open the evidence file.'
+        ]
+      ]
+        .map(
+          ([title, desc], i) =>
+            `<li><span class="num">${i + 1}</span><div><strong>${title}</strong><p>${desc}</p></div></li>`
+        )
+        .join('')}</ol>${btn('help', 'Publication requirements', 'plain', 'check')}</aside>`
   const intro = `<section class="hero card"><div><div class="tag">Digital product passports</div><h2>Start with one product</h2><p>Give customers a history they can check, from the first label to the last repair.</p><div class="actions">${btn('add', 'Add a product', '', 'plus')}${data.live ? '' : btn('sample', 'Try an example', 'plain')}</div></div>${art}</section>`
   const stats = [
     ['Products', data.models.length, 'box'],
@@ -138,7 +149,7 @@ function model(example) {
   const sample = example && !data.live
   const m = sample
     ? {
-        reference: '123456789',
+        reference: exampleReference,
         name: 'Harbour travel satchel',
         category: 'Luggage',
         manufacturer: 'Fitzroy Workshop',
@@ -160,7 +171,7 @@ function model(example) {
  <div class="stack">${safety()}<aside class="card"><div class="tag">General · Version 2</div><h2>What belongs here?</h2><p>Use this profile for general products. It does not certify compliance with sector rules for batteries or textiles.</p><p>Saving a product does not publish to the blockchain. You can reuse the same product for each new serial.</p></aside></div></div>`
   )
 }
-function pick(gtin) {
+function pick(gtin, practice = false) {
   const m = data.models.find(m => m.gtin === gtin)
   if (!m) {
     tab = 'models'
@@ -170,12 +181,13 @@ function pick(gtin) {
     return
   }
   selected = m
+  const serial = practice ? sampleSerial(data, m) : ''
   render(
     back() +
       heading('New passport', 'One passport for one physical item.') +
       `<div class="grid"><div class="stack"><form class="card" id="issue"><div class="tag">GTIN ${h(m.gtin)}</div><h2>${h(m.name)}</h2>
- ${field('serial', 'Serial number', '', '1–20 letters, digits, dots, underscores or hyphens. Case matters.', 20, true)}
- <p class="mono" id="preview"></p><div class="actions"><button>Review passport</button>${btn('pick', 'Change product', 'secondary')}</div></form>${safety()}</div><aside class="card"><h2>What customers will see</h2>${pairs(info(m))}</aside></div>`
+ ${field('serial', 'Serial number', serial, '1–20 letters, digits, dots, underscores or hyphens. Case matters.', 20, true)}
+ <p class="mono" id="preview">${serial ? h('https://' + data.host + '/01/' + m.gtin + '/21/' + serial) : ''}</p><div class="actions"><button>Review passport</button>${btn('pick', 'Change product', 'secondary')}</div></form>${safety()}</div><aside class="card"><h2>What customers will see</h2>${pairs(info(m))}</aside></div>`
   )
   $('input[name=serial]').focus()
 }
@@ -258,11 +270,12 @@ async function inspect() {
  <strong>Serial ${h(item.serial)}</strong><p class="mono">GTIN ${h(item.gtin)}</p>${printable ? '<p>Scan to check the history</p>' : ''}</div>
  ${svg ? btn('expand', 'Enlarge QR', 'plain expand', 'expand') : ''}
  <p role="status">${msg}</p>
+ ${!data.live && svg && ok ? phoneForm(confirmed(checked.tip)) : ''}
  <details class="findings" ${checked.checks.some(([, s]) => s === 'fail') ? 'open' : ''}><summary>Check results</summary><ul>${findings}</ul></details>
  <p class="sub">${h(fmt(checked.checked))} · ${checked.issuerRevoked ? 'Issuer signing key revoked' : checked.authority === 'fail' ? 'Issuer authority failed' : checked.authority === 'pass' ? 'Issuer recognised by this installation' : 'Issuer authority unconfirmed'}</p>
  <div class="actions">${printable ? btn('print', 'Print label', '', 'print') : ''}
  ${svg ? btn('qr', printable ? 'Save QR' : 'Save draft QR', 'secondary', 'arrow') : ''}${btn('file', 'Evidence file', 'plain', 'arrow')}${btn('inspect', 'Check again', 'plain', 'check')}</div>
- ${data.live ? `<p class="mono">${h(item.id)}</p><details><summary>Request issuer review</summary><p>Share these public details with your Passcheck distributor. They must confirm your business and signing rights independently.</p>${btn('review-key', 'Save review request', 'secondary', 'arrow')}</details>` : ''}`
+ ${data.live ? `<p class="mono">${h(item.id)}</p><details><summary>Request issuer review</summary><p>Share these public details with your Passcheck distributor. They must confirm your business and signing rights independently, then run <code>npm run issuer:review -- Review-SERIAL.json</code> in their fork with your file.</p>${btn('review-key', 'Save review request', 'secondary', 'arrow')}</details>` : ''}`
 }
 function edit(retire) {
   render(
@@ -507,6 +520,16 @@ async function action(key) {
       $('#search').value = ''
       list()
       break
+    case 'practice': {
+      const current = practiceStep(data, confirmed)
+      if (!current) return
+      if (current.item) {
+        detail(current.item)
+        await inspect()
+        document.querySelector('#label')?.scrollIntoView({ block: 'start' })
+      } else if (current.product) pick(current.product.gtin, true)
+      return
+    }
     case 'sample':
     case 'add':
       model(go === 'sample')
@@ -659,6 +682,17 @@ document.addEventListener('submit', e => {
   const form = e.target
   const values = Object.fromEntries(new FormData(form))
   void run(async () => {
+    if (form.id === 'phone' && !data.live) {
+      if (!matchesPhone(inspection, selected.tip, String(values.code))) {
+        $('#code-error').textContent = 'Codes do not match. Scan this QR again and check the serial number.'
+        form.elements.code.select()
+        return
+      }
+      sessionStorage.setItem('practice:' + selected.tip, 'matched')
+      form.outerHTML = phoneForm(true)
+      $('#label .complete button')?.focus()
+      return
+    }
     if (form.id === 'import') {
       const { id } = await api('batches', { csv: values.csv, batchId: values.batchId })
       return showInbox(id)
@@ -672,7 +706,7 @@ document.addEventListener('submit', e => {
     if (form.id === 'model') {
       const m = await api('models', values)
       await load()
-      pick(m.gtin)
+      pick(m.gtin, !data.live && values.reference === exampleReference)
       return
     }
     if (form.id === 'issue') {

@@ -1,4 +1,4 @@
-import { inspectDraft } from '../../src/draft.ts'
+import { draftReference, inspectDraft } from '../../src/draft.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -37,6 +37,8 @@ test('issue, duplicate protection, local verification, reopen, update, recheck, 
     assert.equal(result.ok, true)
     assert.match(result.code!, /^PCD1:/)
     const preview = await inspectDraft(result.code!, new AbortController().signal)
+    assert.equal(draftReference(preview), first.tip.slice(0, 6).toUpperCase())
+    assert.equal(draftReference({ ...preview, offline: false }), undefined)
     assert.equal(preview.name, model.name)
     assert.equal(preview.subject, first.id)
     assert.equal(statusOf(preview, 'schema'), 'pass')

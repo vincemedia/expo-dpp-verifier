@@ -4,6 +4,8 @@ export const languageFor = (code: string | null | undefined): Language =>
   languages.find(l => l === code?.toLowerCase().split(/[-_]/)[0]) ?? 'en'
 // App copy only. Never pass identifiers, signed records or supplied names through this catalogue.
 const rows = `
+Enter this code in Studio|Voer deze code in Studio in|Diesen Code in Studio eingeben|Saisissez ce code dans Studio|Introduce este código en Studio
+This matches the draft version only.|Dit bevestigt alleen de conceptversie.|Dies vergleicht nur die Entwurfsversion.|Ce code compare uniquement la version du brouillon.|Solo comprueba la versión del borrador.
 Ask about a repair|Vraag naar reparatie|Reparatur anfragen|Demander une réparation|Consultar reparación
 Buying or selling used|Tweedehands kopen of verkopen|Gebraucht kaufen oder verkaufen|Acheter ou vendre d’occasion|Comprar o vender de segunda mano
 Share message|Bericht delen|Nachricht teilen|Partager le message|Compartir mensaje

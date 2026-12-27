@@ -1,7 +1,7 @@
 import { Utils } from '@bsv/sdk'
 import { inflateSync, strFromU8 } from 'fflate'
 import { InputError, parseInput } from './identity'
-import { replayEvidence } from './verify'
+import { replayEvidence, type Result } from './verify'
 
 // A rehearsal code carries its own evidence. It never selects a URL to fetch,
 // changes the user's network or contributes an operator key or verdict.
@@ -26,4 +26,20 @@ export async function inspectDraft(code: string, signal: AbortSignal) {
   const expected = parseInput(data.subject)
   if (expected.exact !== data.subject || !expected.validDigit || !expected.gtin?.startsWith('0952')) throw invalid
   return replayEvidence(data, signal)
+}
+
+// A short visual reference for the Studio walkthrough only. This is not
+// evidence of identity, publication or possession of a particular phone.
+export function draftReference(item: Result) {
+  if (
+    !item.offline ||
+    item.network !== 'test' ||
+    !item.subject.startsWith('https://draft.passcheck.invalid/01/') ||
+    item.report.checks.some(c => c.status === 'fail') ||
+    !['actorSignatures', 'linkage', 'recordEncoding', 'subjectBinding', 'schema'].every(name =>
+      item.report.checks.some(c => c.name === name && c.status === 'pass')
+    )
+  )
+    return
+  return item.entries.at(-1)?.id.slice(0, 6).toUpperCase()
 }

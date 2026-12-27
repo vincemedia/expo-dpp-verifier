@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { FileCheck2, ScanLine, History } from 'lucide-react-native'
-import { inspectDraft } from './draft'
+import { inspectDraft, draftReference } from './draft'
 import { type Result } from './verify'
 import { Button, Header, T, Page, Panel, useColors, Value, Fold, row, grow } from './ui'
 import { ProductArt } from './ProductArt'
@@ -22,6 +22,7 @@ export function Draft({ code, back, scan }: { code: string; back: () => void; sc
       })
     return () => ac.abort()
   }, [code])
+  const reference = item && draftReference(item)
   return (
     <Page
       header={<Header back={back} title="Draft preview" />}
@@ -55,6 +56,17 @@ export function Draft({ code, back, scan }: { code: string; back: () => void; sc
                 <T kind="mono">{identify(item.subject).serial}</T>
               </View>
             </View>
+            {reference && (
+              <View style={{ backgroundColor: c.ice, borderRadius: 14, padding: 14, gap: 5 }}>
+                <T kind="label" color={c.brand}>
+                  Enter this code in Studio
+                </T>
+                <T kind="mono" selectable style={{ fontSize: 21, lineHeight: 28, letterSpacing: 4 }}>
+                  {reference}
+                </T>
+                <T kind="small">This matches the draft version only.</T>
+              </View>
+            )}
             {item.entries.at(-1)?.op === 'RETIRE' && (
               <T kind="label" color={c.warning}>
                 Passport retired
