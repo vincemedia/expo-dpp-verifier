@@ -12,6 +12,7 @@ npm test
 npm run test:live
 npm audit
 maestro test e2e/entry.yaml
+maestro test e2e/serial.yaml
 maestro test e2e/links.yaml
 maestro test e2e/sample.yaml
 maestro test e2e/history.yaml
@@ -19,7 +20,7 @@ maestro test e2e/history.yaml
 maestro test e2e/ios-no-camera.yaml
 ```
 
-With more than one device connected, pass `--device <device ID>` before `test`. When running the links flow, check that the second link ends in SECOND and Testnet stays selected. The history flow needs a saved Hearth 10 result from the sample flow.
+With more than one device connected, pass `--device <device ID>` before `test`. When running the links flow, check that the second link ends in SECOND and Testnet stays selected. The history flow needs a saved Hearth 10 result from the sample flow. The serial flow previews the number from a typed label and clears the field without making a lookup.
 
 ## Results and coverage
 
@@ -35,7 +36,7 @@ With more than one device connected, pass `--device <device ID>` before `test`. 
 | Error handling | A live explorer rate limit produced an incomplete result. Automated tests cover retry timing, cancellation during backoff, persistent throttling, missing evidence, corrupt saved data, size limits and the 20 BSVA reference vectors. |
 | Dependency changes | npm audit returned zero findings. Exercised Expo fingerprint generation, CSS selector matching with the installed React Native SVG adapter and both native releases. |
 
-The iOS automation originally waited for a progress animation until the check had already finished. The entry flow now taps Cancel without waiting for that animation. The Android emulator stopped responding to ADB during repeated launches with both host and software graphics. Android sample and history passed in the first run, and the entry flow passed on the restarted emulator. These Android results span runs. A separate headless emulator completed the camera and offline tests.
+The iOS automation originally waited for a progress animation until the check had already finished. The entry flow disables iOS animations and limits the wait before tapping Cancel. The Android emulator stopped responding to ADB during repeated launches with both host and software graphics. Android sample and history passed in the first run, and the entry flow passed on the restarted emulator. These Android results span runs. A separate headless emulator completed the camera and offline tests.
 
 ## BSVA review
 

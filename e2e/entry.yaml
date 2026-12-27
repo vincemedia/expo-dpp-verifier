@@ -1,4 +1,6 @@
 appId: com.vincemedia.dppverifier
+ios:
+  disableAnimations: true
 ---
 - launchApp
 - tapOn: "How it works and network"
