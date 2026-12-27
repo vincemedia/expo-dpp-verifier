@@ -28,6 +28,7 @@
       }
     },
     "plugins": [
+      "./plugins/quick-scan",
       [
         "expo-image-picker",
         {
