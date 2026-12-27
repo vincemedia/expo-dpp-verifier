@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { View, Alert, Share, BackHandler } from 'react-native'
+import { View, Alert, Share, BackHandler, StyleSheet } from 'react-native'
+import Svg, { Circle } from 'react-native-svg'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import {
@@ -8,7 +9,8 @@ import {
   CircleMinus,
   CircleHelp,
   FileText,
-  Clock3,
+  Database,
+  ListFilter,
   OctagonAlert,
   Box,
   Info,
@@ -61,7 +63,7 @@ function CheckRow({ r, id }: { r: Result; id: Finding }) {
   const [title, description] = descriptions[id],
     check = r.report.checks.find(k => k.name === id)
   return (
-    <Fold icon={Icon} title={title} subtitle={labels[state]} color={color} open={state === 'fail'}>
+    <Fold inlineStatus icon={Icon} title={title} subtitle={labels[state]} color={color} open={state === 'fail'}>
       <T kind="small">{description}</T>
       {check?.reasonCode && (
         <T kind="small" color={color}>
@@ -265,10 +267,31 @@ function Journey({ r }: { r: Result }) {
   return (
     <Panel style={{ paddingVertical: 6, gap: 0 }}>
       {r.entries.map((e, i) => (
-        <React.Fragment key={e.id}>
-          {i > 0 && <Divider />}
+        <View key={e.id} style={{ paddingVertical: 5 }}>
+          {i > 0 && (
+            <View style={{ position: 'absolute', left: 15, top: 0, height: 35, width: 2, backgroundColor: c.ice }} />
+          )}
+          {i < r.entries.length - 1 && (
+            <View style={{ position: 'absolute', left: 15, top: 35, bottom: 0, width: 2, backgroundColor: c.ice }} />
+          )}
           <Fold
-            icon={i ? Clock3 : Box}
+            icon={Box}
+            leading={
+              <View
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
+                  backgroundColor: c.ice,
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <T kind="label" maxFontSizeMultiplier={1.2} color={c.brand}>
+                  {i + 1}
+                </T>
+              </View>
+            }
             title={
               e.op === 'ISSUE'
                 ? 'Passport issued'
@@ -288,7 +311,7 @@ function Journey({ r }: { r: Result }) {
               Transaction copy · {labels[e.copy]}
             </T>
           </Fold>
-        </React.Fragment>
+        </View>
       ))}
     </Panel>
   )
@@ -324,28 +347,146 @@ export function Report({
   const passed = core.filter(id => statusOf(r, id) === 'pass').length
   const state = r.report.observations.latestState
   const share = () => shareReport(r, saved)
-  if (full)
-    return (
-      <Page
-        key="full"
-        header={
-          <Header
-            title="Evidence report"
-            back={() => setFull(false)}
-            right={<IconButton label="Share report" icon={Share2} onPress={share} />}
-          />
-        }
+  return (
+    <View style={grow}>
+      <View
+        style={grow}
+        accessibilityElementsHidden={full}
+        importantForAccessibility={full ? 'no-hide-descendants' : 'auto'}
+        pointerEvents={full ? 'none' : 'auto'}
       >
+        <Page
+          key="result"
+          header={
+            <Header
+              title="Check result"
+              back={back}
+              right={<IconButton label="Share report" icon={Share2} onPress={share} />}
+            />
+          }
+        >
+          {saved && (
+            <Panel style={{ gap: 6, backgroundColor: c.cream }}>
+              <T kind="label" color={c.warning}>
+                Saved report · {stamp(r.report.checkedAt)}
+              </T>
+              <T kind="small">This is an earlier result. Check again for updates.</T>
+              <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
+            </Panel>
+          )}
+          <Panel style={{ backgroundColor: bg, paddingVertical: 18, gap: 12 }}>
+            <View style={row}>
+              <View
+                accessible={false}
+                style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Svg width={56} height={56} style={StyleSheet.absoluteFill} accessible={false}>
+                  {core.map((id, i) => (
+                    <Circle
+                      key={id}
+                      cx={28}
+                      cy={28}
+                      r={24}
+                      stroke={color}
+                      fill="none"
+                      opacity={statusOf(r, id) === 'pass' ? 1 : 0.22}
+                      strokeWidth={4}
+                      strokeLinecap="round"
+                      strokeDasharray={[22, 140]}
+                      rotation={-80 + i * 72}
+                      origin="28,28"
+                    />
+                  ))}
+                </Svg>
+                <Icon size={28} color={color} />
+              </View>
+              <View style={{ ...grow, gap: 3 }}>
+                <T kind="heading" color={color}>
+                  {title}
+                </T>
+                <T kind="small" color={color}>
+                  {passed} of 5 passed · {r.entries.length} {r.entries.length === 1 ? 'entry' : 'entries'}
+                </T>
+              </View>
+            </View>
+            <T>{explanation(r)}</T>
+            {!saved && (
+              <T kind="caption" color={c.dim}>
+                Checked on this device · {stamp(r.report.checkedAt)}
+              </T>
+            )}
+          </Panel>
+          {!saved && outcome(r) === 'partial' && (
+            <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
+          )}
+          <Identity r={r} />
+          <View style={{ ...row, alignItems: 'flex-start' }}>
+            <Info color={c.dim} size={18} />
+            <T kind="small" color={c.dim} style={grow}>
+              {identify(r.subject).serial ? 'Compare the serial number with the label. ' : ''}
+              These checks leave the issuer’s authority, product data and physical authenticity unverified.
+            </T>
+          </View>
+          <T kind="heading">History checks</T>
+          <Checks r={r} ids={core} />
+          <Button secondary label="Full evidence report" icon={FileText} onPress={() => setFull(true)} />
+          <T kind="heading">Product journey</T>
+          <Journey r={r} />
+          <View style={{ ...row, alignItems: 'flex-start' }}>
+            <Layers color={c.dim} size={18} />
+            <T kind="small" style={grow} color={c.dim}>
+              {saved ? 'At the time of this check · ' : ''}
+              {freshness[state]}
+            </T>
+          </View>
+          <T kind="small" color={c.dim}>
+            {limit}
+          </T>
+          <Button secondary icon={Share2} label="Share JSON report" onPress={share} />
+          <Button icon={ShieldCheck} label="Check another passport" onPress={another} />
+          {stored && (
+            <Tap label="Delete saved report" onPress={remove} style={row}>
+              <Trash2 color={c.danger} size={17} />
+              <T color={c.danger} kind="small">
+                Delete saved report
+              </T>
+            </Tap>
+          )}
+        </Page>
+      </View>
+      {full && (
+        <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: c.page }]}>
+          <Evidence r={r} saved={saved} back={() => setFull(false)} share={share} />
+        </View>
+      )}
+    </View>
+  )
+}
+
+function Evidence({ r, saved, back, share }: { r: Result; saved: boolean; back: () => void; share: () => void }) {
+  const c = useColors()
+  const [filter, select] = useState<keyof typeof labels | 'all'>('all')
+  const checks = r.report.checks
+  const visible = filter === 'all' ? checks : checks.filter(k => k.status === filter)
+  return (
+    <Page
+      header={
+        <Header
+          title="Evidence report"
+          back={back}
+          right={<IconButton label="Share report" icon={Share2} onPress={share} />}
+        />
+      }
+    >
+      <View style={{ gap: 4 }}>
         <T kind="heading">{r.name}</T>
-        <T color={c.dim}>
+        <T kind="small" color={c.dim}>
           {saved ? 'Saved · ' : ''}
           {stamp(r.report.checkedAt)} · {r.network === 'main' ? 'Mainnet' : 'Testnet'}
         </T>
-        <T>
-          The standard has {r.report.checks.length} findings. A missing check is not a pass. Comparing transaction
-          copies is an additional check.
-        </T>
-        <Panel>
+      </View>
+      <Panel style={{ paddingVertical: 3 }}>
+        <Fold icon={Database} title="Sources and identifiers">
           <Value label="Requested identifier" value={r.requested} copy />
           <Value label="Signed passport ID" value={r.subject} copy />
           <Value label="Public index" value={r.source} copy />
@@ -355,82 +496,56 @@ export function Report({
           />
           <Value label="Headers, spend status and copies" value="WhatsOnChain" />
           <Value label="Protocol" value="@bsv/dpp-protocol 0.3.0-beta.14" />
-        </Panel>
-        <Checks r={r} ids={r.report.checks.map(k => k.name)} />
-        <T kind="heading">Additional comparison</T>
-        <Checks r={r} ids={['copies']} />
-        <Button icon={Share2} label="Share JSON report" onPress={share} />
-      </Page>
-    )
-  return (
-    <Page
-      key="result"
-      header={
-        <Header
-          title="Check result"
-          back={back}
-          right={<IconButton label="Share report" icon={Share2} onPress={share} />}
-        />
-      }
-    >
-      {saved && (
-        <Panel style={{ gap: 4 }}>
-          <T kind="label" color={c.warning}>
-            Saved report · {stamp(r.report.checkedAt)}
-          </T>
-          <T kind="small">This result hasn’t been refreshed. Latest status unknown.</T>
-          <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
-        </Panel>
-      )}
-      <Panel style={{ backgroundColor: bg, paddingVertical: 20 }}>
-        <View style={row}>
-          <Icon size={28} color={color} />
-          <T kind="heading" color={color} style={grow}>
-            {title}
-          </T>
-        </View>
-        <T>{explanation(r)}</T>
-        <T kind="small" color={color}>
-          {passed} of 5 passed · {r.entries.length} {r.entries.length === 1 ? 'entry' : 'entries'}
-        </T>
-        {!saved && (
-          <T kind="caption" color={c.dim}>
-            Checked on this device · {stamp(r.report.checkedAt)}
-          </T>
-        )}
+        </Fold>
       </Panel>
-      {!saved && outcome(r) === 'partial' && (
-        <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
-      )}
-      <Identity r={r} />
-      <View style={{ ...row, alignItems: 'flex-start' }}>
-        <Info color={c.dim} size={18} />
-        <T kind="small" color={c.dim} style={grow}>
-          Issuer authority and product data were not checked. {limit}
+      <View style={{ gap: 6 }}>
+        <T kind="heading">{checks.length} evidence findings</T>
+        <T kind="small" color={c.dim}>
+          Choose a status to filter. Open a finding to see what the phone could check.
         </T>
       </View>
-      <T kind="heading">History checks</T>
-      <Checks r={r} ids={core} />
-      <Button secondary label="Full evidence report" icon={FileText} onPress={() => setFull(true)} />
-      <T kind="heading">Product journey</T>
-      <Journey r={r} />
-      <View style={{ ...row, alignItems: 'flex-start' }}>
-        <Layers color={c.dim} size={18} />
-        <T kind="small" style={grow} color={c.dim}>
-          {saved ? 'At the time of this check · ' : ''}
-          {freshness[state]}
-        </T>
+      <View style={{ ...row, flexWrap: 'wrap', gap: 8 }}>
+        {(['all', 'fail', 'pass', 'unknown', 'not-applicable'] as const).map(key => {
+          const count = key === 'all' ? checks.length : checks.filter(k => k.status === key).length
+          if (!count) return null
+          const active = filter === key
+          const label = key === 'all' ? 'All' : labels[key]
+          const Mark = key === 'all' ? ListFilter : icons[key]
+          const ink = active ? '#FFFFFF' : key === 'pass' ? c.success : key === 'fail' ? c.danger : c.ink
+          return (
+            <Tap
+              key={key}
+              label={label + ' findings, ' + count}
+              selected={active}
+              onPress={() => select(active ? 'all' : key)}
+              style={{
+                ...row,
+                gap: 6,
+                paddingHorizontal: 13,
+                paddingVertical: 8,
+                backgroundColor: active ? c.button : c.card,
+                borderRadius: 24
+              }}
+            >
+              <Mark color={ink} size={16} />
+              <T kind="small" style={{ flexShrink: 1 }} color={ink}>
+                {label} · {count}
+              </T>
+            </Tap>
+          )
+        })}
       </View>
-      <Button secondary icon={Share2} label="Share JSON report" onPress={share} />
-      <Button icon={ShieldCheck} label="Check another passport" onPress={another} />
-      {stored && (
-        <Tap label="Delete saved report" onPress={remove} style={row}>
-          <Trash2 color={c.danger} size={17} />
-          <T color={c.danger} kind="small">
-            Delete saved report
+      <Checks r={r} ids={visible.map(k => k.name)} />
+      {filter === 'all' && (
+        <>
+          <T kind="heading">Additional comparison</T>
+          <T kind="small" color={c.dim}>
+            The transaction copy check is separate from the {checks.length} standard findings.
           </T>
-        </Tap>
+          <Checks r={r} ids={['copies']} />
+        </>
       )}
+      <Button icon={Share2} label="Share full JSON report" onPress={share} />
     </Page>
   )
 }
