@@ -75,10 +75,14 @@ jobs:
       - run: pod install --project-directory=ios
       - name: Build simulator app
         run: |
+          # Xcode simulator signing supplies the bundle identity for Control Center actions.
           xcodebuild -workspace ios/Passcheck.xcworkspace -scheme Passcheck -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO
-          ditto -c -k --keepParent build/Build/Products/Release-iphonesimulator/Passcheck.app Passcheck.zip
+            -derivedDataPath build CODE_SIGN_IDENTITY="-"
+          app=build/Build/Products/Release-iphonesimulator/Passcheck.app
+          test -x "$app/PlugIns/QuickScan.appex/QuickScan"
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --keepParent "$app" Passcheck.zip
         env:
           NODE_ENV: production
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
