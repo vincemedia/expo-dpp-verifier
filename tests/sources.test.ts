@@ -44,6 +44,34 @@ test('a transient rate limit can recover and cancellation stops pending retries'
   assert.equal(fetch.mock.callCount(), 3)
 })
 
+test('batch copies bind by ID, reject ambiguity, cap request size and honour cancellation', async t => {
+  const a = 'a'.repeat(64),
+    b = 'b'.repeat(64)
+  const one = { txid: a, hex: 'aB01' },
+    two = { txid: b, hex: 'cd02' }
+  let rows: unknown = [two, one]
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    assert.equal(url, 'https://api.whatsonchain.com/v1/bsv/test/txs/hex')
+    assert.deepEqual(JSON.parse(String(init.body)), { txids: [a, b] })
+    return Response.json(rows)
+  })
+  const load = () => connections('test', new AbortController().signal).copies([a, b])
+  assert.deepEqual(
+    await load(),
+    new Map([
+      [a, 'ab01'],
+      [b, 'cd02']
+    ])
+  )
+  rows = [one, { txid: b, hex: 'xyz' }]
+  assert.deepEqual(await load(), new Map([[a, 'ab01']]))
+  for (rows of [[one, one], [one, { ...two, txid: 'd'.repeat(64) }], null]) assert.equal((await load())?.size, 0)
+  const controller = new AbortController()
+  const api = connections('test', controller.signal)
+  await assert.rejects(api.copies(Array(21).fill(a)))
+  controller.abort()
+  await assert.rejects(api.copies([a, b]), SourceError)
+})
 test('a header must identify the exact requested height as well as the Merkle root', async t => {
   const root = 'b'.repeat(64)
   for (const height of [undefined, 112, '111']) {

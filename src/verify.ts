@@ -49,7 +49,8 @@ export type Result = {
   source: string
   policyVersion?: number
 }
-export type Progress = (status: string, step: number) => void
+export type Preview = Pick<Result, 'name' | 'sample' | 'subject' | 'facts'> & { count: number }
+export type Progress = (status: string, step: number, preview?: Preview) => void
 export const core = ['actorSignatures', 'publisherSignatures', 'linkage', 'inclusion', 'copies'] as const
 export type Finding = EvidenceCheckName | 'copies'
 export function statusOf(result: Result, name: Finding): CheckStatus {
@@ -164,6 +165,9 @@ export async function verify(
   if (previous && (network !== previous.network || input.requested !== previous.requested || exact !== previous.exact))
     throw new EvidenceError('Check this report using its original network and identifier.')
   progress('Finding the passport', 0)
+  // The network policy is public and independent of the scanned identifier.
+  // Handle rejection even when lookup terminates before we need the policy.
+  const policy = provider.policy().catch(() => undefined)
   const target = previous?.subject ?? input.exact
   let byKey = !target
   let found = unpack(await provider.lookup(target ? { passportId: target } : { gs1Key: input.key! }))
@@ -200,14 +204,27 @@ export async function verify(
     throw new EvidenceError('The new history omits or changes an earlier entry. Your previous report is unchanged.')
   const genesis = previous?.entries[0]
   cancelled(signal)
-  progress('Reading the rules for adding updates', 1)
-  const publisherPolicy = await provider.policy()
-  cancelled(signal)
-  progress('Checking signatures for ' + chain.length + (chain.length === 1 ? ' entry' : ' entries'), 2)
   const tip = chain[chain.length - 1]!
   const last = findDppOutputs(tip)[0]!
+  const sample = network === 'main' && subject === SIGNED_SAMPLE
+  const details = product(last.state.payloadPublic, sample)
+  // Only release display fields after subject binding and continuity checks.
+  // This preview never carries a verdict or becomes a saved report.
+  progress('Checking the history', 1, { ...details, subject, sample, count: chain.length })
+  const publisherPolicy = await policy
+  cancelled(signal)
+  const ids = chain.map(tx => tx.id('hex'))
+  const batches = new Map<number, ReturnType<NonNullable<Connections['copies']>>>()
   async function compare(tx: Transaction): Promise<CheckStatus> {
-    const hex = await provider.copy(tx.id('hex'))
+    const id = tx.id('hex')
+    const start = Math.floor(ids.indexOf(id) / 20) * 20
+    // Fetch the tip batch when checking for a spend, then reuse it in the
+    // comparison pass. No observation or transaction cache survives the run.
+    if (provider.copies && ids.length - start > 1 && !batches.has(start))
+      batches.set(start, provider.copies(ids.slice(start, start + 20)))
+    const batch = await batches.get(start)
+    cancelled(signal)
+    const hex = batch ? batch.get(id) : await provider.copy(id)
     cancelled(signal)
     return hex == null ? 'unknown' : hex === tx.toHex().toLowerCase() ? 'pass' : 'fail'
   }
@@ -220,6 +237,8 @@ export async function verify(
       cancelled(signal)
       progress('Looking for newer updates', 2)
       const answer = await provider.observer.observe(query)
+      cancelled(signal)
+      progress('Comparing public records', 3)
       if (answer.result !== 'not-found' && answer.result !== 'unspent') return answer
       // Corroborate the exact transaction and output before interpreting a missing spend.
       tipCopy = await compare(tip)
@@ -262,14 +281,13 @@ export async function verify(
       copy
     })
   }
-  const sample = network === 'main' && subject === SIGNED_SAMPLE
   return {
     network,
     exact,
     requested: input.requested,
     subject,
     sample,
-    ...product(last.state.payloadPublic, sample),
+    ...details,
     entries,
     report,
     source: sources[network].index,

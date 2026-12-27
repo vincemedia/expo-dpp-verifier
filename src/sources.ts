@@ -29,7 +29,7 @@ async function read(url: string, signal: AbortSignal, body?: string, timeout = 1
   const controller = new AbortController()
   const abort = () => controller.abort()
   signal.addEventListener('abort', abort)
-  const timer = setTimeout(abort, 12000)
+  const timer = setTimeout(abort, timeout)
   try {
     const response = await fetch(url, {
       signal: controller.signal,
@@ -79,14 +79,14 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
   let retries = 4
   let limited = false
   // Header, spend and raw transaction requests share the same anonymous quota.
-  async function explorerRead(path: string) {
+  async function explorerRead(path: string, body?: string) {
     if (limited) throw new SourceError('Explorer rate limit reached.')
     for (let n = 0; n < 3; n++) {
       const start = Math.max(Date.now(), nextRequest)
       nextRequest = start + 1150
       await wait(start - Date.now(), signal)
       if (n > 0) retrying?.(false)
-      const response = await read(explorer + path, signal)
+      const response = await read(explorer + path, signal, body)
       if (response.status !== 429 && response.status < 500) return response
       const delay = retryDelay(response.retryAfter, n)
       if (n === 2 || retries === 0 || delay > 15000) {
@@ -187,6 +187,29 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
         cancelled(signal)
       }
     },
+    // The bulk endpoint can reorder or omit rows. Bind each copy to exactly
+    // one requested id. A missing or ambiguous reply cannot prove a match.
+    async copies(ids: string[]) {
+      if (!ids.length || ids.length > 20 || ids.some(id => !hexId.test(id)))
+        throw new EvidenceError('Invalid copy request.')
+      const result = new Map<string, string>()
+      try {
+        const reply = await explorerRead('/txs/hex', JSON.stringify({ txids: ids }))
+        if ([404, 405, 413, 501].includes(reply.status)) return undefined
+        if (!reply.ok) return result
+        const rows = JSON.parse(reply.text)
+        if (!Array.isArray(rows) || rows.length > ids.length) return result
+        const requested = new Set(ids)
+        for (const row of rows) {
+          if (typeof row?.txid !== 'string' || !requested.delete(row.txid)) return new Map<string, string>()
+          if (!row.error && typeof row.hex === 'string' && /^(?:[0-9a-f]{2})+$/i.test(row.hex))
+            result.set(row.txid, row.hex.toLowerCase())
+        }
+      } catch {
+        cancelled(signal)
+      }
+      return result
+    },
     async copy(id: string) {
       try {
         const r = await explorerRead('/tx/' + id + '/hex')
@@ -198,4 +221,6 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
     }
   }
 }
-export type Connections = Omit<ReturnType<typeof connections>, 'coverage'> & { coverage?: Map<number, string> }
+type PublicSources = ReturnType<typeof connections>
+export type Connections = Omit<PublicSources, 'coverage' | 'copies'> &
+  Partial<Pick<PublicSources, 'coverage' | 'copies'>>

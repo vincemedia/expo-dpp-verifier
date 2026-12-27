@@ -140,8 +140,11 @@ test('unrelated QR text never reaches the lookup and a cancelled run cannot emit
 test('testnet reads go to a dedicated index and use its own trust anchor', async t => {
   const get = t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ outputs: [] })))
   await assert.rejects(verify(SIGNED_SAMPLE, 'test', new AbortController().signal), NotFound)
-  assert.equal(get.mock.calls.length, 2)
-  assert.ok(get.mock.calls.every(c => String(c.arguments[0]) === sources.test.index + '/lookup'))
+  const urls = get.mock.calls.map(c => String(c.arguments[0]))
+  assert.deepEqual(
+    urls.sort(),
+    ['/lookup', '/lookup', '/publisher-policy'].map(path => sources.test.index + path)
+  )
   assert.notEqual(Object.values(sources.main.operators)[0], Object.values(sources.test.operators)[0])
 })
 
@@ -174,6 +177,79 @@ test('an oversized report cannot evict readable history or overflow storage', as
   assert.deepEqual(history, [valid])
 })
 
+test('a preview follows binding, precedes the policy response and contains no verdict', async () => {
+  let started = false
+  let release!: () => void
+  const waiting = new Promise<void>(resolve => {
+    release = resolve
+  })
+  const previews: string[] = []
+  const r = await verify(
+    SAMPLE,
+    'main',
+    new AbortController().signal,
+    (_, __, preview) => {
+      if (!preview) return
+      previews.push(preview.name)
+      assert.equal(preview.count, 3)
+      assert.equal(preview.subject, SIGNED_SAMPLE)
+      assert.ok(!('report' in preview))
+      release()
+    },
+    {
+      ...service,
+      policy: async () => {
+        started = true
+        await waiting
+        return service.policy()
+      },
+      lookup: async q => {
+        assert.equal(started, true)
+        return service.lookup(q)
+      }
+    }
+  )
+  assert.deepEqual(previews, [r.name])
+  await assert.rejects(
+    verify(
+      'https://different.example/01/09522156492290/21/792B7797E3D8',
+      'main',
+      new AbortController().signal,
+      (_, __, preview) => {
+        if (preview) previews.push(preview.name)
+      },
+      { ...service, lookup: async () => hearth }
+    ),
+    EvidenceError
+  )
+  assert.equal(previews.length, 1)
+})
+test('the tip and journey share a batch but each run requires fresh evidence', async () => {
+  const records = new Map(copies)
+  let requests = 0
+  const batch = () =>
+    run({
+      copies: async ids => {
+        requests++
+        assert.deepEqual([...ids].sort(), [...copies.keys()].sort())
+        return records
+      },
+      copy: async () => {
+        throw Error('unexpected single request')
+      }
+    })
+  const first = await batch()
+  assert.equal(outcome(first), 'passed')
+  const tip = first.entries.at(-1)!.id
+  records.delete(tip)
+  const incomplete = await batch()
+  assert.equal(incomplete.report.observations.latestState, 'unknown')
+  assert.equal(outcome(incomplete), 'partial')
+  records.set(tip, 'deadbeef')
+  assert.equal(outcome(await batch()), 'failed')
+  assert.equal(requests, 3)
+  assert.equal(outcome(await run({ copies: async () => undefined })), 'passed')
+})
 test('only a matching tip copy corroborates a missing spend, with one lookup per transaction', async () => {
   const observer: Connections['observer'] = { ...service.observer, observe: async () => ({ result: 'not-found' }) }
   const calls: string[] = []
