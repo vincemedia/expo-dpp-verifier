@@ -8,22 +8,35 @@
 
 [Apache-2.0 code](LICENSE) · [BSVA verification draft](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/spec/verification.md) · [Example app](docs/reader-guide.md)
 
-[Quickstart](#quickstart) · [Integrate the verifier](#integrate-the-verifier) · [Adapt it to your organisation](#adapt-it-to-your-organisation) · [Trust model](#trust-model) · [Release checklist](#release-checklist)
+[Quickstart](#quickstart) · [Quick Scan](#quick-scan) · [Integrate the verifier](#integrate-the-verifier) · [Adapt it to your organisation](#adapt-it-to-your-organisation) · [Trust model](#trust-model) · [Release checklist](#release-checklist)
 
 </div>
 
-Passcheck is an open-source starter for organisations implementing the BSV Association (BSVA) Digital Product Passport (DPP) specification. Fork the mobile app or reuse its verification code in an existing product. The phone reads an item identifier, retrieves signed records and checks the evidence locally. A public lookup needs internet access. You can run the reader without an account, wallet, API key or backend of your own.
+Passcheck is an open-source starter for organisations implementing the BSV Association (BSVA) Digital Product Passport (DPP) specification. Fork the Expo app or reuse the [TypeScript verifier](src/verify.ts) in an existing product. The phone retrieves signed records from public services and checks the evidence locally. A live check needs internet access. You can run the reader without an account, wallet, API key or backend of your own.
+
+<table>
+<tr>
+<td width="33%" align="center"><a href="docs/media/passcheck.mp4"><img src="docs/media/passcheck.gif" width="230" alt="Animated preview of the Passcheck explainer"></a></td>
+<td width="33%" align="center"><img src="docs/screenshots/verified.png" width="230" alt="Hearth 10 with five passing history checks, an unconfirmed issuer and a serial comparison button"></td>
+<td width="33%" align="center"><img src="docs/screenshots/unchecked.png" width="230" alt="Evidence report explaining why issuer authority is unknown"></td>
+</tr>
+<tr><td align="center"><a href="docs/media/passcheck.mp4">Watch the 64-second demo</a></td><td align="center">Compare the serial on the item</td><td align="center">See what remains unchecked</td></tr>
+</table>
+
+[Reader guide and screenshots](docs/reader-guide.md) · [English captions](docs/media/passcheck.vtt) · [Silent tour](docs/media/passcheck-quick.mp4) · [Film source](film/README.md)
+
+> [!IMPORTANT]
+> **Scope** — The reader implements the public token-history path for record versions 1 and 2 of the [BSVA working draft at `515820c`](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/spec/verification.md). The starter’s five history checks are an application policy. A passing history cannot establish physical authenticity, ownership, the truth of a claim or regulatory compliance.
 
 | If you want to… | Start here |
 | --- | --- |
-| Evaluate the implementation without a phone | [Run the offline tests and one live check](#quickstart) |
+| Evaluate the verifier without a phone | [Run the offline tests and one live check](#quickstart) |
+| Try a real label on iOS or Android | [Run the mobile app](#run-the-mobile-app) |
+| Open the scanner in one tap | [Set up Quick Scan](#quick-scan) |
 | Check a label from your own catalogue | [Match the label to the signed ID](#1-match-your-labels-to-signed-passport-ids) |
 | Decide which issuers your organisation recognises | [Configure issuer authority](#2-configure-issuer-authority) |
 | Build a branded app | [Change the app identity and interface](#5-brand-the-app-and-connect-your-product-pages) |
 | Create test records or issue passports | [Explore the separate Studio project](#optional-issuer-studio) |
-
-> [!IMPORTANT]
-> **Scope** — The reader implements the public token-history path for record versions 1 and 2 of the [BSVA working draft at `515820c`](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/spec/verification.md). The starter’s five history checks are an application policy. A passing history cannot establish physical authenticity, ownership, the truth of a claim or regulatory compliance.
 
 ## Quickstart
 
@@ -58,42 +71,84 @@ These last two findings are useful when designing stricter rules. Live checks de
 
 ### Run the mobile app
 
-Use a native build for Quick Scan and serial recognition. The [local Expo module](modules/label-reader) uses Apple Vision and bundled Android ML Kit. After pulling this change into an existing checkout, regenerate the native projects with `npx expo prebuild` and rebuild. Integrators who maintain native files manually should update permissions from [app.json](app.json) and run CocoaPods on iOS. Manual comparison works even when the module is absent.
-
-Choose one target. The first build generates native projects from [app.json](app.json).
+Choose one target after the [root install](#quickstart). The first build generates native projects from [app.json](app.json). Quick Scan and serial recognition require a native build.
 
 | Target | Local requirements | Command |
 | --- | --- | --- |
 | Android | JDK 17, Android Studio, Android SDK 36, a running emulator or connected phone | `npm run android` |
 | iOS | macOS, Xcode, CocoaPods, a simulator or signed device | `npm run ios` |
 
-Append `-- --device` to choose a target. Use `npm start` for subsequent JavaScript changes with the development build installed. Rebuild after changing native dependencies or configuration.
+Append `-- --device` to choose a target. Use `npm start` for subsequent JavaScript changes with the development build installed.
 
-**Quick Scan** opens the scanner directly. Launch the installed build once, then add Passcheck from the system widget picker.
-
-| Platform | Home Screen | Other ways to open the scanner |
-| --- | --- | --- |
-| iOS | Small square (2 × 2) | Circular Lock Screen widget, plus a control for Control Center and the Lock Screen on iOS 18+ |
-| Android | 1 × 1 | Quick Settings tile and the same widget on devices with lock screen widget support |
-
-The [Expo config plugin](plugins/quick-scan) generates the Android provider, tile and iOS WidgetKit extension during prebuild. For simulator builds keep Xcode’s default signing enabled so Control Center can identify the app. For iOS devices provision the app and its extension (the app bundle ID with `.QuickScan` appended). The plugin declares the extension for EAS. The shortcuts never read saved reports and schedule no background updates. The app handles camera permission and the existing photo and link alternatives. Test the route with `xcrun simctl openurl booted passcheck://scan` or `adb shell am start -a android.intent.action.VIEW -d passcheck://scan`.
-
-Tap **Try the Hearth 10 sample** to check the known signed ID. To exercise label resolution too, choose **Use photo** with the [sample QR](docs/hearth-10.png) or paste the following under **Enter link**.
+**Try Hearth 10.** Tap **Try the Hearth 10 sample** to check the known signed ID. To test how the reader resolves a printed label, choose **Use photo** with the [sample QR](docs/hearth-10.png) or paste this URL under **Enter link**.
 
 ```text
 https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8
 ```
 
+Expect **History checks passed · 5 / 5** alongside **Issuer unconfirmed**. The starter has no approved issuer for this item. Tap the score to [inspect the five checks](docs/screenshots/history-checks.png). Choose **Compare serial numbers → Try a mismatch** to see how the advice changes while the evidence stays the same.
+
+<details>
+<summary>Updating an existing checkout or maintaining native projects</summary>
+
+If your checkout already has generated native projects, run `npx expo prebuild` after pulling changes to native dependencies, plugins or app configuration. Rebuild the app for your target. Keep customisations in the configuration and plugins so future prebuilds can reproduce them.
+
+If you maintain the native projects by hand, review the [permissions](app.json), [Quick Scan plugin](plugins/quick-scan) and [label reader](modules/label-reader) before regenerating anything. The label reader uses Apple Vision and bundled Android ML Kit. Manual serial comparison works without it.
+
+</details>
+
+## Quick Scan
+
+Quick Scan opens the passport scanner in one tap. The shortcuts display no product data and schedule no background lookups. If the camera is unavailable, tap **Choose a photo or screenshot** or **Paste or type a link**.
+
+Open the installed app once, then add **Passcheck → Quick Scan** from the system widget picker.
+
 <table>
 <tr>
-<td width="33%"><a href="docs/media/passcheck.mp4"><img src="docs/media/passcheck.gif" alt="Animated preview of the 64-second Passcheck explainer"></a></td>
-<td width="33%"><img src="docs/screenshots/verified.png" alt="Hearth 10 with an unconfirmed issuer, five passing history checks and a serial comparison action"></td>
-<td width="33%"><img src="docs/screenshots/unchecked.png" alt="Evidence report showing why issuer authority is unknown"></td>
+<th width="50%">iPhone · 2 × 2</th>
+<th width="50%">Android · 1 × 1</th>
 </tr>
-<tr><td><a href="docs/media/passcheck.mp4">Watch the explainer</a></td><td>Match the serial and check warranty details</td><td>Inspect individual findings</td></tr>
+<tr>
+<td align="center"><img src="docs/screenshots/quick-scan-ios.png" width="210" alt="Small blue Quick Scan widget in the iPhone widget picker"></td>
+<td align="center"><img src="docs/screenshots/quick-scan-android.png" width="210" alt="Single-cell Quick Scan widget in the Android widget picker"></td>
+</tr>
+<tr>
+<td valign="top">Add the small Home Screen widget or the circular Lock Screen widget. On iOS 18 and later, you can also add a control to Control Center or the Lock Screen.</td>
+<td valign="top">Add the Home Screen widget or the Quick Settings tile. The same widget works on devices that support lock screen widgets.</td>
+</tr>
 </table>
 
-[Reader guide and screenshots](docs/reader-guide.md) · [English captions](docs/media/passcheck.vtt) · [Silent tour](docs/media/passcheck-quick.mp4) · [Film source](film/README.md)
+[How to add the shortcuts](docs/reader-guide.md#scan-from-your-phones-home-screen) · [Native implementation](plugins/quick-scan) · [Device QA](docs/qa.md#quick-scan)
+
+<details>
+<summary>Configure Quick Scan in a fork</summary>
+
+The [Expo plugin](plugins/quick-scan/index.js) reads the URL scheme, Android package and iOS bundle ID from [app.json](app.json). It generates the Android widget and tile, creates the iOS WidgetKit extension and declares the extension for EAS. After changing identifiers or the scheme, regenerate the native projects and rebuild.
+
+- **iOS devices** — Provision the app and its extension. For example, `org.example.verifier` needs a second identifier, `org.example.verifier.QuickScan`.
+- **iOS Simulator** — Keep Xcode signing enabled. The [CI build](.github/workflows/check.yml) uses `CODE_SIGN_IDENTITY="-"` so Control Center can identify the extension.
+- **Android** — The [widget and tile](plugins/quick-scan/droid/QuickScan.kt) launch the app’s main activity. The widget requests one launcher cell and no scheduled updates.
+
+</details>
+
+<details>
+<summary>Test the scanner shortcut on a simulator or device</summary>
+
+With one target connected, run the command for its platform. Substitute your fork’s scheme and Android package if you changed them.
+
+```sh
+# iOS Simulator
+xcrun simctl openurl booted passcheck://scan
+
+# Android
+adb shell am start -a android.intent.action.VIEW -d passcheck://scan com.vincemedia.dppverifier
+```
+
+The scanner should open directly. Back should return home. The [Maestro flow](e2e/quick-scan.yaml) exercises a cold start and a second launch from manual entry. Also tap the installed widget to test the native integration.
+
+The [route handler](src/identity.ts) accepts only the exact `passcheck://scan` URL. Query strings, fragments and extra paths are rejected. To prefill a passport for review, use the [product page handoff](#5-brand-the-app-and-connect-your-product-pages).
+
+</details>
 
 ## Integrate the verifier
 
@@ -241,6 +296,7 @@ Update `sources[network]` as well as the adapter when changing providers. The re
 | --- | --- |
 | App name, slug, scheme, bundle ID, Android package, icons and permission text | [app.json](app.json), [assets](assets), [standalone tests](tests/standalone.test.ts), [Maestro app IDs](e2e) and the [iOS workspace and scheme in CI](.github/workflows/check.yml) |
 | Colours, typography, illustrations and translated copy | [ui.tsx](src/ui.tsx), [ProductArt.tsx](src/ProductArt.tsx), [EmptyArt.tsx](src/EmptyArt.tsx), [strings.ts](src/strings.ts) |
+| Quick Scan labels, icons, colours and actions | [Shared labels](plugins/quick-scan/index.js), [iOS widget](plugins/quick-scan/apple/QuickScan.swift), [iOS action](plugins/quick-scan/apple/QuickScanIntent.swift), [Android resources](plugins/quick-scan/droid/res) and [Android actions](plugins/quick-scan/droid/QuickScan.kt) |
 | Entry, progress, evidence and sharing | [Start.tsx](src/Start.tsx), [Checking.tsx](src/Checking.tsx), [Report.tsx](src/Report.tsx), [findings.ts](src/findings.ts), [ShareCard.tsx](src/ShareCard.tsx) |
 | History retention, deletion and offline replay | [App.tsx](App.tsx), [history.ts](src/history.ts), [Offline.tsx](src/Offline.tsx) |
 
@@ -315,11 +371,14 @@ The mobile reader does not retrieve separate credential, claim, anchor or privat
 | `npm run test:live -- "$PUBLIC_MAINNET_URL"` | Diagnostics for your mainnet URL. With a positional argument the sample assertions are skipped. Inspect `overall` even if the command exits successfully. |
 | `PASSCHECK_TESTNET_PASSPORT="$PUBLIC_TESTNET_URL" npm run test:live` | Adds a testnet check that requires all five checks and a passing history. The mainnet sample still runs. |
 | `maestro test e2e/sample.yaml` | End-to-end sample and evidence flow on an installed standalone build |
+| `maestro test e2e/quick-scan.yaml` | Scanner routing and Back navigation from a stopped app and from manual entry |
 
 Set the URL variables to published, supported public links before using them. The [live harness](tests/live.ts) runs separately from [CI](.github/workflows/check.yml). Run live lookups serially to avoid competing for the anonymous explorer quota.
 
 | Symptom | First thing to check |
 | --- | --- |
+| Quick Scan missing from the picker | Install a [native build](#run-the-mobile-app) that includes the plugin and open it once. Check the system widget picker again. |
+| iOS control appears blank or fails to open | Verify simulator signing or the device extension’s provisioning. See [Quick Scan](#quick-scan). |
 | Cannot load `validators.js` | Run `node scripts/profiles.mjs` from the root after installing dependencies. |
 | No matching record | Check the network and exact signed subject. Confirm the selected index serves a token history for that ID. |
 | Incomplete check | Inspect individual findings and header coverage. Retry after rate limits clear. Keep missing evidence unknown. |
@@ -346,6 +405,7 @@ To try a range of serialised items, use **Import & review batches → Use sample
 - [ ] Document required findings, permitted issuers, retirement handling and what to do when a source is unavailable. Test positive and negative cases against your own labels.
 - [ ] Run a published testnet history through the full flow. Use the [mobile QA guide](docs/qa.md) for real camera, accessibility, offline, cancellation and sharing checks.
 - [ ] Review provider capacity, data retention, exported identifiers, translations and privacy contact details. Replace the draft privacy policy.
+- [ ] Tap Quick Scan on both platforms. Test lock screen access where supported, camera permission denial and the photo fallback.
 - [ ] Set your own app identifiers and signing credentials. Follow the [build and release guide](docs/release.md) for internal and store builds.
 
 ## Contributing and licences

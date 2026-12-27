@@ -4,9 +4,9 @@ Passcheck · com.vincemedia.dppverifier on both platforms · passcheck scheme
 
 ## Build and sign
 
-Pushes to main and pull requests run the [GitHub workflow](../.github/workflows/check.yml) on Node 24. It generates pinned validators, checks types, runs local tests and bundles both platforms. Dispatch it manually for a test APK and unsigned Simulator app. Local Expo prebuild uses a debug Android key. Never upload that APK to a store.
+Pushes to main and pull requests run the [GitHub workflow](../.github/workflows/check.yml) on Node 24. It generates pinned validators, checks types, runs local tests and bundles both platforms. Dispatch it manually for a test APK and a simulator app signed with Xcode’s local simulator identity. The workflow verifies the embedded [Quick Scan extension](../README.md#quick-scan) and the app signature before packaging. Local Expo prebuild uses a debug Android key. Never upload that APK to a store.
 
-The [EAS profiles](../eas.json) separate simulator, internal distribution and store builds. Follow Expo’s [build configuration](https://docs.expo.dev/build/eas-json/) and [managed signing](https://docs.expo.dev/app-signing/managed-credentials/) instructions. From an authorised Expo account link this checkout to its own project. Verify the app IDs, set up remote signing for both platforms, register internal iOS devices and confirm the correct Apple team. Never copy identifiers, keys or provisioning profiles from the original browser app.
+The [EAS profiles](../eas.json) separate simulator, internal distribution and store builds. Follow Expo’s [build configuration](https://docs.expo.dev/build/eas-json/) and [managed signing](https://docs.expo.dev/app-signing/managed-credentials/) instructions. From an authorised Expo account link this checkout to its own project. Verify the app ID and the extension ID (the app ID with `.QuickScan` appended), set up remote signing for both platforms, register internal iOS devices and confirm the correct Apple team. Never copy identifiers, keys or provisioning profiles from the original browser app.
 
 ```sh
 npx eas-cli init
