@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react'
-import { View, Alert, Share, BackHandler, StyleSheet } from 'react-native'
+import React, { useState } from 'react'
+import { View, Alert, Share, Modal, StyleSheet } from 'react-native'
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Circle } from 'react-native-svg'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
@@ -336,14 +337,6 @@ export function Report({
   const c = useColors(),
     { title, Icon, color, bg } = useVerdict(r),
     [full, setFull] = useState(false)
-  useEffect(() => {
-    if (!full) return
-    const handler = BackHandler.addEventListener('hardwareBackPress', () => {
-      setFull(false)
-      return true
-    })
-    return () => handler.remove()
-  }, [full])
   const passed = core.filter(id => statusOf(r, id) === 'pass').length
   const state = r.report.observations.latestState
   const share = () => shareReport(r, saved)
@@ -455,9 +448,19 @@ export function Report({
         </Page>
       </View>
       {full && (
-        <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: c.page }]}>
-          <Evidence r={r} saved={saved} back={() => setFull(false)} share={share} />
-        </View>
+        <Modal
+          visible
+          presentationStyle="fullScreen"
+          onRequestClose={() => setFull(false)}
+          statusBarTranslucent
+          navigationBarTranslucent
+        >
+          <SafeAreaProvider style={{ backgroundColor: c.page }}>
+            <SafeAreaView style={grow} accessibilityViewIsModal>
+              <Evidence r={r} saved={saved} back={() => setFull(false)} share={share} />
+            </SafeAreaView>
+          </SafeAreaProvider>
+        </Modal>
       )}
     </View>
   )
