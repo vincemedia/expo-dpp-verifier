@@ -17,7 +17,7 @@ export function Checking({
   network,
   cancel
 }: {
-  stage: { label: string; n: number }
+  stage: { label: string; n: number; retrying: boolean }
   network: Network
   cancel: () => void
 }) {
@@ -78,11 +78,15 @@ export function Checking({
             )
           })}
         </Panel>
-        <T kind="small" color={c.dim} style={{ textAlign: 'center' }}>
-          {delayed
-            ? 'Still waiting for public records. You can cancel and try again later.'
-            : 'The result will appear once the checks finish.'}
-        </T>
+        <View accessible accessibilityLiveRegion="polite">
+          <T kind="small" color={stage.retrying ? c.warning : c.dim} style={{ textAlign: 'center' }}>
+            {stage.retrying
+              ? 'WhatsOnChain is busy. Passcheck will retry automatically.'
+              : delayed
+                ? 'Still waiting for public records. You can cancel and try again later.'
+                : 'The result will appear once the checks finish.'}
+          </T>
+        </View>
       </View>
       <Button secondary icon={X} label="Cancel check" onPress={cancel} />
     </Page>

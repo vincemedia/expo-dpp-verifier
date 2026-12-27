@@ -33,8 +33,10 @@ test('a transient rate limit can recover and cancellation stops pending retries'
     ++n === 2 ? new Response('abcd') : new Response('', { status: 429 })
   )
   const controller = new AbortController()
-  const api = connections('main', controller.signal)
+  const states: boolean[] = []
+  const api = connections('main', controller.signal, waiting => states.push(waiting))
   assert.equal(await api.copy('a'.repeat(64)), 'abcd')
+  assert.deepEqual(states, [true, false])
   const pending = connections('main', controller.signal).copy('b'.repeat(64))
   await new Promise(resolve => setTimeout(resolve, 60))
   controller.abort()

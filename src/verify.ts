@@ -123,15 +123,19 @@ export async function verify(
   { exact = false, previous }: { exact?: boolean; previous?: Result } = {}
 ): Promise<Result> {
   const input = exact ? exactInput(text) : parseInput(text)
+  cancelled(signal)
   if (previous && (network !== previous.network || input.requested !== previous.requested || exact !== previous.exact))
     throw new EvidenceError('Check this report using its original network and identifier.')
   progress('Finding the passport', 0)
   const target = previous?.subject ?? input.exact
   let byKey = !target
   let found = unpack(await provider.lookup(target ? { passportId: target } : { gs1Key: input.key! }))
+  cancelled(signal)
   if (!previous && !found.subjects.length && !byKey && input.discover && input.key) {
+    progress('Looking up the GTIN and serial', 0)
     byKey = true
     found = unpack(await provider.lookup({ gs1Key: input.key }))
+    cancelled(signal)
   }
   if (!found.subjects.length)
     throw new NotFound('This index has no entries for this passport. Check the network and serial number.')
@@ -160,7 +164,7 @@ export async function verify(
   progress('Checking the publisher policy', 1)
   const publisherPolicy = await provider.policy()
   cancelled(signal)
-  progress('Checking signatures and block proofs', 2)
+  progress('Checking proofs for ' + chain.length + (chain.length === 1 ? ' entry' : ' entries'), 2)
   const tip = chain[chain.length - 1]!
   const last = findDppOutputs(tip)[0]!
   async function compare(tx: Transaction): Promise<CheckStatus> {
@@ -174,6 +178,8 @@ export async function verify(
     async observe(query) {
       if (query.tip?.txid !== tip.id('hex') || query.tip.outputIndex !== last.outputIndex)
         return { result: 'unavailable' }
+      cancelled(signal)
+      progress('Looking for a later transaction', 2)
       const answer = await provider.observer.observe(query)
       if (answer.result !== 'not-found' && answer.result !== 'unspent') return answer
       // Corroborate the exact transaction and output before interpreting a missing spend.

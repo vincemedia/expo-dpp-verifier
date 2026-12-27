@@ -19,7 +19,7 @@ import { Home, Manual, Scan, About } from './src/Start'
 import { HistoryPage, PastRow, Report, pruneExports } from './src/Report'
 import { Page, T, Panel, Header, Tap, Button, useColors, row, grow, fonts } from './src/ui'
 import { InputError, EvidenceError, incomingLink, SAMPLE, type Network } from './src/identity'
-import { SourceError, NotFound } from './src/sources'
+import { connections, SourceError, NotFound } from './src/sources'
 import { verify, type Result } from './src/verify'
 import { readHistory, mergeHistory, historyKey, savedFor, keepPrevious } from './src/history'
 
@@ -38,7 +38,7 @@ function Reader() {
     [saved, setSaved] = useState(false),
     [comparison, setComparison] = useState<Result>(),
     [error, setError] = useState<unknown>(),
-    [stage, step] = useState({ label: 'Finding the passport', n: 0 })
+    [stage, step] = useState({ label: 'Finding the passport', n: 0, retrying: false })
   const cancelTo = useRef<Route>('home'),
     from = useRef<Route>('home'),
     active = useRef<AbortController | null>(null),
@@ -123,7 +123,7 @@ function Reader() {
     const controller = new AbortController()
     active.current = controller
     request.current = { text, network: net, exact, previous }
-    step({ label: 'Finding the passport', n: 0 })
+    step({ label: 'Finding the passport', n: 0, retrying: false })
     show('checking')
     try {
       const r = await verify(
@@ -131,9 +131,11 @@ function Reader() {
         net,
         controller.signal,
         (label, n) => {
-          if (!controller.signal.aborted) step({ label, n })
+          if (!controller.signal.aborted) step({ label, n, retrying: false })
         },
-        undefined,
+        connections(net, controller.signal, retrying => {
+          if (!controller.signal.aborted) step(current => ({ ...current, retrying }))
+        }),
         { exact, previous }
       )
       if (controller.signal.aborted) return

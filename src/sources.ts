@@ -72,7 +72,7 @@ export function retryDelay(header: string | null, attempt: number, now = Date.no
   return Number.isNaN(delay) ? fallback : Math.max(fallback, delay)
 }
 
-export function connections(network: Network, signal: AbortSignal) {
+export function connections(network: Network, signal: AbortSignal, retrying?: (waiting: boolean) => void) {
   const { index, operators } = sources[network]
   const explorer = 'https://api.whatsonchain.com/v1/bsv/' + network
   let nextRequest = 0
@@ -85,6 +85,7 @@ export function connections(network: Network, signal: AbortSignal) {
       const start = Math.max(Date.now(), nextRequest)
       nextRequest = start + 1150
       await wait(start - Date.now(), signal)
+      if (n > 0) retrying?.(false)
       const response = await read(explorer + path, signal)
       if (response.status !== 429 && response.status < 500) return response
       const delay = retryDelay(response.retryAfter, n)
@@ -93,6 +94,7 @@ export function connections(network: Network, signal: AbortSignal) {
         return response
       }
       retries--
+      retrying?.(true)
       nextRequest = Math.max(nextRequest, Date.now() + delay)
     }
     throw new SourceError('Explorer unavailable.')
