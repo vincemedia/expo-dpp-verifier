@@ -12,7 +12,15 @@
 
 </div>
 
-Passcheck is an open-source starter for organisations implementing the BSV Association (BSVA) Digital Product Passport (DPP) specification. Fork the Expo app or reuse the [TypeScript verifier](src/verify.ts) in an existing product. The phone retrieves signed records from public services and checks the evidence locally. A live check needs internet access. You can run the reader without an account, wallet, API key or backend of your own.
+**Why** — When buying a used battery, how can you tell whether someone altered the repair history behind its QR code?
+
+**What** — Passcheck verifies the history in a Digital Product Passport (DPP) and shows which checks passed, failed or lacked evidence.
+
+**Who it’s for** — Teams implementing the BSV Association (BSVA) working draft can fork this open-source app or reuse the [TypeScript verifier](src/verify.ts) for customers, repair shops and receiving teams.
+
+**How** — Scan a QR code, choose a photo or paste a link. The phone [checks signed records](#how-verification-works) against public blockchain data. Compare the passport serial number with the label. No account or wallet required.
+
+**Limitations** — Live checks need internet access. A copied QR code can lead to a valid record. Passing checks don’t prove authenticity, ownership, the truth of product claims or regulatory compliance. Your organisation decides [which issuers to trust](#2-configure-issuer-authority).
 
 <table>
 <tr>
@@ -24,9 +32,6 @@ Passcheck is an open-source starter for organisations implementing the BSV Assoc
 </table>
 
 [Reader guide and screenshots](docs/reader-guide.md) · [English captions](docs/media/passcheck.vtt) · [Silent tour](docs/media/passcheck-quick.mp4) · [Film source](film/README.md)
-
-> [!IMPORTANT]
-> **Scope** — The reader implements the public token-history path for record versions 1 and 2 of the [BSVA working draft at `515820c`](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/spec/verification.md). The starter’s five history checks are an application policy. A passing history cannot establish physical authenticity, ownership, the truth of a claim or regulatory compliance.
 
 | If you want to… | Start here |
 | --- | --- |
@@ -40,7 +45,7 @@ Passcheck is an open-source starter for organisations implementing the BSV Assoc
 
 ## Quickstart
 
-Install **Node.js 24** and npm. From a terminal, run the following commands. The first two checks need no mobile SDK or public blockchain service.
+Install **Node.js 24** and npm. The reader needs no API key or backend of your own. The first two checks run without a mobile SDK or public blockchain service.
 
 ```sh
 git clone https://github.com/vincemedia/expo-dpp-verifier.git
@@ -327,6 +332,8 @@ xcrun simctl openurl booted "$LINK"
 </details>
 
 ## How verification works
+
+The reader implements the public token-history path for record versions 1 and 2 of the [BSVA working draft at `515820c`](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/spec/verification.md). The starter’s five history checks are an application policy.
 
 The reader decodes the index’s transaction evidence, binds it to the requested item and reconstructs one ordered history. It calls `verifyPassportEvidence()` with the expected subject, policy, validators and public evidence sources. The [BSVA verification contract](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/spec/verification.md) reports individual findings. Keep those findings visible when you customise the summary.
 
