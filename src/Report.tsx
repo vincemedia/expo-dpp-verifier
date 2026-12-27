@@ -185,8 +185,7 @@ export function HistoryPage({
 }) {
   const c = useColors()
   return (
-    <Page>
-      <Header title="History" back={back} />
+    <Page header={<Header title="History" back={back} />}>
       {items.length ? (
         <>
           <T color={c.dim}>Saved on this device. Open a report to check for updates.</T>
@@ -327,12 +326,16 @@ export function Report({
   const share = () => shareReport(r, saved)
   if (full)
     return (
-      <Page key="full">
-        <Header
-          title="Evidence report"
-          back={() => setFull(false)}
-          right={<IconButton label="Share report" icon={Share2} onPress={share} />}
-        />
+      <Page
+        key="full"
+        header={
+          <Header
+            title="Evidence report"
+            back={() => setFull(false)}
+            right={<IconButton label="Share report" icon={Share2} onPress={share} />}
+          />
+        }
+      >
         <T kind="heading">{r.name}</T>
         <T color={c.dim}>
           {saved ? 'Saved · ' : ''}
@@ -360,12 +363,16 @@ export function Report({
       </Page>
     )
   return (
-    <Page key="result">
-      <Header
-        title="Check result"
-        back={back}
-        right={<IconButton label="Share report" icon={Share2} onPress={share} />}
-      />
+    <Page
+      key="result"
+      header={
+        <Header
+          title="Check result"
+          back={back}
+          right={<IconButton label="Share report" icon={Share2} onPress={share} />}
+        />
+      }
+    >
       {saved && (
         <Panel style={{ gap: 4 }}>
           <T kind="label" color={c.warning}>

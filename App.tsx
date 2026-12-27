@@ -13,6 +13,7 @@ import {
   ScanLine,
   Keyboard as Keys
 } from 'lucide-react-native'
+import { Checking } from './src/Checking'
 import { Home, Manual, Scan, About } from './src/Start'
 import { HistoryPage, PastRow, Report, pruneExports } from './src/Report'
 import { Page, T, Panel, Header, Tap, Button, useColors, row, grow, fonts } from './src/ui'
@@ -35,7 +36,8 @@ function Reader() {
     [saved, setSaved] = useState(false),
     [error, setError] = useState<unknown>(),
     [stage, step] = useState({ label: 'Finding the passport', n: 0 })
-  const from = useRef<Route>('home'),
+  const cancelTo = useRef<Route>('home'),
+    from = useRef<Route>('home'),
     active = useRef<AbortController | null>(null),
     request = useRef<Request>({ text: '', network: 'main', exact: false })
   const historyRef = useRef<Result[]>([])
@@ -95,7 +97,10 @@ function Reader() {
     show('home')
   }
   const back = () => {
-    if (screen === 'report') show(from.current)
+    if (screen === 'checking') {
+      active.current?.abort()
+      show(cancelTo.current)
+    } else if (screen === 'report') show(from.current)
     else home()
   }
   useEffect(() => {
@@ -107,6 +112,7 @@ function Reader() {
     return () => subscription.remove()
   }, [screen])
   const check = async (text: string, net: Network, exact = false) => {
+    cancelTo.current = screen === 'report' || screen === 'manual' ? screen : 'home'
     Keyboard.dismiss()
     active.current?.abort()
     const controller = new AbortController()
@@ -128,7 +134,7 @@ function Reader() {
       if (controller.signal.aborted) return
       setResult(r)
       setSaved(false)
-      from.current = 'home'
+      if (screen !== 'report') from.current = 'home'
       show('report')
       try {
         await store(mergeHistory(historyRef.current, r))
@@ -239,33 +245,7 @@ function Reader() {
         />
       ) : null
     case 'checking':
-      return (
-        <Page>
-          <Header title="Checking passport" back={home} />
-          <View style={{ ...grow, justifyContent: 'center', gap: 24 }}>
-            <ActivityIndicator size="large" color={c.brand} />
-            <T kind="heading" style={{ textAlign: 'center' }}>
-              {stage.label}
-            </T>
-            <View accessibilityLiveRegion="polite" accessibilityLabel={stage.label} style={{ ...row, gap: 6 }}>
-              {[0, 1, 2, 3].map(n => (
-                <View
-                  key={n}
-                  style={{ ...grow, height: 5, borderRadius: 6, backgroundColor: n <= stage.n ? c.brand : c.line }}
-                />
-              ))}
-            </View>
-            <T style={{ textAlign: 'center' }} kind="small" color={c.dim}>
-              {request.current.network === 'main' ? 'Mainnet' : 'Testnet'} · Checking public evidence on this device
-            </T>
-          </View>
-          <Tap label="Cancel check" onPress={home} style={row}>
-            <T kind="label" color={c.brand}>
-              Cancel
-            </T>
-          </Tap>
-        </Page>
-      )
+      return <Checking stage={stage} network={request.current.network} cancel={back} />
     case 'error': {
       const offline = error instanceof SourceError,
         bad = error instanceof InputError,
@@ -285,8 +265,7 @@ function Reader() {
         r => r.network === request.current.network && [r.subject, r.requested].includes(request.current.text.trim())
       )
       return (
-        <Page>
-          <Header title="Check result" back={home} />
+        <Page header={<Header title="Check result" back={home} />}>
           <Panel style={{ gap: 15, paddingVertical: 23 }}>
             <Icon size={34} color={blocked ? c.danger : c.warning} />
             <T kind="title">{title}</T>

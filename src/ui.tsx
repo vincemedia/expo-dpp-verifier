@@ -6,6 +6,7 @@ import {
   View,
   ScrollView,
   useColorScheme,
+  useWindowDimensions,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
@@ -219,7 +220,18 @@ export function Divider() {
 }
 export function Header({ title, back, right }: { title: string; back?: () => void; right?: ReactNode }) {
   return (
-    <View style={{ ...row, gap: 10, marginBottom: 6 }}>
+    <View
+      style={{
+        ...row,
+        gap: 10,
+        paddingHorizontal: 20,
+        paddingTop: 8,
+        paddingBottom: 8,
+        width: '100%',
+        maxWidth: 620,
+        alignSelf: 'center'
+      }}
+    >
       {back ? (
         <IconButton icon={ArrowLeft} label="Back" onPress={back} />
       ) : (
@@ -232,10 +244,12 @@ export function Header({ title, back, right }: { title: string; back?: () => voi
     </View>
   )
 }
-export function Page({ children }: { children: ReactNode }) {
+export function Page({ header, children }: { header: ReactNode; children: ReactNode }) {
   return (
     <KeyboardAvoidingView style={grow} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {header}
       <ScrollView
+        contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
@@ -259,6 +273,8 @@ export function Fold({
   icon: Icon,
   title,
   subtitle,
+  inlineStatus,
+  leading,
   children,
   open = false,
   color
@@ -266,11 +282,15 @@ export function Fold({
   icon: LucideIcon
   title: string
   subtitle?: string
+  inlineStatus?: boolean
+  leading?: ReactNode
   children: ReactNode
   open?: boolean
   color?: string
 }) {
   const c = useColors(),
+    { width, fontScale } = useWindowDimensions(),
+    compact = inlineStatus && fontScale <= 1.15 && width >= 374,
     [show, set] = useState(open),
     Chevron = show ? ChevronDown : ChevronRight
   return (
@@ -281,15 +301,20 @@ export function Fold({
         onPress={() => set(!show)}
         style={{ ...row, minHeight: 53, paddingVertical: 8 }}
       >
-        <Icon size={21} color={color ?? c.brand} strokeWidth={1.9} />
+        {leading ?? <Icon size={21} color={color ?? c.brand} strokeWidth={1.9} />}
         <View style={grow}>
           <T kind="label">{title}</T>
-          {subtitle && (
+          {subtitle && !compact && (
             <T kind="small" color={color ?? c.dim}>
               {subtitle}
             </T>
           )}
         </View>
+        {compact && subtitle && (
+          <T kind="small" color={color ?? c.dim}>
+            {subtitle}
+          </T>
+        )}
         <Chevron size={19} color={c.dim} />
       </Tap>
       {show && <View style={{ gap: 10, paddingBottom: 14, paddingTop: 5 }}>{children}</View>}

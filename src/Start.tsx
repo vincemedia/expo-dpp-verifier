@@ -53,16 +53,19 @@ export function Home({
   const c = useColors(),
     { height, fontScale } = useWindowDimensions()
   return (
-    <Page>
-      <Header
-        title="Passcheck"
-        right={
-          <>
-            <IconButton icon={History} label="History" onPress={actions.history} />
-            <IconButton icon={CircleHelp} label="How it works and network" onPress={actions.info} />
-          </>
-        }
-      />
+    <Page
+      header={
+        <Header
+          title="Passcheck"
+          right={
+            <>
+              <IconButton icon={History} label="History" onPress={actions.history} />
+              <IconButton icon={CircleHelp} label="How it works and network" onPress={actions.info} />
+            </>
+          }
+        />
+      }
+    >
       <View style={{ gap: 14 }}>
         <View style={{ alignItems: 'center', paddingTop: height < 720 ? 0 : 8, paddingBottom: 8, gap: 8 }}>
           <PassportArt height={Math.min(218, Math.max(122, height * 0.236))} />
@@ -170,8 +173,7 @@ export function Manual({
     }
   }
   return (
-    <Page>
-      <Header title="Enter a passport" back={back} />
+    <Page header={<Header title="Enter a passport" back={back} />}>
       <T color={c.dim}>
         {exact
           ? 'Use the exact public ID recorded by the issuer. It will be sent to the selected public index.'
@@ -308,8 +310,7 @@ export function Scan({
     }
   }
   return (
-    <Page>
-      <Header title="Scan QR code" back={back} />
+    <Page header={<Header title="Scan QR code" back={back} />}>
       {!permission ? (
         <ActivityIndicator color={c.brand} />
       ) : permission.granted && !error ? (
@@ -375,8 +376,7 @@ export function Scan({
 export function About({ back, network, change }: { back: () => void } & NetworkControl) {
   const c = useColors()
   return (
-    <Page>
-      <Header title="About Passcheck" back={back} />
+    <Page header={<Header title="About Passcheck" back={back} />}>
       <Panel>
         <NetworkChoice network={network} change={change} />
         <T kind="small" color={c.dim}>
