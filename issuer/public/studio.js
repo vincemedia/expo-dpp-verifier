@@ -1,3 +1,5 @@
+import { h, btn, icon, pairs, info, fmt, kinds, tag } from './ui.js'
+import { inbox, batchView, sampleSheet } from './imports.js'
 const $ = s => document.querySelector(s)
 const app = $('#app'),
   modal = $('#dialog')
@@ -9,54 +11,6 @@ let data,
   inspection,
   working = false,
   errTimer
-const h = x =>
-  String(x ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
-const paths = {
-  box: 'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
-  plus: 'M5 12h14M12 5v14',
-  doc: 'M6 3h8l5 5v13H5V3h1M14 3v6h5M8 13h8M8 17h5',
-  back: 'M20 12H4M11 5l-7 7 7 7',
-  right: 'm9 6 6 6-6 6',
-  check: 'M4 5l8-3 8 3v6c0 6-8 11-8 11S4 17 4 11zM8 11l3 3 5-5',
-  print: 'M6 8V3h12v5M6 17H2V8h20v9h-4M6 14h12v7H6z',
-  expand: 'M3 9V3h6M15 3h6v6M3 15v6h6M15 21h6v-6',
-  arrow: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
-  time: 'M12 7v5l4 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'
-}
-const icon = k =>
-  k
-    ? `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
-    : ''
-const btn = (action, text, kind = '', sym = '') =>
-  `<button type="button" class="${kind}" data-go="${h(action)}">${icon(sym)}${h(text)}</button>`
-const statuses = {
-  draft: 'Local draft',
-  pending: 'Review pending',
-  publishing: 'Awaiting proof',
-  indexed: 'Proof delivered',
-  retired: 'Retired'
-}
-const tag = state => `<span class="pill ${state}">${statuses[state]}</span>`
-const fmt = s => new Date(s).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-const pairs = rows =>
-  `<dl>${rows
-    .filter(([, v]) => v !== undefined && v !== '')
-    .map(([k, v]) => `<dt>${h(k)}</dt><dd>${h(v)}</dd>`)
-    .join('')}</dl>`
-const info = m => [
-  ['Manufacturer', m.manufacturer],
-  ['Public contact', m.manufacturerContact],
-  ['Category', m.category],
-  ['Model', m.modelIdentifier],
-  ['Material', m.materials[0].material],
-  ['Care', m.careNote],
-  ['Guarantee', m.guarantee != null ? m.guarantee + ' months' : undefined]
-]
 const field = (key, label, value = '', help = '', max = 90, wide = false) =>
   `<label class="${wide ? 'wide' : ''}">${label}<input name="${key}" maxlength="${max}" ${['modelIdentifier', 'guarantee'].includes(key) ? '' : 'required'} value="${h(value)}" ${key === 'guarantee' ? 'type="number" min="0" max="1200"' : ''}>${help ? `<small>${h(help)}</small>` : ''}</label>`
 const notes = (name, label, value = '', max = 480) =>
@@ -154,7 +108,7 @@ function home() {
         ? ''
         : `<div class="row">${btn('add', 'Add product', 'secondary', 'plus')}${btn('pick', 'New passport', '', 'doc')}</div>`
     ) +
-      `<div class="grid"><div class="stack">${empty ? intro : content}${safety()}</div><div class="stack">${guide}<div class="card"><div class="tag">Issuer identity</div><h3>${h(data.business)}</h3><p>${data.live ? 'Managed by your organisation' : 'Local practice workspace'}</p><details><summary>View public signing key</summary><p class="mono">${h(data.issuer)}</p><p>Only independent approval can verify an issuer’s identity.</p></details></div></div></div>`
+      `<div class="grid"><div class="stack">${empty ? intro : content}${safety()}</div><div class="stack"><nav class="card tools" aria-label="Studio tools"><h2>Manage passports</h2>${btn('imports', 'Import & review batches', 'secondary', 'box')}${btn('dashboard', 'Checks & labels', 'secondary', 'check')}</nav>${guide}<div class="card"><div class="tag">Issuer identity</div><h3>${h(data.business)}</h3><p>${data.live ? 'Managed by your organisation' : 'Local practice workspace'}</p><details><summary>View public signing key</summary><p class="mono">${h(data.issuer)}</p><p>Only independent approval can verify an issuer’s identity.</p></details></div></div></div>`
   )
   if (!empty) list()
 }
@@ -309,13 +263,6 @@ async function inspect() {
  ${svg ? btn('qr', printable ? 'Save QR' : 'Save draft QR', 'secondary', 'arrow') : ''}${btn('file', 'Evidence file', 'plain', 'arrow')}${btn('inspect', 'Check again', 'plain', 'check')}</div>
  ${data.live ? `<p class="mono">${h(item.id)}</p><details><summary>Request issuer review</summary><p>Share these public details with your Passcheck distributor. They must confirm your business and signing rights independently.</p>${btn('review-key', 'Save review request', 'secondary', 'arrow')}</details>` : ''}`
 }
-const kinds = {
-  '': 'General update',
-  sale: 'Sale',
-  repair: 'Repair',
-  refurbishment: 'Refurbishment',
-  recycling: 'Recycling'
-}
 function edit(retire) {
   render(
     btn('detail', 'Back to passport', 'plain', 'back') +
@@ -425,14 +372,101 @@ async function write(decision) {
   pending = null
   modal.close()
   await load()
+  if ($('#batch-list')) return showInbox(batch.id)
   detail(data.items.find(i => i.id === result.id) || result)
   // The new item is already saved. Keep editing and navigation responsive
   // while its preview loads. inspect drops responses for an old detail view.
   if (!data.live) void inspect().catch(error)
 }
+let batch
+async function showInbox(id) {
+  selected = inspection = undefined
+  await load()
+  const response = await api('batches')
+  batch = response.batches.find(b => b.id === id)
+  if (batch) {
+    render(
+      btn('imports', 'All batches', 'plain', 'back') +
+        heading(batch.id, 'Review each row before creating passports or recording events.') +
+        batchView(batch, data) +
+        safety()
+    )
+  } else
+    render(
+      back() +
+        heading('Import & review batches', 'Start with a CSV or review a request from a connected system.') +
+        inbox(response, data) +
+        safety()
+    )
+}
+async function createDrafts() {
+  modal.close()
+  const id = batch.id
+  const rows = batch.rows.flatMap((r, i) => (r.state === 'ready' && !r.kind ? [i] : []))
+  try {
+    for (const [n, row] of rows.entries()) {
+      $('#batch-progress').textContent = 'Creating draft ' + (n + 1) + ' of ' + rows.length + '…'
+      await api('write', { batchId: id, row })
+    }
+  } finally {
+    await showInbox(id)
+  }
+}
 async function action(key) {
   const [go, arg] = key.split(':')
   switch (go) {
+    case 'imports':
+      return showInbox()
+    case 'batch':
+      return showInbox(arg)
+    case 'template':
+      return download('passcheck.csv', sampleSheet(data), 'text/csv')
+    case 'fill':
+      $('#csv').value = sampleSheet(data)
+      $('#csv').focus()
+      return
+    case 'review-row': {
+      const row = batch.rows[Number(arg)]
+      selected = row.kind ? data.items.find(i => i.gtin === row.gtin && i.serial === row.serial) : row.model
+      if (!selected) throw Error('Refresh the batch first.')
+      return review({
+        ...row,
+        op: row.kind === 'retirement' ? 'RETIRE' : row.kind ? 'UPDATE' : 'ISSUE',
+        careNote: selected.payload?.careNote,
+        batchId: batch.id,
+        row: Number(arg)
+      })
+    }
+    case 'drafts': {
+      const n = batch.rows.filter(r => r.state === 'ready' && !r.kind).length
+      return dialog(
+        'Create ' + n + ' signed drafts?',
+        '<p>Only new items in ' +
+          h(batch.id) +
+          ' will be created. Review lifecycle changes separately. If interrupted, reopen this batch to continue.</p>' +
+          safety(),
+        btn('cancel', 'Back', 'secondary') + btn('create-drafts', 'Create drafts')
+      )
+    }
+    case 'create-drafts':
+      return createDrafts()
+    case 'sync':
+      return dialog(
+        'Send passport events?',
+        '<p>Send up to 20 undelivered events, including earlier history, to the configured webhook. Includes item IDs, serials, transaction IDs and dates. Excludes product details and notes.</p>',
+        btn('cancel', 'Back', 'secondary') + btn('deliver', 'Send events')
+      )
+    case 'deliver': {
+      const result = await api('sync', {})
+      modal.close()
+      $('#sync-result').textContent =
+        result.sent +
+        ' sent · ' +
+        result.remaining +
+        ' remaining.' +
+        (result.failed ? ' Delivery stopped. Check the receiver and try again.' : '')
+      return
+    }
     case 'home':
     case 'refresh':
       query = ''
@@ -597,6 +631,10 @@ document.addEventListener('submit', e => {
   const form = e.target
   const values = Object.fromEntries(new FormData(form))
   void run(async () => {
+    if (form.id === 'import') {
+      const { id } = await api('batches', { csv: values.csv, batchId: values.batchId })
+      return showInbox(id)
+    }
     if (form.id === 'auth') {
       token = values.token
       await load()
@@ -626,4 +664,17 @@ document.addEventListener('submit', e => {
 void run(async () => {
   await load()
   home()
+})
+
+document.addEventListener('change', e => {
+  if (e.target.id !== 'csv-file') return
+  const file = e.target.files[0],
+    area = $('#csv')
+  if (file)
+    void run(async () => {
+      area.value = ''
+      if (file.size > 240000) throw Error('Choose a CSV smaller than 240 KB.')
+      area.value = await file.text()
+      area.focus()
+    })
 })
