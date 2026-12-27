@@ -14,7 +14,18 @@ export async function choosePassportPhoto() {
   try {
     if (width * height > 25000000)
       throw new InputError('This image is too large. Crop it around the QR code and try again.')
-    return photoPassport(await scanFromURLAsync(file.uri, ['qr']))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new InputError('Reading took too long. Crop the photo around the code or paste the link.')),
+          15000
+        )
+      })
+      return photoPassport(await Promise.race([scanFromURLAsync(file.uri, ['qr']), timeout]))
+    } finally {
+      clearTimeout(timer)
+    }
   } finally {
     try {
       if (file.exists) file.delete()
