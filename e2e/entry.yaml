@@ -23,9 +23,11 @@ ios:
 - assertVisible: "Enter a passport link.*"
 - assertVisible:
     id: "passport-input"
+# Scroll past the toggle so it clears the iPhone's bottom safe area.
 - scrollUntilVisible:
-    element: "Toggle exact ID entry"
+    element: "Try the Hearth 10 sample"
 - tapOn: "Toggle exact ID entry"
+- assertVisible: "Enter a passport ID"
 - scrollUntilVisible:
     element: "Check passport"
     direction: UP

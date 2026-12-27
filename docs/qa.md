@@ -22,6 +22,7 @@ maestro test e2e/label.yaml
 maestro test e2e/inspect.yaml
 maestro test e2e/recheck.yaml
 maestro test e2e/history.yaml
+maestro test e2e/empty.yaml
 # On an iPhone simulator with no rear camera
 maestro test e2e/ios-no-camera.yaml
 ```
@@ -34,6 +35,19 @@ With more than one device connected, pass `--device <device ID>` before `test`. 
 2. Tap **Check passport** on mainnet. Expect three entries and five passing history checks. No camera access is needed for this route.
 3. Open **Compare with the label**. Check that the input and action remain above the keyboard. Try a different final character and then the original serial. Reopening the report should clear the comparison.
 4. Open **Passport issued** in the journey. Confirm output `0` and tap **View on WhatsOnChain**. The first transaction ID begins with `d249923b` and ends in `0020c`. The external viewer uses the network recorded in the report.
+
+### Empty states and motion
+
+Run the empty History flow with no saved reports. It opens the scanner, returns to History and cancels a sample check. Use a test device with only the sample saved if you run the deletion flow first.
+
+| Empty history | No matching reports | Camera unavailable |
+| --- | --- | --- |
+| ![A report arriving in History](screenshots/empty-history.png) | ![A magnifier over the report list](screenshots/empty-search.png) | ![A QR code inside the scanner frame](screenshots/empty-camera.png) |
+| Scan a label or try the sample directly. | Show all reports. If a filter hides matches, remove just the filter. | Choose a photo, paste a link or retry the camera. |
+
+[Watch the camera illustration on the iPhone simulator](media/empty-camera.mp4). With the system’s reduced motion setting enabled, each illustration should hold a complete still frame. Repeat with motion enabled, then switch away from the app and back. The illustration should resume, and buttons should stay in place throughout.
+
+On the Android emulator, the History action opened the scanner directly and cancelling the sample returned to empty History. Both phones cleared an empty search with **Show all reports**. Pairs of screenshots taken more than a second apart showed different frames during normal motion and identical frames with reduced motion for the Android search and iPhone camera illustrations.
 
 ### First-time reader check
 

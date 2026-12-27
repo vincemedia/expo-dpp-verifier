@@ -400,6 +400,7 @@ The app never submits transactions or decides payment finality. A zero-confirmat
 | Public reads and evidence verification | [sources.ts](src/sources.ts) · [verify.ts](src/verify.ts) |
 | Progress, findings and report export | [Checking.tsx](src/Checking.tsx) · [Report.tsx](src/Report.tsx) · [findings.ts](src/findings.ts) |
 | Appearance and reusable controls | [ui.tsx](src/ui.tsx) · [PassportArt.tsx](src/PassportArt.tsx) |
+| Empty states, recovery actions and reduced motion | [EmptyState.tsx](src/EmptyState.tsx) · [EmptyArt.tsx](src/EmptyArt.tsx) |
 | Recorded evidence and automated flows | [Test fixtures](tests/fixtures) · [Maestro flows](e2e) |
 
 The app does not import test fixtures. The npm overrides pin patched versions of minimatch for Expo fingerprinting and css-select for SVG parsing beyond their parents’ declared ranges. Recheck fingerprint generation, SVG selector matching and both native bundles before changing them. Remove the overrides when upstream releases include the fixes.
