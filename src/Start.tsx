@@ -504,12 +504,12 @@ export function About({ back, network, change }: { back: () => void } & NetworkC
       <Panel>
         <Fold icon={ShieldCheck} title="What can I trust?" open>
           <T>
-            A match means the supplied records agree with their signatures, history and public proof. A copied label can
-            lead to the same record.
+            A passing history means the supplied entries agree with their signatures, links and public proofs. A copied
+            label can lead to the same record.
           </T>
           <T color={c.dim}>
-            Compare the product’s serial number with its passport. The checks cannot establish genuine goods, ownership
-            or compliance.
+            Use Compare with the label to check the printed serial against the passport ID. A match cannot establish
+            physical authenticity, ownership or compliance.
           </T>
         </Fold>
         <Divider />
@@ -529,8 +529,8 @@ export function About({ back, network, change }: { back: () => void } & NetworkC
         <Divider />
         <Fold icon={LockKeyhole} title="What stays on my device?">
           <T>
-            Up to 20 recent public reports are kept here. Delete one or clear them all from History. No sign-in, wallet
-            or payment is required.
+            Photos are read locally. The serial you type for comparison is never sent or saved. Up to 20 recent public
+            reports are kept here. Delete one or clear them all from History.
           </T>
         </Fold>
         <Divider />

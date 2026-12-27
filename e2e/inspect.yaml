@@ -1,0 +1,13 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- tapOn: "History"
+- tapOn: "Saved report for Hearth 10.*"
+- scrollUntilVisible:
+    element: "Passport issued.*"
+- tapOn: "Passport issued.*"
+- scrollUntilVisible:
+    element: "View on WhatsOnChain"
+- assertVisible: "Passport output"
+- assertVisible: "Copy Transaction ID"
+- assertVisible: "View on WhatsOnChain"

@@ -9,6 +9,8 @@ import {
   useWindowDimensions,
   StyleSheet,
   KeyboardAvoidingView,
+  Keyboard,
+  TextInput,
   Platform,
   type TextStyle,
   type StyleProp,
@@ -247,10 +249,27 @@ export function Header({ title, back, right }: { title: string; back?: () => voi
   )
 }
 export function Page({ header, children }: { header: ReactNode; children: ReactNode }) {
+  const scroll = React.useRef<ScrollView>(null)
+  React.useEffect(() => {
+    const subscription = Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) => {
+      const input = TextInput.State.currentlyFocusedInput()
+      input?.measureInWindow((_x, y, _w, height) => {
+        // Keep the entry and its action visible below the fixed page header.
+        const space = 84
+        if (y + height + space <= endCoordinates.screenY) return
+        scroll.current?.getNativeScrollRef()?.measureInWindow((_, top) => {
+          if (input === TextInput.State.currentlyFocusedInput())
+            scroll.current?.getScrollResponder()?.scrollResponderScrollNativeHandleToKeyboard(input, top + space, true)
+        })
+      })
+    })
+    return () => subscription.remove()
+  }, [])
   return (
     <KeyboardAvoidingView style={grow} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {header}
       <ScrollView
+        ref={scroll}
         contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
