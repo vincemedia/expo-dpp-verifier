@@ -2,6 +2,13 @@
 
 Check a product's public digital passport on Android or iOS. Use a QR code, paste a GS1 Digital Link, enter an exact passport ID, or tap **Hearth 10** to run a real mainnet check on a historical sample. No account or wallet is needed.
 
+<p>
+  <img src="docs/screenshots/home-ios.png" width="23%" alt="Passcheck home on iOS">
+  <img src="docs/screenshots/verified.png" width="23%" alt="Live Hearth 10 result on Android">
+  <img src="docs/screenshots/journey.png" width="23%" alt="History checks and product journey">
+  <img src="docs/screenshots/evidence.png" width="23%" alt="Detailed evidence in dark mode">
+</p>
+
 ## Run locally
 
 Use Node 24, npm and the native tools for the platform. Android requires JDK 17, Android SDK 36 and an emulator or device. For iOS use macOS, Xcode, CocoaPods and a simulator or signed device. The native projects are generated from the Expo configuration.
@@ -36,5 +43,13 @@ npm run test:live
 ```
 
 The offline suite includes the 20 unmodified [evidence v2 vectors](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/fixtures/evidence-v2.json) and recorded public Hearth 10 index data under tests/fixtures. The live test uses the real index, signed publisher policy and explorer. It expects the historical three-entry sample and all five checks to pass. Services and records may change. The app does not import test fixtures.
+
+With a standalone build installed, run `maestro test e2e/sample.yaml` on a connected emulator or simulator. The flow opens the mainnet sample, checks the model and five passing results, then opens the full evidence report. To test the camera separately, display the [Hearth 10 QR code](docs/hearth-10.png) on another screen and scan it in Passcheck. The QR contains only the sample product URL.
+
+### Device checks
+
+- Android API 36 emulator with a virtual rear camera. The sample shortcut and the QR scan each returned five passing checks for three entries. Checked the journey, evidence, theme change, camera denial and native sharing sheet. In airplane mode after restart, the [saved report](docs/screenshots/saved.png) retained its timestamp and a live recheck reported source unavailability.
+- iPhone 17 Pro simulator running iOS 26.5. The live sample Maestro flow passed.
+- These checks used mainnet. The test suite checks routing for testnet separately. A live testnet passport and real phone cameras still need device testing.
 
 See the [design and benchmark notes](docs/design/2026-12-27-dpp-verifier-design.md) for the trust model and product decisions. This is a private development build. The Passcheck icon comes from the BSVA battery demo. Hearth artwork comes from the BSVA DPP reference project under the licence in assets. The Expo foundation is adapted from BSV Browser. Preserve the licence and attribution files when redistributing.
