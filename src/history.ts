@@ -1,6 +1,6 @@
 import { EVIDENCE_CHECK_NAMES } from '@bsv/dpp-protocol'
 import { bindSubject, exactInput, identify, parseInput, SIGNED_SAMPLE, type Network } from './identity'
-import { sources } from './sources'
+import { indexOrigins, sources } from './sources'
 import { outcome, type Result } from './verify'
 
 export const historyKey = 'passcheck.history.1'
@@ -149,7 +149,10 @@ function readable(r: Result) {
           r.bundle.records.every(row => Number.isSafeInteger(row?.outputIndex) && isText(row?.beef)))) &&
       typeof r.exact === 'boolean' &&
       r.sample === (network === 'main' && subject === SIGNED_SAMPLE) &&
-      r.source === sources[network].index &&
+      (r.source === sources[network].index || indexOrigins(network).includes(r.source)) &&
+      (r.policySource === undefined ||
+        r.policySource === sources[network].index ||
+        indexOrigins(network).includes(r.policySource)) &&
       isText(r.name) &&
       !!r.name &&
       (r.policyVersion == null || Number.isSafeInteger(r.policyVersion)) &&

@@ -711,3 +711,22 @@ test('Studio requests can only propose an exact grant for a corroborated, live f
   r.entries.at(-1)!.op = 'RETIRE'
   await assert.rejects(check(request))
 })
+
+test('saved reports accept only recognised lookup and policy origins', async t => {
+  const original = process.env.EXPO_PUBLIC_DPP_MAIN_BACKUP
+  t.after(() => {
+    if (original === undefined) delete process.env.EXPO_PUBLIC_DPP_MAIN_BACKUP
+    else process.env.EXPO_PUBLIC_DPP_MAIN_BACKUP = original
+  })
+  const replica = 'https://spare.example'
+  process.env.EXPO_PUBLIC_DPP_MAIN_BACKUP = replica
+  const r = await run({ used: { lookup: replica, policy: sources.main.index } })
+  assert.equal(readHistory(JSON.stringify([r]))[0]?.source, replica)
+  for (const field of [
+    { source: 'https://other.invalid' },
+    { policySource: {} },
+    { policySource: sources.test.index }
+  ]) {
+    assert.equal(readHistory(JSON.stringify([{ ...r, ...field }])).length, 0)
+  }
+})
