@@ -1,5 +1,22 @@
-import type { Finding, Result } from './verify'
+import type { Entry, Finding, Result } from './verify'
 import { core, outcome, statusOf } from './verify'
+
+export function journeyTitle(e: Entry) {
+  switch (e.op) {
+    case 'ISSUE':
+      return 'Passport issued'
+    case 'RETIRE':
+      return 'Passport retired'
+    case 'TRANSFER':
+      return 'Passport transferred'
+    default:
+      return e.note || 'Record updated'
+  }
+}
+
+export function referenceIndex(entries: Entry[], ref: string) {
+  return entries.findIndex(e => ref === e.id || ref === e.id + ':' + e.out)
+}
 
 export const descriptions: Record<Finding, [string, string]> = {
   actorSignatures: [

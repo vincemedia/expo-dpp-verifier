@@ -304,7 +304,24 @@ test('history search combines terms and offline matches respect network, host an
   )
 })
 
-import { labelDifference, shareSummary } from '../src/findings'
+import { labelDifference, shareSummary, journeyTitle, referenceIndex } from '../src/findings'
+test('evidence links only exact transaction IDs and matching passport outputs to journey events', async () => {
+  const { entries, report } = await run()
+  const first = entries[0]!
+  assert.equal(journeyTitle(first), 'Passport issued')
+  assert.equal(journeyTitle({ ...first, op: 'UPDATE', note: 'Serviced' }), 'Serviced')
+  assert.equal(journeyTitle({ ...first, op: 'RETIRE' }), 'Passport retired')
+  const refs = report.checks.find(c => c.name === 'actorSignatures')!.evidenceRefs
+  assert.deepEqual(
+    refs.map(ref => referenceIndex(entries, ref)),
+    [0, 1, 2]
+  )
+  assert.equal(referenceIndex(entries, first.id), 0)
+  assert.equal(referenceIndex(entries, first.id + ':' + first.out), 0)
+  assert.equal(referenceIndex(entries, first.id + ':' + (first.out + 1)), -1)
+  assert.equal(referenceIndex(entries, first.id.slice(1)), -1)
+  assert.equal(referenceIndex(entries, 'other'), -1)
+})
 test('the text summary includes time, limits and check outcomes without exporting identifiers', async () => {
   const result = await run()
   const summary = shareSummary(result, true)

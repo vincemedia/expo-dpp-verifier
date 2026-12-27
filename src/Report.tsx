@@ -31,7 +31,7 @@ import {
 } from 'lucide-react-native'
 import { identify } from './identity'
 import { filterHistory, type HistoryFilter } from './history'
-import { labelDifference, recheckSummary, shareSummary } from './findings'
+import { labelDifference, recheckSummary, shareSummary, journeyTitle, referenceIndex } from './findings'
 import { transactionUrl } from './sources'
 import { core, outcome, statusOf, type Finding, type Result } from './verify'
 import { descriptions, labels, limit, freshness, exportReport, titles, explanation } from './findings'
@@ -63,6 +63,24 @@ const reasons: Record<string, string> = {
   'not-inspected': 'Inspection stopped at an earlier problem.'
 }
 const icons = { pass: CircleCheck, fail: CircleX, unknown: CircleHelp, 'not-applicable': CircleMinus }
+function EvidenceEntry({ r, index, reference }: { r: Result; index: number; reference?: string }) {
+  const c = useColors()
+  const entry = r.entries[index]!
+  const status = reference ? undefined : entry.copy
+  return (
+    <Fold
+      icon={status ? icons[status] : Box}
+      title={index + 1 + ' · ' + journeyTitle(entry)}
+      subtitle={[stamp(entry.time), status && labels[status]].filter(Boolean).join(' · ')}
+      color={status === 'fail' ? c.danger : status === 'pass' ? c.success : status ? c.warning : undefined}
+    >
+      <Value label={'Journey entry ' + (index + 1)} value={reference ?? entry.id} copy />
+      {entry.block != null && <Value label="Block height" value={String(entry.block)} />}
+      <Value label="Passport output" value={String(entry.out)} />
+      <TransactionLink network={r.network} id={entry.id} />
+    </Fold>
+  )
+}
 function CheckRow({ r, id }: { r: Result; id: Finding }) {
   const c = useColors(),
     state = statusOf(r, id),
@@ -78,27 +96,22 @@ function CheckRow({ r, id }: { r: Result; id: Finding }) {
           {reasons[check.reasonCode] ?? check.reasonCode.replaceAll('-', ' ')}
         </T>
       )}
-      {id === 'copies' &&
-        r.entries.map((e, i) => (
-          <T kind="small" key={e.id}>
-            Entry {i + 1} · {labels[e.copy]}
-          </T>
-        ))}
+      {id === 'copies' && r.entries.map((e, i) => <EvidenceEntry key={e.id} r={r} index={i} />)}
       {check?.scope?.stateIndex != null && <T kind="small">Entry {check.scope.stateIndex + 1}</T>}
       {!!check?.evidenceRefs.length && (
-        <Fold icon={Database} title={'Evidence references · ' + check.evidenceRefs.length}>
+        <View>
+          <T kind="caption" color={c.dim}>
+            Evidence references · {check.evidenceRefs.length}
+          </T>
           {check.evidenceRefs.map((ref, index) => {
-            const entry = r.entries.findIndex(e => e.id + ':' + e.out === ref || e.id === ref)
-            return (
-              <Value
-                key={index}
-                label={entry === -1 ? 'Reference ' + (index + 1) : 'Journey entry ' + (entry + 1)}
-                value={ref}
-                copy
-              />
+            const entry = referenceIndex(r.entries, ref)
+            return entry < 0 ? (
+              <Value key={index} label={'Reference ' + (index + 1)} value={ref} copy />
+            ) : (
+              <EvidenceEntry key={index} r={r} index={entry} reference={ref} />
             )
           })}
-        </Fold>
+        </View>
       )}
     </Fold>
   )
@@ -531,15 +544,7 @@ function Journey({ r, previous }: { r: Result; previous?: Result }) {
                 </T>
               </View>
             }
-            title={
-              e.op === 'ISSUE'
-                ? 'Passport issued'
-                : e.op === 'RETIRE'
-                  ? 'Passport retired'
-                  : e.op === 'TRANSFER'
-                    ? 'Passport transferred'
-                    : e.note || 'Record updated'
-            }
+            title={journeyTitle(e)}
             subtitle={[
               previous && i >= previous.entries.length ? 'New' : '',
               stamp(e.time),

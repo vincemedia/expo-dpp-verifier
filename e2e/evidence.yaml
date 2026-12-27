@@ -7,11 +7,13 @@ appId: com.vincemedia.dppverifier
     element: "Author signatures.*"
 - tapOn: "Author signatures.*"
 - scrollUntilVisible:
-    element: "Evidence references.*"
-- tapOn: "Evidence references.*"
+    element: "1 · Passport issued.*"
+- tapOn: "1 · Passport issued.*"
 - scrollUntilVisible:
-    element: "Copy Journey entry 1"
+    element: "View on WhatsOnChain"
 - assertVisible: "Copy Journey entry 1"
+- assertVisible: "Passport output"
+- assertVisible: "Block height"
 - scrollUntilVisible:
     element: "Share JSON report"
 - assertVisible: "Share text summary"
