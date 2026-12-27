@@ -51,3 +51,23 @@ test('resolver discovery cannot establish a binding to a different operator or i
     assert.equal(bindSubject(parseInput(id), [id], false), id)
   }
 })
+
+import { incomingLink } from '../src/identity'
+test('external links can only prefill one supported public identifier and strip private link parameters', () => {
+  const prefix = 'passcheck://check?link='
+  const link = prefix + encodeURIComponent(SAMPLE + '?token=private#hidden')
+  assert.equal(incomingLink(link), SAMPLE)
+  for (const url of [
+    null,
+    prefix + 'opaque',
+    prefix + 'a'.repeat(5000),
+    link + '&link=' + SIGNED_SAMPLE,
+    prefix + encodeURIComponent('https://user:password@shop.example/' + SAMPLE_KEY),
+    prefix + encodeURIComponent(SAMPLE + '\u202e')
+  ])
+    assert.equal(incomingLink(url), undefined)
+})
+test('exact ID entry cannot forward URL credentials to the public index', () => {
+  assert.throws(() => exactInput('https://name:password@shop.example/record'))
+  assert.equal(exactInput('urn:example:public').exact, 'urn:example:public')
+})

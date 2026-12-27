@@ -1,0 +1,13 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- tapOn: "History"
+- tapOn: "Saved report for Hearth 10.*"
+- assertVisible: "Saved report · .*"
+- tapOn: "Check again"
+- extendedWaitUntil:
+    visible: "Checked on this device.*"
+    timeout: 60000
+- assertVisible: "History checks passed"
+- assertVisible: "5 of 5 passed.*"
+- assertNotVisible: "Saved report · .*"

@@ -5,6 +5,7 @@ export const SIGNED_SAMPLE = 'https://dpp.bsvb.net/' + SAMPLE_KEY
 const resolvers = new Set(['dpp.bsvblockchain.tech', 'dpp.bsvb.net', 'dpp-proof.bsvb.net', 'id.gs1.org'])
 export class InputError extends Error {}
 export class EvidenceError extends Error {}
+export const maxLinkLength = 1024
 export type Identity = {
   requested: string
   exact?: string
@@ -20,8 +21,8 @@ export function parseInput(text: string): Identity {
   const value = text.trim()
   if (
     !value ||
-    value.length > 1024 ||
-    /[\s\\\u0000-\u001f\u007f]/.test(value) ||
+    value.length > maxLinkLength ||
+    /[\s\\\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(value) ||
     /(?:^|\/)(?:\.|%2e){1,2}(?:[/?#]|$)/i.test(value)
   )
     throw invalid
@@ -33,7 +34,8 @@ export function parseInput(text: string): Identity {
   } catch {
     throw invalid
   }
-  if (url.username || url.password || !url.hostname) throw invalid
+  if (url.username || url.password || !url.hostname || url.pathname.length + url.origin.length > maxLinkLength)
+    throw invalid
   const own = resolvers.has(url.host) && url.protocol === 'https:'
   const path = url.pathname.replace(/\/$/, '')
   const requested = bare ? path.slice(1) : url.origin + path
@@ -88,11 +90,35 @@ export function bindSubject(input: Identity, subjects: string[], byKey: boolean)
   throw new EvidenceError('The returned passport does not match the requested item. Check the label and serial number.')
 }
 
+// A custom URL may only prefill a recognised public link. Never enter exact mode on its behalf.
+export function incomingLink(url: string | null) {
+  if (!url?.startsWith('passcheck://check?') || url.length > 4096) return
+  try {
+    const links = new URL(url).searchParams.getAll('link')
+    if (links.length === 1) return parseInput(links[0]!).requested
+  } catch {}
+}
+
 // An explicit manual mode handles opaque IDs without submitting arbitrary QR text.
 export function exactInput(value: string): Identity {
   const id = value.trim()
-  if (!id || /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(id) || new TextEncoder().encode(id).length > 512)
+  if (
+    !id ||
+    id.length > 512 ||
+    /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(id) ||
+    new TextEncoder().encode(id).length > 512
+  )
     throw new InputError('Enter the exact public passport ID, up to 512 bytes.')
+  if (/^https?:/i.test(id)) {
+    const invalid = new InputError('Enter a public passport URL without a username or password.')
+    let url: URL
+    try {
+      url = new URL(id)
+    } catch {
+      throw invalid
+    }
+    if (url.username || url.password) throw invalid
+  }
   return { requested: id, exact: id, discover: false }
 }
 export function identify(value: string): Identity {

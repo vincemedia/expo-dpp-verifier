@@ -17,7 +17,7 @@ import { Checking } from './src/Checking'
 import { Home, Manual, Scan, About } from './src/Start'
 import { HistoryPage, PastRow, Report, pruneExports } from './src/Report'
 import { Page, T, Panel, Header, Tap, Button, useColors, row, grow, fonts } from './src/ui'
-import { InputError, EvidenceError, SAMPLE, type Network } from './src/identity'
+import { InputError, EvidenceError, incomingLink, SAMPLE, type Network } from './src/identity'
 import { SourceError, NotFound } from './src/sources'
 import { verify, type Result } from './src/verify'
 import { readHistory, mergeHistory, historyKey } from './src/history'
@@ -72,17 +72,16 @@ function Reader() {
         if (current) setReady(true)
       })
     const onLink = (url: string | null) => {
-      if (!current || !url?.startsWith('passcheck://check?')) return
-      try {
-        const text = new URL(url).searchParams.get('link')
-        if (!text) return
+      if (!current) return
+      const text = incomingLink(url)
+      if (text) {
         active.current?.abort()
         request.current = { text, network: 'main', exact: false }
         // A second URL can arrive while the user is editing an earlier link.
         // Reset the form (including exact-ID mode) but keep their chosen network.
         resetEntry(n => n + 1)
         show('manual')
-      } catch {}
+      }
     }
     void Linking.getInitialURL().then(onLink)
     const sub = Linking.addEventListener('url', e => onLink(e.url))

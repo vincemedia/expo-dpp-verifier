@@ -24,7 +24,7 @@ import {
   LockKeyhole,
   Globe2
 } from 'lucide-react-native'
-import { SAMPLE, parseInput, exactInput, InputError, type Network } from './identity'
+import { SAMPLE, parseInput, exactInput, InputError, maxLinkLength, type Network } from './identity'
 import {
   T,
   Header,
@@ -193,12 +193,20 @@ export function Manual({
       }
     }
   }, [text, exact])
+  const edit = (value: string) => {
+    if (value.length > maxLinkLength) {
+      set('')
+      setError('This link is too long. Enter a shorter passport link or the exact public ID.')
+      return
+    }
+    set(value)
+    setError('')
+  }
   const paste = async () => {
     try {
       const value = await Clipboard.getStringAsync()
       if (value.trim()) {
-        set(value.trim())
-        setError('')
+        edit(value.trim())
       } else setError('Your clipboard is empty. Type a link instead.')
     } catch {
       setError('Paste from the keyboard instead.')
@@ -249,10 +257,7 @@ export function Manual({
           value={text}
           onFocus={() => focus(true)}
           onBlur={() => focus(false)}
-          onChangeText={v => {
-            set(v)
-            setError('')
-          }}
+          onChangeText={edit}
           style={{
             fontFamily: 'Body',
             fontSize: 16,
