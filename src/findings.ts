@@ -1,5 +1,6 @@
 import { scopeOf } from './identity'
-import { assess, type Comparison } from './assessment'
+import type { Comparison } from './assessment'
+import { guidance, policies, type Purpose } from './policies'
 import type { Entry, Finding, Result } from './verify'
 import { core, outcome, statusOf } from './verify'
 
@@ -148,8 +149,13 @@ export function labelDifference(expected: string, entered: string) {
   return 'First difference at character ' + (position + 1) + '.'
 }
 
-export function shareSummary(r: Result, saved: boolean, comparison: Comparison = 'unchecked') {
-  const assessment = assess(r, comparison)
+export function shareSummary(
+  r: Result,
+  saved: boolean,
+  comparison: Comparison = 'unchecked',
+  purpose: Purpose = 'purchase'
+) {
+  const assessment = guidance(r, purpose, comparison, saved)
   const passed = core.filter(id => statusOf(r, id) === 'pass').length
   return [
     'Passcheck · ' + (r.sample ? 'Sample · ' : '') + r.name,
@@ -159,6 +165,7 @@ export function shareSummary(r: Result, saved: boolean, comparison: Comparison =
       ' · ' +
       (r.network === 'main' ? 'Mainnet' : 'Testnet'),
     '',
+    'Checking for · ' + policies[purpose].label,
     'Passport scope · ' + scopeOf(r.subject),
     assessment.title + ' · ' + assessment.advice,
     ...(comparison === 'unchecked'

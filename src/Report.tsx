@@ -42,7 +42,9 @@ import {
   History
 } from 'lucide-react-native'
 import { t, language } from './locale'
-import { assess, type Comparison } from './assessment'
+import type { Comparison } from './assessment'
+import { guidance, defaultPurpose, policies, purposes, type Purpose } from './policies'
+import { productActions } from './actions'
 import { productNotes } from './productUse'
 import { ProductArt, ProductHeading } from './ProductArt'
 import { SerialReader } from './SerialReader'
@@ -172,6 +174,11 @@ function CheckOverview({ r }: { r: Result }) {
       <Divider />
       <Fold icon={Info} title="What can’t this prove?">
         <CheckRow id="issuerAuthority" r={r} />
+        {!!r.reusedCopies && (
+          <T kind="small" color={c.dim}>
+            Reused historical copies · {r.reusedCopies}. The latest record was requested again.
+          </T>
+        )}
         {r.trustSources?.map(source => (
           <Value
             key={source.id}
@@ -247,7 +254,7 @@ function verdict(state: ReturnType<typeof outcome>, c: ReturnType<typeof useColo
 }
 export function PastRow({ r, open, remove }: { r: Result; open: () => void; remove?: () => void }) {
   const c = useColors(),
-    { title, severity } = assess(r),
+    { title, severity } = guidance(r, defaultPurpose(), 'unchecked', true),
     { Icon, color } = verdict(severity, c),
     id = identify(r.subject)
   return (
@@ -651,19 +658,26 @@ function PassportActions({
   previous,
   comparison,
   saved,
+  purpose,
+  setPurpose,
   showEvidence
 }: {
   r: Result
   previous?: Result
   comparison: Comparison
   saved: boolean
+  purpose: Purpose
+  setPurpose: (purpose: Purpose) => void
   showEvidence: () => void
 }) {
   const c = useColors()
   const id = identify(r.subject)
   const notes = productNotes(r, language(), comparison, saved)
   const warranty = notes?.warranty
-  const [active, setActive] = useState<'warranty' | 'service' | 'journey' | 'product' | null>(null)
+  const links = saved ? [] : productActions(r, comparison)
+  const [active, setActive] = useState<'purpose' | 'links' | 'warranty' | 'service' | 'journey' | 'product' | null>(
+    null
+  )
   const close = () => setActive(null)
   const count = r.entries.length
   return (
@@ -695,8 +709,74 @@ function PassportActions({
           </>
         )}
         <Divider />
+        {links.length > 0 && (
+          <>
+            <ActionRow icon={ExternalLink} title="Product support" onPress={() => setActive('links')} />
+            <Divider />
+          </>
+        )}
+        <ActionRow
+          icon={ListFilter}
+          title="Checking for"
+          value={policies[purpose].label}
+          onPress={() => setActive('purpose')}
+        />
+        <Divider />
         <ActionRow icon={FileText} title="Full evidence report" onPress={showEvidence} />
       </Panel>
+      {active === 'purpose' && (
+        <Sheet title="What are you checking?" close={close}>
+          <T kind="small" color={c.dim}>
+            Choose the guidance you need. The evidence stays the same.
+          </T>
+          <View>
+            {purposes.map(choice => (
+              <React.Fragment key={choice}>
+                <ActionRow
+                  icon={
+                    choice === purpose
+                      ? CircleCheck
+                      : choice === 'repair'
+                        ? Wrench
+                        : choice === 'receiving'
+                          ? Box
+                          : choice === 'compliance'
+                            ? FileText
+                            : choice === 'recycling'
+                              ? RefreshCw
+                              : Handshake
+                  }
+                  title={policies[choice].label}
+                  value={choice === purpose ? 'Selected' : undefined}
+                  onPress={() => {
+                    setPurpose(choice)
+                    close()
+                  }}
+                />
+                <Divider />
+              </React.Fragment>
+            ))}
+          </View>
+        </Sheet>
+      )}
+      {active === 'links' && (
+        <Sheet title="Product support" close={close}>
+          <T kind="small">
+            These services open a website chosen by this verifier. Check coverage and recall status there.
+          </T>
+          {links.map((link, index) => (
+            <ActionRow
+              key={index}
+              icon={ExternalLink}
+              title={link.label}
+              value={link.host}
+              onPress={() =>
+                Linking.openURL(link.url).catch(() => Alert.alert('Could not open the website', link.host))
+              }
+            />
+          ))}
+        </Sheet>
+      )}
       {active === 'warranty' && warranty && (
         <Sheet
           title={warranty.label}
@@ -935,7 +1015,8 @@ export function Report({
   const batch = !identity.serial && !!identity.lot
   const serial = identity.serial ?? identity.lot
   const comparison: Comparison = confirmed === undefined ? 'unchecked' : confirmed === serial ? 'match' : 'mismatch'
-  const { title, severity, advice } = assess(r, comparison),
+  const [purpose, setPurpose] = useState<Purpose>(defaultPurpose)
+  const { title, severity, advice } = guidance(r, purpose, comparison, saved),
     { Icon, color, bg } = verdict(severity, c),
     [detail, setDetail] = useState<'evidence' | 'sharing' | 'label' | 'options' | 'checks' | null>(null)
   const close = () => setDetail(null)
@@ -947,7 +1028,7 @@ export function Report({
   const passedHistory = outcome(r) === 'passed'
   const showScore = passed !== core.length || passedHistory
   const share = () => shareReport(r, saved)
-  const summaryText = shareSummary(r, saved, comparison)
+  const summaryText = shareSummary(r, saved, comparison, purpose)
   const summary = async () => {
     try {
       await Share.share({ message: summaryText })
@@ -1050,6 +1131,11 @@ export function Report({
                 </View>
               </ResultMark>
               <View style={{ ...grow, gap: 3 }} accessibilityLiveRegion="polite">
+                {purpose !== 'purchase' && (
+                  <T kind="tag" color={c.dim}>
+                    {policies[purpose].label}
+                  </T>
+                )}
                 <T kind="heading" color={severity === 'failed' ? c.danger : c.ink}>
                   {title}
                 </T>
@@ -1152,6 +1238,8 @@ export function Report({
             </Panel>
           )}
           <PassportActions
+            purpose={purpose}
+            setPurpose={setPurpose}
             r={r}
             previous={previous}
             comparison={comparison}

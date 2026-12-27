@@ -788,3 +788,50 @@ test('entry limits, deadlines and caller cancellation apply even to injected sou
   c.abort()
   await assert.rejects(run, /cancelled/)
 })
+
+import { policies, purposes } from '../src/policies'
+import { productActions } from '../src/actions'
+test('workflows never override failures and apply scope and freshness independently of protocol findings', async () => {
+  const r = await run()
+  const before = JSON.stringify(r)
+  for (const name of purposes) {
+    assert.equal(policies[name].evaluate(r, 'match').severity, 'review')
+    assert.equal(policies[name].evaluate(r, 'mismatch').severity, 'failed')
+  }
+  assert.equal(JSON.stringify(r), before)
+  r.issuer = 'Workshop'
+  r.sample = false
+  for (const id of ['schema', 'issuerAuthority']) r.report.checks.find(c => c.name === id)!.status = 'pass'
+  r.subject = 'https://maker.example/01/09522156492290/10/LOT'
+  assert.equal(policies.receiving.evaluate(r, 'match').severity, 'passed')
+  assert.equal(policies.receiving.evaluate(r, 'match', true).severity, 'review')
+  assert.equal(policies.repair.evaluate(r, 'match').severity, 'review')
+  assert.equal(policies.recycling.evaluate(r).severity, 'passed')
+  assert.equal(policies.compliance.evaluate(r).severity, 'review')
+  assert.equal(policies.receiving.evaluate({ ...r, issuerRevoked: true }, 'match').severity, 'failed')
+})
+test('support links use explicit destinations and never interpolate passport data', async () => {
+  const r = await run()
+  const config = {
+    origins: ['https://maker.example'],
+    links: [
+      'https://maker.example/help',
+      'https://maker.example.attacker.invalid',
+      'https://user@maker.example',
+      'http://maker.example',
+      'javascript:alert(1)'
+    ].map(url => ({ kind: 'repair' as const, url }))
+  }
+  assert.deepEqual(
+    productActions(r, 'unchecked', config).map(x => x.url),
+    ['https://maker.example/help']
+  )
+  assert.deepEqual(productActions(r, 'mismatch', config), [])
+  assert.deepEqual(
+    productActions(r, 'unchecked', {
+      ...config,
+      links: [{ kind: 'manual', url: config.links[0]!.url, gtin: '00000000000000' }]
+    }),
+    []
+  )
+})
