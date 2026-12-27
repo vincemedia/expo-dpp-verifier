@@ -149,14 +149,23 @@ If your organisation controls a resolver that maps labels to another host, revie
 A publisher can have permission to publish a record while the business behind the issuing key remains unknown. Your organisation supplies the issuer trust decision. The starter includes **no grants**.
 
 1. Independently confirm the issuer’s identity, the network, the exact signed subject and the public key authorised to issue the first record. A key copied from the record under review would allow self-approval.
-2. Set `EXPO_PUBLIC_ISSUER_DIRECTORY` in the verifier’s Expo build environment. The value is a JSON array. Replace the illustrative fields below before use. The key placeholder is intentionally invalid.
+2. Edit the empty [issuer directory](src/issuer-directory.json) in your fork or set `EXPO_PUBLIC_ISSUER_DIRECTORY` in the verifier’s Expo build environment. Both JSON arrays are combined. Replace the illustrative fields below before use. The key placeholder is intentionally invalid.
 3. Rebuild the app and check **Full evidence report → Issuer authority**. Test a valid grant, a different key and a different network. Remove or rotate grants through an updated build and recheck saved reports.
 
 ```dotenv
 EXPO_PUBLIC_ISSUER_DIRECTORY='[{"network":"test","subject":"https://id.example.org/01/09522156492290/21/792B7797E3D8","name":"Example Manufacturer","key":"<approved-compressed-public-key>"}]'
 ```
 
-[`issuerFor()`](src/trust.ts) matches `main` or `test` and the complete subject. A key is 66 lowercase hexadecimal characters beginning with `02` or `03`. Multiple keys for the same subject must use the same issuer name. There are no wildcard grants. A missing grant leaves authority unknown. If the first record was signed with a different key from the approved set, the authority check fails. For Node-based checks, export the variable in the shell that runs the test.
+[`issuerFor()`](src/trust.ts) matches the network and either an exact signed subject or an exact HTTPS origin and GTIN. A product grant covers only `/01/<GTIN>/21/<serial>` with one Studio-compatible serial. Confirm the whole product allocation before granting this wider scope. For example, a directory can list a new key and revoke a previous key.
+
+```json
+[
+  { "network": "test", "origin": "https://id.example.org", "gtin": "09522156492290", "name": "Example Manufacturer", "key": "<approved-compressed-public-key>" },
+  { "network": "test", "key": "<revoked-compressed-public-key>", "revoked": true }
+]
+```
+
+Replace the placeholders with public keys of 66 lowercase hexadecimal characters beginning with `02` or `03`. Overlapping grants must name the same issuer. A missing grant leaves authority unknown. A different key from the approved set fails the check. A revocation denies **every** passport issued by that key on the specified network, including earlier passports, even when its grant has been removed. For routine rotation, keep old grants for valid historical records. Distribute the updated directory and rerun checks. Cached reports retain their original results. Node-based checks also read the environment variable from the shell.
 
 **Everything in this setting is public**, including item IDs. Keep private keys, provider credentials and customer data out of the bundle. For a large catalogue, design a separately authenticated directory with explicit update, expiry and revocation rules before replacing the bundled list.
 
@@ -286,6 +295,8 @@ npm run issuer
 ```
 
 Open [Studio on localhost](http://127.0.0.1:4178) and choose **Try an example**. Use fictional data in this unauthenticated workspace. A draft QR contains a signed, unpublished snapshot. It cannot exercise live inclusion or freshness. Public issuance requires a separately managed server wallet, publisher admission and an operator-run testnet rehearsal. Keep all publishing secrets outside the mobile app. See [operator setup and recovery](issuer/README.md#trust-and-recovery).
+
+To try a range of serialised items, use **Import & review batches → Use sample data**. Studio also supports lifecycle updates, a verification dashboard and Mainnet label sheets. The [integration guide](issuer/INTEGRATIONS.md) includes the CSV and JSON formats, a [server-side POS and ERP adapter](issuer/adapter.mts) and signed webhooks. All connections are optional. Each live transaction needs operator approval.
 
 ## Release checklist
 

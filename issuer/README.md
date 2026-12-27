@@ -31,7 +31,13 @@ Draft mode uses the BSVA reference test wallet, synthetic funding, a local index
 - One operator, business, product prefix, wallet and network per installation. Run one writer process. Keep Testnet and Mainnet installations separate.
 - BSVA `general@2` products with an individual GTIN and serial combination. Separate serials have separate histories. A saved product is a reusable template. Check it before saving. Existing records keep their original facts.
 - Signed issue, update and retirement with a review before every write. Updates can add a public event and change care instructions. Publication is permanent. Keep personal data, customer identities, invoices and confidential details out of every field.
-- Product facts are manufacturer statements. A link can be copied. This system cannot certify the physical item, ownership, legal compliance or a sector-specific battery passport. It does not provide bulk imports, staff roles, ownership transfer or independent certification.
+- Product facts are manufacturer statements. A link can be copied. This system cannot certify the physical item, ownership, legal compliance or a sector-specific battery passport. Staff roles, ownership transfer and independent certification are outside this starter.
+
+## Work with a product range
+
+Start with **Import & review batches → Use sample data**. Validate the rows, create signed drafts and choose **Check this batch**. Use **Checks & labels** to find missing evidence, publication issues or failed checks. Live Mainnet label sheets require fresh checks for every selected item.
+
+The [integration guide](INTEGRATIONS.md) covers CSV templates, JSON import, POS and ERP adapters, signed webhooks and recovery. Connections are optional. The [adapter](adapter.mts) is designed to copy into your own backend. Lifecycle updates support sales, repairs, refurbishment and recycling. Retirement remains a separate final action.
 
 ## Before public issuance
 
@@ -57,13 +63,13 @@ Start with a dedicated Testnet workspace. Live network writes, publisher admissi
 | `SPEND_CAP_SATOSHIS` | Positive integer for the rolling 24-hour limit. Studio also caps each reservation at 2,000 satoshis and the workspace at 10 publications per minute. |
 | `WOC_API_KEY` | Required for Mainnet header access. |
 
-Run `npm run issuer`. Bind the service to loopback and access Studio locally or by a protected SSH tunnel to the same port. Use the displayed `127.0.0.1` origin. The public-facing proxy must terminate TLS, reject unknown hosts and forward only GET requests for `/01/<GTIN-14>/21/<serial>`, `/studio.css`, `/heading.ttf` and `/body.ttf`. Set the upstream Host to the exact public hostname. **Never expose the loopback origin, root dashboard or /api routes through that proxy.** Confirm a public request to `/api/workspace` is denied.
+Run `npm run issuer`. Bind the service to loopback and access Studio locally or by a protected SSH tunnel to the same port. Use the displayed `127.0.0.1` origin. The public-facing proxy must terminate TLS, reject unknown hosts and forward only GET requests for `/01/<GTIN-14>/21/<serial>`, `/studio.css`, `/heading.ttf` and `/body.ttf`. Set the upstream Host to the exact public hostname. **Never expose the loopback origin, root dashboard, /integrations or /api routes through that proxy.** Confirm a public request to `/api/workspace` is denied.
 
 ## Rehearse and release a label
 
 1. Confirm the network badge, product details and physical serial. Prepare the transaction. Review the ID, action, network, fee, all output amounts, scripts and transaction ID. Approve only the intended transaction. Approval expires after 90 seconds.
 2. Check the journal and use **Run public checks**. Compare the exact HTTPS ID in a second installation of Passcheck on Testnet. Record an update, check again, then retire the fictional item. Verify that retirement and interrupted writes keep printing locked. Check the public page with a regular browser too.
-3. For an independently verified company name, use **Request issuer review** after checking the public record. The exported request contains public details only. A distributor must independently check the business, GS1 rights, domain, first transaction and signing key before installing a scoped [issuer grant](../README.md#how-verification-works). Publisher registration and an issuer grant are separate decisions.
+3. For an independently verified company name, use **Request issuer review** after checking the public record. The exported request contains public details only. A distributor must independently check the business, GS1 rights, domain, first transaction and signing key before installing a scoped [issuer grant](../README.md#2-configure-issuer-authority). Publisher registration and an issuer grant are separate decisions.
 4. Once the rehearsal and recovery checks pass, provision a separate Mainnet installation. Issue the actual item. **Print label** appears after an active Mainnet history matches every journal outpoint and passes the five public checks, product format, identifier binding and latest-state checks. A missing company grant stays visible as unconfirmed. Verify a printed proof against the physical item before releasing a batch.
 
 A customer scanning the HTTPS QR with a normal camera sees the maker's public page and a link into Passcheck. Anyone can use the dedicated app directly to check the latest history. An update keeps the same product URL. Rechecking an old label after retirement shows the ended record.

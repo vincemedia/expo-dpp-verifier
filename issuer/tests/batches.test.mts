@@ -1,3 +1,4 @@
+import { connector as client, inventory, activity, readWebhook } from '../adapter.mts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
@@ -85,11 +86,28 @@ test('connector can stage and read minimal events only, signed deliveries retry 
     const feed = await (await fetch(endpoint + '/events', { headers })).json()
     assert.equal(feed[0].txid, item.tip)
     assert.doesNotMatch(JSON.stringify(feed), /Workshop|0002|hello@|Wool/)
+    const api = client(token, addr.port)
+    assert.deepEqual(await api.events(), feed)
+    const stock = { productCode: item.gtin!, serialNumber: 'another', customerEmail: 'private' }
+    const receipt = await api.stage('erp', [inventory(stock)])
+    assert.equal(receipt.count, 1)
+    const sale = activity({
+      ...stock,
+      serialNumber: item.serial,
+      previousTxid: item.tip,
+      action: 'sale',
+      publicNote: 'Sold in store'
+    })
+    assert.equal((await api.stage('pos', [sale])).count, 1)
+    assert.doesNotMatch(JSON.stringify(await batches(w)), /private/)
     assert.throws(() => integrations(w, env, token))
     assert.throws(() => integrations(w, { ...env, DPP_WEBHOOK_URL: 'http://example.org' }))
     let calls = 0
+    let body: Buffer, received: Headers
     const connector = integrations(w, env, undefined, async (_, init) => {
       const h = new Headers(init!.headers)
+      body = Buffer.from(String(init!.body))
+      received = h
       assert.equal(init!.redirect, 'error')
       assert.equal(h.get('Idempotency-Key'), feed[0].id)
       assert.equal(
@@ -105,6 +123,9 @@ test('connector can stage and read minimal events only, signed deliveries retry 
     assert.deepEqual(await connector.sync(), { sent: 1, remaining: 0, failed: false })
     assert.deepEqual(await connector.sync(), { sent: 0, remaining: 0, failed: false })
     assert.equal(calls, 2)
+    assert.deepEqual(readWebhook(body!, received!, secret), feed[0])
+    assert.throws(() => readWebhook(Buffer.from('{}'), received!, secret))
+    assert.throws(() => readWebhook(body!, received!, secret, Date.now() + 360000))
   } finally {
     server.close()
     await w.close()
