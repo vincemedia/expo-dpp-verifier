@@ -27,7 +27,9 @@ export type Identity = {
 }
 
 export function parseInput(text: string): Identity {
-  const invalid = new InputError('Enter a passport link or a GS1 path with both a 14-digit GTIN and a serial number.')
+  const invalid = new InputError(
+    'Enter a passport link from the product label. Copy the whole link, including the serial number if shown.'
+  )
   const value = text.trim()
   if (
     !value ||
@@ -81,7 +83,9 @@ export function parseInput(text: string): Identity {
 export function bindSubject(input: Identity, subjects: string[], byKey: boolean) {
   const unique = [...new Set(subjects)]
   if (unique.length !== 1)
-    throw new EvidenceError('Several passports were returned. Use the full signed passport ID to choose one.')
+    throw new EvidenceError(
+      'More than one passport matches. Ask the maker for the exact passport ID, then enter it under Advanced options.'
+    )
   const subject = unique[0]!
   if (!byKey && input.exact === subject) return subject
   if (byKey && input.discover && input.key) {
@@ -92,7 +96,7 @@ export function bindSubject(input: Identity, subjects: string[], byKey: boolean)
     if (resolved?.exact === subject && resolved.key === input.key && new URL(subject).pathname === '/' + input.key) {
       if (!resolved.discover)
         throw new EvidenceError(
-          'This item key points to another host. Enter the full signed passport ID from the issuer to check it.'
+          'The passport uses a different website address. Ask the maker for the exact passport ID and use Advanced options.'
         )
       return subject
     }

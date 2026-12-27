@@ -23,6 +23,7 @@ import {
   Clock3,
   Layers3,
   LockKeyhole,
+  Settings2,
   Globe2
 } from 'lucide-react-native'
 import { SAMPLE, parseInput, exactInput, InputError, maxLinkLength, type Network } from './identity'
@@ -135,16 +136,16 @@ export function Home({
         <View style={{ alignItems: 'center', paddingTop: height < 720 ? 0 : 8, paddingBottom: 8, gap: 8 }}>
           <PassportArt height={Math.min(218, Math.max(112, height * (returning ? 0.15 : 0.23)))} />
           <T kind="title" style={{ textAlign: 'center', marginTop: 6 }}>
-            Check a passport
+            Check a product
           </T>
           <T color={c.dim} style={{ textAlign: 'center', maxWidth: 310 }}>
-            Read a label, photo or link to check a product’s recorded history.
+            A product passport records an item’s history. Scan the QR code on its label to check that history.
           </T>
         </View>
         {network === 'test' && (
           <Tap label="Switch network" onPress={actions.info} style={{ alignItems: 'center' }}>
             <T kind="label" color={c.warning}>
-              Testnet selected · Change
+              Test mode is on · Change
             </T>
           </Tap>
         )}
@@ -177,7 +178,7 @@ export function Home({
       <View style={{ gap: 10, marginTop: 6 }}>
         <T kind="heading">Try a sample</T>
         <Tap
-          label="Check Hearth 10 sample on mainnet"
+          label="Check Hearth 10 sample, fictional home battery"
           onPress={actions.sample}
           style={{ ...row, padding: 14, borderRadius: 20, backgroundColor: c.card }}
         >
@@ -193,14 +194,14 @@ export function Home({
               }}
             >
               <T kind="tag" color={c.sample}>
-                SAMPLE · MAINNET
+                {network === 'test' ? 'SAMPLE · MAINNET' : 'SAMPLE'}
               </T>
             </View>
             <T kind="heading" style={{ fontSize: 20 }}>
               Hearth 10
             </T>
             <T color={c.dim} kind="small">
-              Home battery
+              Fictional home battery
             </T>
           </View>
           <View style={{ padding: 10, borderRadius: 30, backgroundColor: c.ice }}>
@@ -225,6 +226,9 @@ export function NetworkChoice({ network, change }: NetworkControl) {
   return (
     <View style={{ gap: 9 }}>
       <T kind="label">Network</T>
+      <T kind="small" color={c.dim}>
+        Use Mainnet for published passports. Testnet is for practice records only.
+      </T>
       <View style={{ ...row, backgroundColor: c.ice, padding: 4, borderRadius: 15, gap: 4 }}>
         {(['main', 'test'] as const).map(n => (
           <Tap
@@ -306,11 +310,11 @@ export function Manual({
     }
   }
   return (
-    <Page header={<Header title="Enter a passport" back={back} />}>
+    <Page header={<Header title={exact ? 'Enter a passport ID' : 'Enter a link'} back={back} />}>
       <T color={c.dim}>
         {exact
-          ? 'Use the exact public ID recorded by the issuer. It will be sent to the selected public index.'
-          : 'Paste the link from the product label or type its GS1 path, including the serial number.'}
+          ? 'Only enter a public passport ID. Passcheck sends the whole ID to the passport service.'
+          : 'Use the full passport link from the product label. A store page won’t work.'}
       </T>
       <Panel>
         <View style={row}>
@@ -376,29 +380,21 @@ export function Manual({
             <Barcode size={22} color={c.brand} />
             <View style={grow}>
               <T kind="caption" color={c.dim}>
-                Serial number from label
+                Serial number in this link
               </T>
               <T kind="mono">{preview.serial}</T>
               <T kind="caption" color={preview.validDigit ? c.dim : c.warning}>
-                GTIN {preview.gtin}
-                {preview.validDigit ? '' : ' · Check digit mismatch. Verify the number on the label.'}
+                Product code (GTIN) · {preview.gtin}
+                {preview.validDigit ? '' : ' · This code may have a typo. Check the label.'}
               </T>
             </View>
           </View>
         )}
-        <Tap
-          label="Toggle exact ID entry"
-          onPress={() => {
-            setExact(!exact)
-            setError('')
-          }}
-          style={{ alignSelf: 'flex-start' }}
-        >
-          <T color={c.brand} kind="small">
-            {exact ? 'Use a passport link instead' : 'Enter an exact passport ID instead'}
+        {network === 'test' && (
+          <T kind="small" color={c.warning}>
+            Test mode is on. Only test passports will appear.
           </T>
-        </Tap>
-        <NetworkChoice network={network} change={change} />
+        )}
       </Panel>
       <Button label="Check passport" disabled={!text.trim()} icon={FileSearch} onPress={submit} />
       {cached && !error && (
@@ -420,6 +416,32 @@ export function Manual({
           <ChevronRight color={c.dim} size={18} />
         </Tap>
       )}
+      <Panel style={{ paddingVertical: 3 }}>
+        <Fold
+          icon={Settings2}
+          title="Advanced options"
+          subtitle={exact ? 'Using an exact ID' : 'Network and exact ID'}
+          open={exact || network === 'test'}
+        >
+          <NetworkChoice network={network} change={change} />
+          <Divider />
+          <T kind="small" color={c.dim}>
+            Only use an exact ID if the company that made the passport gave you one.
+          </T>
+          <Tap
+            label="Toggle exact ID entry"
+            onPress={() => {
+              setExact(!exact)
+              setError('')
+            }}
+            style={{ alignSelf: 'flex-start' }}
+          >
+            <T color={c.brand} kind="small">
+              {exact ? 'Use a passport link instead' : 'Use an exact passport ID'}
+            </T>
+          </Tap>
+        </Fold>
+      </Panel>
       <Tap onPress={() => check(SAMPLE, 'main')} label="Try the Hearth 10 sample" style={{ ...row, gap: 5 }}>
         <T color={c.brand} style={{ flexShrink: 1, textAlign: 'center' }}>
           Try the Hearth 10 sample
@@ -538,7 +560,8 @@ export function Scan({
             </View>
           </View>
           <T color={c.dim} style={{ textAlign: 'center' }}>
-            Fit one product QR code inside the frame. We’ll check it on {network === 'main' ? 'mainnet' : 'testnet'}.
+            Fit one QR code inside the frame.{' '}
+            {network === 'main' ? 'The check starts automatically.' : 'Test mode checks test passports only.'}
           </T>
           <Button
             icon={Light}
@@ -554,7 +577,7 @@ export function Scan({
           <T color={c.dim}>
             {photoError ||
               error ||
-              'Passcheck reads QR codes on your device. Camera images are never uploaded or saved.'}
+              'Allow camera access to scan a product label. Photos stay on your phone. You can also paste a link below.'}
           </T>
           {error || photoError ? (
             <Button
@@ -587,36 +610,42 @@ export function About({ back, network, change }: { back: () => void } & NetworkC
   const c = useColors()
   return (
     <Page header={<Header title="About Passcheck" back={back} />}>
-      <Panel>
-        <NetworkChoice network={network} change={change} />
-        <T kind="small" color={c.dim}>
-          Choose mainnet for published records or testnet for development. Hearth 10 always uses mainnet.
-        </T>
-      </Panel>
       <T kind="heading">How it works</T>
       <Panel>
-        <Fold icon={ShieldCheck} title="What can I trust?" open>
+        <Fold icon={FileSearch} title="What’s a product passport?" open>
           <T>
-            A passing history means the supplied entries agree with their signatures, links and public proofs. A copied
-            label can lead to the same record.
+            A digital product passport is a record for a product. It can show when a company created the record and what
+            changed later, like a repair.
           </T>
           <T color={c.dim}>
-            Use Compare with the label to check the printed serial against the passport ID. A match cannot establish
-            physical authenticity, ownership or compliance.
+            Look for a QR code marked “Product passport” or “DPP” on the item or its packaging. Scan it, use a photo of
+            the code or paste the link.
+          </T>
+        </Fold>
+        <Divider />
+        <Fold icon={ShieldCheck} title="Does a pass mean it’s genuine?">
+          <T>
+            No. Passcheck checks the history against public records. Someone could still copy a real QR code onto a
+            different item.
+          </T>
+          <T color={c.dim}>
+            Compare the serial number on the item with the one in the passport. If they differ, check for typos and ask
+            the seller before you rely on the record.
           </T>
         </Fold>
         <Divider />
         <Fold icon={Globe2} title="Where is my data sent?">
           <T>
-            The BSVA public index receives the passport ID. WhatsOnChain receives block heights and transaction
-            references. Both services see your network address. Passcheck never opens the website in a QR code.
+            Passcheck sends the passport ID or product and serial numbers to the BSV Association’s passport service. It
+            asks WhatsOnChain for public records. Both services see your internet address. Scanning a code won’t open
+            its website.
           </T>
         </Fold>
         <Divider />
-        <Fold icon={Clock3} title="How fresh is a result?">
+        <Fold icon={Clock3} title="Is this the latest record?">
           <T>
-            The latest output is checked for a later spend. A public source can lag behind, miss an event or be offline.
-            Recheck before relying on a saved result.
+            A new event might not show up right away. Saved results show what Passcheck found at the time. Tap “Check
+            again” to look for updates.
           </T>
         </Fold>
         <Divider />
@@ -633,6 +662,19 @@ export function About({ back, network, change }: { back: () => void } & NetworkC
             path or enter any exact public passport ID. Only the selected public index is queried.
           </T>
           <T kind="mono">dpp-protocol 0.3.0-beta.14</T>
+        </Fold>
+      </Panel>
+      <Panel style={{ paddingVertical: 4 }}>
+        <Fold
+          icon={Settings2}
+          title="Advanced options"
+          subtitle={network === 'test' ? 'Test mode is on' : 'Network settings'}
+          open={network === 'test'}
+        >
+          <NetworkChoice network={network} change={change} />
+          <T kind="small" color={c.dim}>
+            The Hearth 10 sample always uses Mainnet.
+          </T>
         </Fold>
       </Panel>
     </Page>

@@ -132,13 +132,15 @@ export async function verify(
   let found = unpack(await provider.lookup(target ? { passportId: target } : { gs1Key: input.key! }))
   cancelled(signal)
   if (!previous && !found.subjects.length && !byKey && input.discover && input.key) {
-    progress('Looking up the GTIN and serial', 0)
+    progress('Looking up the product and serial numbers', 0)
     byKey = true
     found = unpack(await provider.lookup({ gs1Key: input.key }))
     cancelled(signal)
   }
   if (!found.subjects.length)
-    throw new NotFound('This index has no entries for this passport. Check the network and serial number.')
+    throw new NotFound(
+      'No matching record turned up. Check the link or scan the label again. Some products don’t have a supported passport.'
+    )
   const subject = bindSubject(previous ? exactInput(previous.subject) : input, found.subjects, byKey)
   let chain: Transaction[]
   try {
@@ -161,10 +163,10 @@ export async function verify(
     throw new EvidenceError('The new history omits or changes an earlier entry. Your previous report is unchanged.')
   const genesis = previous?.entries[0]
   cancelled(signal)
-  progress('Checking the publisher policy', 1)
+  progress('Reading the rules for adding updates', 1)
   const publisherPolicy = await provider.policy()
   cancelled(signal)
-  progress('Checking proofs for ' + chain.length + (chain.length === 1 ? ' entry' : ' entries'), 2)
+  progress('Checking signatures for ' + chain.length + (chain.length === 1 ? ' entry' : ' entries'), 2)
   const tip = chain[chain.length - 1]!
   const last = findDppOutputs(tip)[0]!
   async function compare(tx: Transaction): Promise<CheckStatus> {
@@ -179,7 +181,7 @@ export async function verify(
       if (query.tip?.txid !== tip.id('hex') || query.tip.outputIndex !== last.outputIndex)
         return { result: 'unavailable' }
       cancelled(signal)
-      progress('Looking for a later transaction', 2)
+      progress('Looking for newer updates', 2)
       const answer = await provider.observer.observe(query)
       if (answer.result !== 'not-found' && answer.result !== 'unspent') return answer
       // Corroborate the exact transaction and output before interpreting a missing spend.
@@ -207,7 +209,7 @@ export async function verify(
   for (const tx of chain) {
     const id = tx.id('hex')
     const { state, outputIndex } = findDppOutputs(tx)[0]!
-    progress('Comparing transaction ' + (entries.length + 1) + ' of ' + chain.length, 3)
+    progress('Comparing public record ' + (entries.length + 1) + ' of ' + chain.length, 3)
     const copy = tx === tip && tipCopy ? tipCopy : await compare(tx)
     entries.push({
       id,

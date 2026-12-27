@@ -141,11 +141,11 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
     observer,
     async lookup(query: { passportId: string } | { gs1Key: string }): Promise<unknown> {
       const r = await read(index + '/lookup', signal, JSON.stringify({ service: 'ls_dpp', query }))
-      if (!r.ok) throw new SourceError('The public index could not complete this lookup. Try again later.')
+      if (!r.ok) throw new SourceError('The passport service couldn’t find the records right now. Try again later.')
       try {
         return JSON.parse(r.text)
       } catch {
-        throw new SourceError('The index returned an unreadable response.')
+        throw new SourceError('Passcheck couldn’t read the reply from the passport service. Try again later.')
       }
     },
     async policy() {

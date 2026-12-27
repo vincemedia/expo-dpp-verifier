@@ -4,6 +4,13 @@ ios:
 ---
 - launchApp
 - tapOn: "How it works and network"
+- assertVisible: "What’s a product passport.*"
+- assertNotVisible: "Testnet"
+- scrollUntilVisible:
+    element: "Advanced options.*"
+- tapOn: "Advanced options.*"
+- scrollUntilVisible:
+    element: "Testnet"
 - tapOn: "Testnet"
 - tapOn: "Back"
 - assertVisible: "Switch network"
@@ -16,7 +23,12 @@ ios:
 - assertVisible: "Enter a passport link.*"
 - assertVisible:
     id: "passport-input"
+- scrollUntilVisible:
+    element: "Toggle exact ID entry"
 - tapOn: "Toggle exact ID entry"
+- scrollUntilVisible:
+    element: "Check passport"
+    direction: UP
 - tapOn: "Check passport"
 - extendedWaitUntil:
     visible: "No passport found"
@@ -25,12 +37,14 @@ ios:
 - assertVisible: "Passport ID"
 - tapOn: "Back"
 - tapOn: "Switch network"
+- scrollUntilVisible:
+    element: "Mainnet"
 - tapOn: "Mainnet"
 - tapOn: "Back"
 - tapOn:
-    text: "Check Hearth 10 sample on mainnet"
+    text: "Check Hearth 10 sample.*"
     waitToSettleTimeoutMs: 100
 - tapOn:
     text: "Cancel check"
     waitToSettleTimeoutMs: 100
-- assertVisible: "Check a passport"
+- assertVisible: "Check a product"

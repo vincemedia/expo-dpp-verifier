@@ -282,7 +282,7 @@ function Reader() {
         absent = error instanceof NotFound,
         blocked = error instanceof EvidenceError
       const title = offline
-        ? 'Source unavailable'
+        ? 'Can’t reach the records'
         : bad
           ? 'Link not recognised'
           : absent
@@ -300,13 +300,13 @@ function Reader() {
           <Panel style={{ gap: 15, paddingVertical: 23 }}>
             <Icon size={34} color={blocked ? c.danger : c.warning} />
             <T kind="tag" color={c.dim}>
-              {net === 'main' ? 'MAINNET' : 'TESTNET'}
+              {net === 'main' ? 'PASSPORT CHECK' : 'TEST MODE'}
             </T>
             <T kind="title">{title}</T>
             <T color={c.dim}>
               {offline || absent || bad || blocked
                 ? error.message
-                : 'Passcheck could not finish reading the supplied evidence. No successful check was recorded.'}
+                : 'Passcheck couldn’t read the full history. Try again or ask the seller for the passport link.'}
             </T>
             {!bad && (
               <T kind="mono" lines={4}>

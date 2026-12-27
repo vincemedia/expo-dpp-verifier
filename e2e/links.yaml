@@ -7,6 +7,9 @@ appId: com.vincemedia.dppverifier
     optional: true
 - assertVisible:
     id: "passport-input"
+- tapOn: "Advanced options.*"
+- scrollUntilVisible:
+    element: "Toggle exact ID entry"
 - tapOn: "Toggle exact ID entry"
 - tapOn: "Testnet"
 - openLink: "passcheck://check?link=https%3A%2F%2Fexample.com%2Fpassport%2FSECOND"

@@ -7,9 +7,9 @@ import { PassportArt } from './PassportArt'
 
 const steps = [
   'Find the passport',
-  'Read publisher permissions',
-  'Check signatures and block proofs',
-  'Compare transaction copies'
+  'Read the rules for updates',
+  'Check the history and its signatures',
+  'Compare copies of the records'
 ]
 
 export function Checking({
@@ -33,7 +33,7 @@ export function Checking({
         <PassportArt height={124} />
         <View style={{ alignItems: 'center', gap: 6 }}>
           <T kind="tag" color={c.brand}>
-            {network === 'main' ? 'MAINNET' : 'TESTNET'} · STEP {stage.n + 1} OF {steps.length}
+            {network === 'test' ? 'TEST MODE · ' : ''}STEP {stage.n + 1} OF {steps.length}
           </T>
           <T kind="heading" style={{ textAlign: 'center' }}>
             Checking on this device
@@ -81,10 +81,10 @@ export function Checking({
         <View accessible accessibilityLiveRegion="polite">
           <T kind="small" color={stage.retrying ? c.warning : c.dim} style={{ textAlign: 'center' }}>
             {stage.retrying
-              ? 'WhatsOnChain is busy. Passcheck will retry automatically.'
+              ? 'The public records service is busy. Passcheck will try again automatically.'
               : delayed
                 ? 'Still waiting for public records. You can cancel and try again later.'
-                : 'The result will appear once the checks finish.'}
+                : 'These checks cover the passport’s history. A QR code alone can’t prove the item is genuine.'}
           </T>
         </View>
       </View>
