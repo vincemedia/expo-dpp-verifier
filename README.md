@@ -140,7 +140,28 @@ The **[16 evidence findings](docs/screenshots/evidence.png)** cover a wider rang
 </table>
 
 <details>
-<summary><strong>Saved reports, sharing and dark mode</strong></summary>
+<summary><strong>Find a saved check, trace the evidence and share a summary</strong></summary>
+
+<table>
+<tr>
+<td width="33%"><img src="docs/screenshots/history-filter.png" alt="History filtered to passing reports on iPhone"></td>
+<td width="33%"><img src="docs/screenshots/event-reference.png" alt="The passport issue transaction under Author signatures"></td>
+<td width="33%"><img src="docs/screenshots/summary-preview.png" alt="The exact plain text of a saved Hearth 10 check before sharing"></td>
+</tr>
+</table>
+
+Open **History** from the home screen. Search by product name, serial, GTIN, network or part of a transaction ID. Try `Hearth E3D8`. The counts above the list show which results match your search. Choose **Passed**, **Failed**, **Incomplete** or **Review needed** to narrow the list. Only available results appear. Returning from a report keeps both the search and your selection.
+
+On the entry screen, a matching report on the selected network is available offline. A saved report shows its original check time. **Check again** starts a fresh lookup and highlights new journey entries.
+
+To trace a check, open **Author signatures** and choose **1 · Passport issued**. The event shows the original reference, passport output and block height when available. Tap the copy icon to copy the reference or **View on WhatsOnChain** to open the transaction on the report’s network. Unmatched references remain available as plain text.
+
+Open **Preview text summary** to see exactly what **Copy summary** and **Share text summary** include. The text gives the product name, time, network, results and limits. It omits the passport URL, serial field and transaction IDs. **Share JSON report** and the header share icon include all findings, public identifiers, journey entries, recorded product details and observation times. Filters only change what you see on screen.
+
+</details>
+
+<details>
+<summary><strong>Saved results and dark mode</strong></summary>
 
 <table>
 <tr>
@@ -149,12 +170,6 @@ The **[16 evidence findings](docs/screenshots/evidence.png)** cover a wider rang
 <td width="33%"><img src="docs/screenshots/dark-result.png" alt="Android result in dark mode after checking the Hearth 10 sample"></td>
 </tr>
 </table>
-
-Open **History** using the clock arrow on the home screen. Search by product name, serial, GTIN, network or part of a transaction ID. Combine terms such as `Hearth E3D8`. Search runs locally. Opening a result and returning to History keeps your search.
-
-On the entry screen, a matching report on the selected network is available offline. A saved report shows its original check time. **Check again** starts a fresh lookup and highlights new journey entries.
-
-**Share text summary** includes the product name, check time, network, results and limits. It omits the passport URL, serial field and transaction IDs. **Share JSON report** and the header share icon include all findings, public identifiers, journey entries, recorded product details and observation times. Filters only change what you see on screen.
 
 The app follows the phone’s light or dark appearance. It also responds to the system text size.
 

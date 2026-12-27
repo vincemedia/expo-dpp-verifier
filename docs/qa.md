@@ -25,7 +25,7 @@ maestro test e2e/history.yaml
 maestro test e2e/ios-no-camera.yaml
 ```
 
-With more than one device connected, pass `--device <device ID>` before `test`. When running the links flow, check that the second link ends in SECOND and Testnet stays selected. Run the sample before the label, inspect, recheck and history flows so they can open a saved Hearth 10 result. The serial flow previews the number from a typed link. The label flow compares the serial printed on an item with the signed ID.
+With more than one device connected, pass `--device <device ID>` before `test`. When running the links flow, check that the second link ends in SECOND and Testnet stays selected. Run the sample before the find, evidence, label, inspect, recheck and history flows so they can open a saved Hearth 10 result. The evidence flow copies the summary to the device clipboard. The serial flow previews the number from a typed link. The label flow compares the serial printed on an item with the signed ID.
 
 ### Photo and transaction checks
 
@@ -41,7 +41,9 @@ With more than one device connected, pass `--device <device ID>` before `test`. 
 | Mainnet | Both platforms returned five passing history checks across the three Hearth 10 entries. The evidence report listed sixteen findings. Issuer authority and product data remained unchecked. |
 | Saved image | Both phones decoded the sample PNG locally and waited for confirmation. The resulting live mainnet checks passed. The iPhone simulator’s picker cache was empty after the check. |
 | Offline shortcut | The Android home photo shortcut opened the sample with its saved report. Switching to testnet hid that mainnet report. On both phones opening the saved check and going back preserved the entry form. |
-| Search and evidence | Both phones handled an empty search, found the sample by serial suffix and preserved the filter after returning. Each opened author signature references, showed the copy action for journey entry 1 and reached both sharing options. |
+| Filtered history | Both phones selected Passed, handled an empty search and found the sample by serial suffix. The query and verdict stayed selected after opening the result and returning. Clear history stayed hidden until both filters were cleared. Tests cover all four verdicts and counts after a search. |
+| Evidence references | On both phones, opening the first event under Author signatures revealed its copyable reference, block height, output and explorer action. Tests confirm that a different output on the same transaction stays unlinked. |
+| Summary preview | Both phones expanded the preview and displayed confirmation after copying. The iPhone simulator clipboard contained the saved sample verdict and limitations without the serial, URL or transaction IDs. |
 | Sharing formats | Opened the native text summary sheet on both systems and the JSON sheet on Android without sending any data. Tests check the summary’s timestamp, verdict, limitations and omission of identifier fields. |
 | Printed serial | Both phones showed a mismatch for a changed final character, a match for the original and a fresh comparison after reopening. On Android we reproduced and fixed keyboard overlap, then confirmed that the field and button stayed visible while typing. |
 | Transaction inspection | Both phones displayed the output index, copy control and explorer action. Android handed the exact issue transaction URL to Chrome. Unit tests cover mainnet and testnet destinations and malformed IDs. |
