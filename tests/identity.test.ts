@@ -27,6 +27,9 @@ test('reject unrelated links, credentials, malformed codes and dot segments', ()
     'https://a@b/' + SAMPLE_KEY,
     '01/123/21/42',
     SAMPLE + '/%2E%2e',
+    SAMPLE + '/SERIAL/..?query',
+    SAMPLE + '/SERIAL/%2e%2e#fragment',
+    '01/unused/' + SAMPLE_KEY,
     SAMPLE + '%00',
     SAMPLE + '%EF',
     '01/09522156492290'

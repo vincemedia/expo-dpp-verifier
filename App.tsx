@@ -30,6 +30,7 @@ function Reader() {
     [network, change] = useState<Network>('main'),
     [history, setHistory] = useState<Result[]>([]),
     [ready, setReady] = useState(false)
+  const [entryRevision, resetEntry] = useState(0)
   const [result, setResult] = useState<Result>(),
     [saved, setSaved] = useState(false),
     [error, setError] = useState<unknown>(),
@@ -63,13 +64,15 @@ function Reader() {
         if (current) setReady(true)
       })
     const onLink = (url: string | null) => {
-      if (!url?.startsWith('passcheck://check?')) return
+      if (!current || !url?.startsWith('passcheck://check?')) return
       try {
         const text = new URL(url).searchParams.get('link')
         if (!text) return
         active.current?.abort()
         request.current = { text, network: 'main', exact: false }
-        change('main')
+        // A second URL can arrive while the user is editing an earlier link.
+        // Reset the form (including exact-ID mode) but keep their chosen network.
+        resetEntry(n => n + 1)
         show('manual')
       } catch {}
     }
@@ -205,7 +208,7 @@ function Reader() {
         </Home>
       )
     case 'manual':
-      return <Manual {...args} initial={request.current.text} exactMode={request.current.exact} />
+      return <Manual key={entryRevision} {...args} initial={request.current.text} exactMode={request.current.exact} />
     case 'scan':
       return <Scan {...args} paste={manual} />
     case 'about':

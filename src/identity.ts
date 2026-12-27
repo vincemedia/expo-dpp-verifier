@@ -22,7 +22,7 @@ export function parseInput(text: string): Identity {
     !value ||
     value.length > 1024 ||
     /[\s\\\u0000-\u001f\u007f]/.test(value) ||
-    /(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(value)
+    /(?:^|\/)(?:\.|%2e){1,2}(?:[/?#]|$)/i.test(value)
   )
     throw invalid
   const bare = /^\/?01\//.test(value)
@@ -40,6 +40,7 @@ export function parseInput(text: string): Identity {
   const idPath = own ? path.replace(/^\/passport\/01\//, '/01/') : path
   const exact = bare ? undefined : url.origin + idPath
   const match = /\/01\/(\d{14})\/21\/([^/]+)$/.exec(idPath)
+  if (bare && match?.[0] !== idPath) throw invalid
   if (!match) {
     if (!bare && /^\/(?:u|passport)\/[a-zA-Z0-9._~-]+$/.test(path) && !path.endsWith('/01'))
       return { requested, exact, discover: false }

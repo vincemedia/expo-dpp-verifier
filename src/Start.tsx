@@ -158,7 +158,6 @@ export function Manual({
     [exact, setExact] = useState(exactMode),
     [error, setError] = useState(''),
     [focused, focus] = useState(false)
-  const input = useRef<TextInput>(null)
   const paste = async () => {
     try {
       const value = await Clipboard.getStringAsync()
@@ -191,7 +190,7 @@ export function Manual({
           </Tap>
         </View>
         <TextInput
-          ref={input}
+          testID="passport-input"
           accessibilityLabel={exact ? 'Passport ID' : 'Passport link'}
           autoCapitalize="none"
           autoCorrect={false}
