@@ -6,7 +6,10 @@ const out = 'dist/web'
 const dir = 'packages/verifier-web'
 rmSync(out, { force: true, recursive: true })
 mkdirSync(out, { recursive: true })
-for (const file of ['index.html', 'reader.css']) cpSync(dir + '/' + file, out + '/' + file)
+for (const file of ['index.html', 'reader.css', 'art']) cpSync(dir + '/' + file, out + '/' + file, { recursive: true })
+const outfit = 'node_modules/@expo-google-fonts/outfit'
+cpSync(outfit + '/700Bold/Outfit_700Bold.ttf', out + '/outfit.ttf')
+cpSync(outfit + '/LICENSE_FONT', out + '/outfit-license.txt')
 // A Pages project is mounted below the account root. Keep absolute asset
 // paths for branded hosts that rewrite nested product routes to index.html.
 if (process.argv.includes('--pages')) {

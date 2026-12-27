@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" fill="none">
+  <defs>
+    <linearGradient id="cover" x2=".8" y2="1">
+      <stop stop-color="#899aff"/><stop offset="1" stop-color="#3847aa"/>
+    </linearGradient>
+    <linearGradient id="page" x2=".4" y2="1">
+      <stop stop-color="white"/><stop offset="1" stop-color="#edf0ff"/>
+    </linearGradient>
+    <linearGradient id="seal" x2=".6" y2="1">
+      <stop stop-color="#42d4b0"/><stop offset="1" stop-color="#009779"/>
+    </linearGradient>
+    <filter id="lift" x="-40%" y="-40%" width="180%" height="200%">
+      <feDropShadow dx="1" dy="6" stdDeviation="5" flood-color="#192162" flood-opacity=".22"/>
+    </filter>
+  </defs>
+  <circle cx="158" cy="121" r="105" fill="#8794f2" opacity=".12"/>
+  <ellipse cx="166" cy="217" rx="96" ry="7" fill="#6671bd" opacity=".13"/>
+  <g filter="url(#lift)">
+    <g transform="rotate(-13 145 121)">
+      <rect x="83" y="40" width="123" height="164" rx="15" fill="#404ca7"/>
+      <rect x="83" y="35" width="123" height="165" rx="15" fill="url(#cover)"/>
+      <path d="M96 42v149" stroke="white" opacity=".3" stroke-width="2"/>
+    </g>
+    <g transform="rotate(7 165 114)">
+      <rect x="102" y="31" width="126" height="166" rx="14" fill="#c5cdf6"/>
+      <rect x="102" y="26" width="126" height="166" rx="14" fill="url(#page)" stroke="#d7ddfe"/>
+      <rect x="119" y="44" width="35" height="35" rx="10" fill="url(#cover)"/>
+      <path d="m128 61 6 6 11-12" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M166 55h43" stroke="#424fae" stroke-width="7" stroke-linecap="round"/>
+      <path d="M166 68h29M122 98h85m-85 14h68m-68 14h79" stroke="#c1caed" stroke-width="6" stroke-linecap="round"/>
+      <path d="M120 144v27m5-27v27m9-27v27m5-27v27m4-27v27m10-27v27m8-27v27m6-27v27m8-27v27" stroke="#56639d" stroke-width="2"/>
+      <path d="M129 144v27m19-27v27m9-27v27m14-27v27" stroke="#56639d" stroke-width="4"/>
+    </g>
+  </g>
+  <g filter="url(#lift)">
+    <circle cx="216" cy="162" r="43" fill="url(#seal)" stroke="#f8ffff" stroke-width="5"/>
+    <circle cx="216" cy="162" r="34" stroke="white" stroke-opacity=".35" stroke-width="1.5"/>
+    <path d="m198 162 12 12 23-25" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M60 48q1 12 12 13-11 1-12 13-1-12-12-13 11-1 12-13M260 86q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9" fill="#8893ed"/>
+  <circle cx="54" cy="161" r="4" fill="#44caaf"/><circle cx="251" cy="53" r="4" fill="#ffc36d"/>
+</svg>

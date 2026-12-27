@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" fill="none">
+  <defs>
+    <linearGradient id="front" x2=".3" y2="1">
+      <stop stop-color="#ffdb9c"/><stop offset="1" stop-color="#f2ae60"/>
+    </linearGradient>
+    <linearGradient id="side" x2=".1" y2="1">
+      <stop stop-color="#efa655"/><stop offset="1" stop-color="#dc823e"/>
+    </linearGradient>
+    <linearGradient id="badge" x2=".5" y2="1">
+      <stop stop-color="#7887f6"/><stop offset="1" stop-color="#3745aa"/>
+    </linearGradient>
+    <filter id="lift" x="-40%" y="-40%" width="180%" height="200%">
+      <feDropShadow dx="1" dy="6" stdDeviation="5" flood-color="#192162" flood-opacity=".22"/>
+    </filter>
+  </defs>
+  <circle cx="158" cy="121" r="105" fill="#8794f2" opacity=".12"/>
+  <ellipse cx="166" cy="217" rx="100" ry="7" fill="#6671bd" opacity=".13"/>
+  <g filter="url(#lift)" stroke-linejoin="round">
+    <path d="m60 64 100-38 87 36-92 43Z" fill="#ffe2ad" stroke="#ffe2ad" stroke-width="5"/>
+    <path d="m60 64 95 39v105l-95-42Z" fill="url(#front)" stroke="url(#front)" stroke-width="5"/>
+    <path d="m155 103 92-41v105l-92 41Z" fill="url(#side)" stroke="url(#side)" stroke-width="5"/>
+    <path d="m94 75 96-40 24 10-97 42v34l-6-6-5 2-6-7-6 2Z" fill="#fff3cd"/>
+    <path d="m60 62 96 40 91-42" stroke="#fff9df" stroke-opacity=".6" stroke-width="3"/>
+    <path d="m155 104v105" stroke="#ffe0a6" stroke-width="3"/>
+    <g transform="matrix(1 .43 0 1 77 120)">
+      <rect width="57" height="40" rx="4" fill="white"/>
+      <path d="M7 7h15m6 0h8M7 13h32" stroke="#b7c0e0" stroke-width="3" stroke-linecap="round"/>
+      <path d="M7 19v15m4-15v15m7-15v15m8-15v15m4-15v15m8-15v15m4-15v15m7-15v15" stroke="#343d76" stroke-width="2"/>
+      <path d="M14 19v15m8-15v15m12-15v15m12-15v15" stroke="#343d76" stroke-width="3"/>
+    </g>
+    <path d="M212 112V92m-6 9 6-9 6 4m10 9V85m-6 9 6-9 6 4" stroke="#975328" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g filter="url(#lift)">
+    <circle cx="218" cy="166" r="43" fill="url(#badge)" stroke="#f8ffff" stroke-width="5"/>
+    <circle cx="218" cy="166" r="34" stroke="white" stroke-opacity=".35" stroke-width="1.5"/>
+    <path d="M208 151v30m20-30v30" stroke="white" stroke-width="12" stroke-linecap="round"/>
+  </g>
+  <path d="M64 28q1 12 12 13-11 1-12 13-1-12-12-13 11-1 12-13M275 105q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9" fill="#8893ed"/>
+  <circle cx="43" cy="143" r="4" fill="#ffc36d"/><circle cx="248" cy="34" r="4" fill="#8893ed"/>
+</svg>

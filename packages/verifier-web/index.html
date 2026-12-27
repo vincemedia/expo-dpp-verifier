@@ -27,42 +27,42 @@
             stroke-linejoin="round"
           /></svg
         >Passcheck
-        <a href="https://github.com/vincemedia/expo-dpp-verifier#build-your-own-verifier">Build your own ↗</a>
+        <a id="build" href="https://github.com/vincemedia/expo-dpp-verifier#build-your-own-verifier"
+          >Build your own ↗</a
+        >
+        <button id="again" class="text" aria-label="Check another passport" hidden>New check</button>
       </header>
       <div id="start">
-        <h1>Can you trust this product’s history?</h1>
-        <p>Check a digital product passport against public records and compare it with the label in your hands.</p>
+        <h1>Does the label match the passport?</h1>
+        <p>Check the signed history, then compare the serial on the product.</p>
         <section id="demo">
-          <div class="inline">
-            <strong>Try a live example</strong>
-            <span class="badge">Hearth 10</span>
-          </div>
-          <p>
-            Can a label be wrong even when every history check passes? Try it with a fictional product on the real
-            network.
-          </p>
-          <button id="sample" type="button">Check the sample passport →</button>
+          <div class="art compare" aria-hidden="true"></div>
+          <strong>Hearth 10 · Fictional product, live records</strong>
+          <button id="sample" type="button" class="next">Check the sample passport</button>
         </section>
-        <form id="check">
-          <label for="link">Check your own passport</label>
-          <input
-            id="link"
-            required
-            maxlength="1024"
-            inputmode="url"
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-            placeholder="Paste a public passport link"
-          />
-          <div class="inline">
-            <label class="minor"><input id="test" type="checkbox" /> Testnet</label>
-            <button id="go" class="secondary">Check history</button>
-          </div>
-          <a id="handoff" hidden>Open in the app ↗</a>
-        </form>
+        <details id="manual">
+          <summary>Check your own passport</summary>
+          <form id="check">
+            <label for="link">Public passport link</label>
+            <input
+              id="link"
+              required
+              maxlength="1024"
+              inputmode="url"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Paste a public passport link"
+            />
+            <div class="inline">
+              <label class="minor"><input id="test" type="checkbox" /> Testnet</label>
+              <button id="go" class="secondary">Check history</button>
+            </div>
+            <a id="handoff" hidden>Open in the app ↗</a>
+          </form>
+        </details>
         <p class="minor">
-          Checking sends the public ID to a passport index. This reader saves no scan history.
+          Checks send the public ID to a passport index. No scan history is saved.
           <a href="https://github.com/vincemedia/expo-dpp-verifier/blob/main/PRIVACY.md">Privacy</a>
         </p>
       </div>
@@ -74,8 +74,8 @@
       </div>
       <p id="error" role="alert" hidden></p>
       <section id="report" hidden aria-label="Verification result" tabindex="-1"></section>
-      <button id="again" class="secondary" hidden>Check another passport</button>
-      <footer>Anyone can copy a QR code. These checks can’t prove a product is genuine or its details are true.</footer>
+
+      <footer>Anyone can copy a QR code. These checks can’t prove an item is genuine or its details are true.</footer>
     </main>
   </body>
 </html>
