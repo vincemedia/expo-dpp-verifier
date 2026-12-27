@@ -120,12 +120,12 @@ The **[16 evidence findings](docs/screenshots/evidence.png)** cover a wider rang
 <tr>
 <td width="33%" valign="top"><img src="docs/screenshots/home-ios.png" alt="Home screen with scan, link, photo and Hearth 10 actions"></td>
 <td width="33%" valign="top"><img src="docs/screenshots/enter.png" alt="Manual entry showing the serial number extracted from a pasted GS1 link"></td>
-<td width="33%" valign="top"><img src="docs/screenshots/checking.png" alt="Progress showing the phone checking the history and its signatures"></td>
+<td width="33%" valign="top"><img src="docs/screenshots/checking.png" alt="Hearth 10 product details appear while the phone checks its history"></td>
 </tr>
 <tr>
 <td valign="top"><strong>Start where you are.</strong> Use the camera, pick a photo, enter an address or try the sample.</td>
 <td valign="top"><strong>Check the serial.</strong> Review the number in the link before sending a lookup.</td>
-<td valign="top"><strong>Follow the check.</strong> See which step is running and cancel at any time.</td>
+<td valign="top"><strong>Follow the check.</strong> Compare the serial while Passcheck checks the public history. Use the × at the top to cancel.</td>
 </tr>
 </table>
 
@@ -170,7 +170,7 @@ Tap the share icon in the header or open **Preview text summary** to see exactly
 <tr>
 <td width="33%"><img src="docs/screenshots/saved.png" alt="Saved result showing its timestamp and Check again action"></td>
 <td width="33%"><img src="docs/screenshots/dark-home.png" alt="Android home using the phone’s dark theme"></td>
-<td width="33%"><img src="docs/screenshots/dark-result.png" alt="Android result in dark mode after checking the Hearth 10 sample"></td>
+<td width="33%"><img src="docs/screenshots/dark-result.png" alt="iPhone result in dark mode after checking the Hearth 10 sample"></td>
 </tr>
 </table>
 
@@ -179,6 +179,10 @@ The app follows the phone’s light or dark appearance. It also responds to the 
 </details>
 
 ## When you check again
+
+On a repeat scan, Passcheck can show matching **saved details** immediately, with the time of the earlier check. When a matching history arrives, the preview switches to the details reported in that passport. A result appears only after verification finishes. If a service is slow, you can stop the refresh and open the dated report.
+
+The reader requests the publisher policy while finding the passport. It groups up to 20 transaction copies per request, checks each against its own transaction ID and bytes, and reuses the latest copy within that check. Each new check requests fresh public evidence. The sample button starts with the known signed ID. Scanning another issuer’s label still uses the original identifier and network rules.
 
 Pin up to five products from their results. They stay at the top of History. **Check again** compares the signed history with the earlier one. A new entry appears in the journey. **What changed?** shows previous and current values when product details, findings or the last observed status change. A different first entry or truncated history blocks the recheck.
 

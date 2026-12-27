@@ -15,6 +15,7 @@ maestro test e2e/entry.yaml
 maestro test e2e/serial.yaml
 maestro test e2e/links.yaml
 maestro test e2e/sample.yaml
+maestro test e2e/cancel-refresh.yaml
 maestro test e2e/portable.yaml
 maestro test e2e/guidance.yaml
 maestro test e2e/find.yaml
@@ -131,6 +132,15 @@ Use consenting testers, fictional labels and a device running a release build. D
 2. On physical Android and iPhone devices, try camera denial, permission recovery, torch, a small printed code, glare, a gallery image and haptics. Repeat with airplane mode and a saved report.
 3. With VoiceOver and TalkBack, navigate without sight from home to a result, serial comparison, failed finding, sharing preview, back and deletion. Check spoken statuses, reading order, announcements and focus after dismissing each dialog. Also test the largest supported text, dark mode and reduced motion.
 4. Use a confirmed live testnet record and a reviewed issuer grant. Compare the result with a different network, ID and issuer key. Confirm the trusted name never follows the wrong scope. Repeat after grant revocation and an app update.
+
+## Progressive verification
+
+1. Start a first scan. Confirm the label serial appears before the public result. Product facts should appear only for a matching passport. The preview must have no passing verdict and no share action.
+2. Repeat a scan, then refresh a saved report. The initial preview can show the previous details with their timestamp. The × stays in the header as content arrives. Cancelling returns to the previous screen without overwriting history.
+3. Use a slow connection or a rate limit. The earlier saved report should be available on a matching repeat check. A missing copy keeps the report incomplete. A differing copy fails the check.
+4. Confirm light and dark readability, larger text and reduced motion. In Studio, enlarge the preview, press Escape and check that focus returns to **Enlarge QR**. Add an update and start the next action before the new preview loads.
+
+The live Hearth 10 verifier completed in 4.87 seconds in one local Node run after batching and overlapping policy retrieval. Phone performance varies with network and device conditions. Offline regression tests cover out-of-order and missing copies, malformed responses, cancellation and withholding the preview on an identifier mismatch.
 
 ## Business issuance and customer handoff
 
