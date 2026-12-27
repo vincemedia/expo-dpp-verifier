@@ -161,15 +161,17 @@ export function Tap({
 export function Button({
   icon: Icon,
   label,
+  accessibilityLabel,
   onPress,
   disabled,
   secondary = false
-}: { icon: LucideIcon; secondary?: boolean } & Action) {
+}: { icon: LucideIcon; secondary?: boolean; accessibilityLabel?: string } & Action) {
   const c = useColors(),
     color = secondary ? c.brand : '#FFF'
   return (
     <Tap
-      {...{ onPress, disabled, label }}
+      {...{ onPress, disabled }}
+      label={accessibilityLabel ?? label}
       style={{
         ...row,
         minHeight: 55,

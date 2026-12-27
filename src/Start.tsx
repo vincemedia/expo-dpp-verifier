@@ -35,6 +35,7 @@ import {
   Panel,
   IconButton,
   ProductImage,
+  stamp,
   useColors,
   row,
   grow,
@@ -43,8 +44,66 @@ import {
 } from './ui'
 import { PassportArt } from './PassportArt'
 import { choosePassportPhoto } from './photo'
+import { savedFor } from './history'
+import type { Result } from './verify'
 
-type StartActions = { scan: () => void; paste: () => void; history: () => void; info: () => void; sample: () => void }
+function usePhoto(review: (link: string) => void) {
+  const [picking, setPicking] = useState(false)
+  const [photoError, setError] = useState('')
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  const choose = async () => {
+    if (picking) return
+    setError('')
+    setPicking(true)
+    try {
+      const link = await choosePassportPhoto()
+      if (mounted.current && link) review(link)
+    } catch (e) {
+      if (mounted.current)
+        setError(
+          e instanceof InputError
+            ? e.message
+            : 'Could not read this photo. Try a screenshot or paste the passport link.'
+        )
+    } finally {
+      if (mounted.current) {
+        setPicking(false)
+      }
+    }
+  }
+  return { picking, choose, photoError, clearPhotoError: () => setError('') }
+}
+
+function PhotoError({ message }: { message: string }) {
+  const c = useColors()
+  return message ? (
+    <View
+      accessible
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      style={{ backgroundColor: c.cream, padding: 12, borderRadius: 12 }}
+    >
+      <T kind="small" color={c.warning}>
+        {message}
+      </T>
+    </View>
+  ) : null
+}
+
+type StartActions = {
+  review: (link: string) => void
+  scan: () => void
+  paste: () => void
+  history: () => void
+  info: () => void
+  sample: () => void
+}
 export function Home({
   actions,
   children,
@@ -55,7 +114,8 @@ export function Home({
   network: Network
 }) {
   const c = useColors(),
-    { height, fontScale } = useWindowDimensions()
+    { width, height, fontScale } = useWindowDimensions()
+  const { picking, choose, photoError } = usePhoto(actions.review)
   const returning = !!children
   return (
     <Page
@@ -78,7 +138,7 @@ export function Home({
             Check a passport
           </T>
           <T color={c.dim} style={{ textAlign: 'center', maxWidth: 310 }}>
-            Scan a product’s QR code or paste its link to check its recorded history.
+            Read a label, photo or link to check a product’s recorded history.
           </T>
         </View>
         {network === 'test' && (
@@ -90,7 +150,28 @@ export function Home({
         )}
         <View style={{ gap: 10 }}>
           <Button label="Scan QR code" onPress={actions.scan} icon={ScanLine} />
-          <Button secondary label="Paste or type a link" onPress={actions.paste} icon={Link2} />
+          <View style={{ flexDirection: width < 355 || fontScale > 1.15 ? 'column' : 'row', gap: 10 }}>
+            <View style={{ flexBasis: 'auto', flexGrow: 1, flexShrink: 1 }}>
+              <Button
+                secondary
+                label="Enter link"
+                accessibilityLabel="Paste or type a link"
+                onPress={actions.paste}
+                icon={Link2}
+              />
+            </View>
+            <View style={{ flexBasis: 'auto', flexGrow: 1, flexShrink: 1 }}>
+              <Button
+                secondary
+                label={picking ? 'Reading…' : 'Use photo'}
+                accessibilityLabel="Choose a photo or screenshot"
+                disabled={picking}
+                onPress={choose}
+                icon={Photo}
+              />
+            </View>
+          </View>
+          <PhotoError message={photoError} />
         </View>
       </View>
       <View style={{ gap: 10, marginTop: 6 }}>
@@ -166,11 +247,20 @@ type Check = (text: string, network: Network, exact?: boolean) => void
 export function Manual({
   back,
   check,
+  history,
+  openSaved,
   network,
   change,
   initial = '',
   exactMode = false
-}: { back: () => void; check: Check; initial?: string; exactMode?: boolean } & NetworkControl) {
+}: {
+  back: () => void
+  check: Check
+  initial?: string
+  exactMode?: boolean
+  history: Result[]
+  openSaved: (r: Result, text: string, exact: boolean) => void
+} & NetworkControl) {
   const c = useColors(),
     [text, set] = useState(initial),
     [exact, setExact] = useState(exactMode),
@@ -195,6 +285,7 @@ export function Manual({
       }
     }
   }, [text, exact])
+  const cached = React.useMemo(() => savedFor(history, text, network, exact), [history, text, network, exact])
   const edit = (value: string) => {
     if (value.length > maxLinkLength) {
       set('')
@@ -288,6 +379,10 @@ export function Manual({
                 Serial number from label
               </T>
               <T kind="mono">{preview.serial}</T>
+              <T kind="caption" color={preview.validDigit ? c.dim : c.warning}>
+                GTIN {preview.gtin}
+                {preview.validDigit ? '' : ' · Check digit mismatch. Verify the number on the label.'}
+              </T>
             </View>
           </View>
         )}
@@ -306,6 +401,25 @@ export function Manual({
         <NetworkChoice network={network} change={change} />
       </Panel>
       <Button label="Check passport" disabled={!text.trim()} icon={FileSearch} onPress={submit} />
+      {cached && !error && (
+        <Tap
+          label={'Open saved report for ' + cached.name}
+          onPress={() => openSaved(cached, text, exact)}
+          style={{ ...row, padding: 15, borderRadius: 16, backgroundColor: c.card }}
+        >
+          <History color={c.brand} size={21} />
+          <View style={grow}>
+            <T kind="label">Open saved report</T>
+            <T kind="small" lines={2}>
+              {cached.name}
+            </T>
+            <T kind="caption" color={c.dim}>
+              {stamp(cached.report.checkedAt)} · Available offline
+            </T>
+          </View>
+          <ChevronRight color={c.dim} size={18} />
+        </Tap>
+      )}
       <Tap onPress={() => check(SAMPLE, 'main')} label="Try the Hearth 10 sample" style={{ ...row, gap: 5 }}>
         <T color={c.brand} style={{ flexShrink: 1, textAlign: 'center' }}>
           Try the Hearth 10 sample
@@ -330,8 +444,6 @@ export function Scan({
 }) {
   const c = useColors(),
     [permission, ask, refresh] = useCameraPermissions(),
-    [picking, setPicking] = useState(false),
-    mounted = useRef(true),
     [torch, light] = useState(false),
     [error, setError] = useState(''),
     held = useRef(false),
@@ -340,33 +452,12 @@ export function Scan({
     light(false)
     setError('The rear camera is unavailable. Choose a photo or paste a link instead.')
   }
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
+  const { picking, choose: pick, photoError, clearPhotoError } = usePhoto(review)
   const choose = async () => {
-    if (picking) return
     held.current = true
     light(false)
-    setPicking(true)
-    try {
-      const link = await choosePassportPhoto()
-      if (mounted.current && link) review(link)
-    } catch (e) {
-      if (mounted.current)
-        setError(
-          e instanceof InputError
-            ? e.message
-            : 'Could not read this photo. Try a screenshot or paste the passport link.'
-        )
-    } finally {
-      if (mounted.current) {
-        held.current = false
-        setPicking(false)
-      }
-    }
+    await pick()
+    held.current = false
   }
   const onReady = async () => {
     // iOS also reports a ready view when there is no rear capture device.
@@ -392,8 +483,7 @@ export function Scan({
     held.current = true
     light(false)
     try {
-      parseInput(data)
-      check(data, network)
+      check(parseInput(data).requested, network)
     } catch (e) {
       setError(
         e instanceof InputError
@@ -411,7 +501,7 @@ export function Scan({
         </Panel>
       ) : !permission ? (
         <ActivityIndicator color={c.brand} />
-      ) : permission.granted && !error ? (
+      ) : permission.granted && !error && !photoError ? (
         <>
           <View style={{ aspectRatio: 1, overflow: 'hidden', borderRadius: 24, backgroundColor: '#101224' }}>
             <CameraView
@@ -459,17 +549,20 @@ export function Scan({
         </>
       ) : (
         <Panel style={{ gap: 16, paddingVertical: 24 }}>
-          <Camera size={36} color={c.brand} />
-          <T kind="heading">{error ? 'Scan interrupted' : 'Camera access'}</T>
+          {photoError ? <Photo size={36} color={c.brand} /> : <Camera size={36} color={c.brand} />}
+          <T kind="heading">{photoError ? 'Photo not recognised' : error ? 'Scan interrupted' : 'Camera access'}</T>
           <T color={c.dim}>
-            {error || 'Passcheck reads QR codes on your device. Camera images are never uploaded or saved.'}
+            {photoError ||
+              error ||
+              'Passcheck reads QR codes on your device. Camera images are never uploaded or saved.'}
           </T>
-          {error ? (
+          {error || photoError ? (
             <Button
               label="Scan again"
               icon={ScanLine}
               onPress={() => {
                 held.current = false
+                clearPhotoError()
                 setError('')
               }}
             />

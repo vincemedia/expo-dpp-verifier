@@ -206,6 +206,7 @@ function Reader() {
         <Home
           actions={{
             paste: () => manual(),
+            review: manual,
             scan,
             history: list,
             info: () => show('about'),
@@ -236,7 +237,19 @@ function Reader() {
         </Home>
       )
     case 'manual':
-      return <Manual key={entryRevision} {...args} initial={request.current.text} exactMode={request.current.exact} />
+      return (
+        <Manual
+          key={entryRevision}
+          {...args}
+          initial={request.current.text}
+          exactMode={request.current.exact}
+          history={history}
+          openSaved={(r, text, exact) => {
+            request.current = { text, network, exact }
+            open(r)
+          }}
+        />
+      )
     case 'scan':
       return <Scan {...args} paste={() => manual()} review={manual} />
     case 'about':
