@@ -1,0 +1,15 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- assertVisible: "Check a passport"
+- tapOn: "Check Hearth 10 sample on mainnet"
+- extendedWaitUntil:
+    visible: "History checks passed"
+    timeout: 60000
+- assertVisible: "Hearth 10"
+- assertVisible: "5 of 5 passed.*"
+- scrollUntilVisible:
+    element: "Full evidence report"
+    direction: DOWN
+- tapOn: "Full evidence report"
+- assertVisible: "Evidence report"
