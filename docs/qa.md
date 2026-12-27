@@ -35,7 +35,7 @@ With more than one device connected, pass `--device <device ID>` before `test`. 
 
 1. Save the [Hearth 10 QR](hearth-10.png) to the test device. Choose **Use photo** on the home screen or **Choose a photo or screenshot** in the scanner. Confirm that the app waits at the entry form with serial `792B7797E3D8` and GTIN `09522156492290`.
 2. Tap **Check passport** on mainnet. Expect three entries and five passing history checks. No camera access is needed for this route.
-3. Open **Compare with the label**. Check that the input and action remain above the keyboard. Try a different final character and then the original serial. Reopening the report should clear the comparison.
+3. Open **Compare serial numbers**. Try both sample outcomes, then enter the serial manually. Check that the input and action remain above the keyboard. Try a different final character and then the original serial. Reopening the report should clear the comparison.
 4. Open **Passport issued** in the journey. Confirm output `0` and tap **View on WhatsOnChain**. The first transaction ID begins with `d249923b` and ends in `0020c`. The external viewer uses the network recorded in the report.
 
 ### Empty states and motion

@@ -76,10 +76,10 @@ https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8
 <table>
 <tr>
 <td width="33%"><a href="docs/media/passcheck.mp4"><img src="docs/media/passcheck.gif" alt="Animated preview of the 64-second Passcheck explainer"></a></td>
-<td width="33%"><img src="docs/screenshots/verified.png" alt="Hearth 10 with five passing history checks and a warning about copied labels"></td>
+<td width="33%"><img src="docs/screenshots/verified.png" alt="Hearth 10 with a serial comparison button, warranty date and latest firmware update"></td>
 <td width="33%"><img src="docs/screenshots/unchecked.png" alt="Evidence report showing why issuer authority is unknown"></td>
 </tr>
-<tr><td><a href="docs/media/passcheck.mp4">Watch the explainer</a></td><td>Compare the label serial</td><td>Inspect individual findings</td></tr>
+<tr><td><a href="docs/media/passcheck.mp4">Watch the explainer</a></td><td>Match the serial and check warranty details</td><td>Inspect individual findings</td></tr>
 </table>
 
 [Reader guide and screenshots](docs/reader-guide.md) · [English captions](docs/media/passcheck.vtt) · [Silent tour](docs/media/passcheck-quick.mp4) · [Film source](film/README.md)
