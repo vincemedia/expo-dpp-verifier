@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Check a product passport · Passcheck</title>
+    <link rel="stylesheet" href="/reader.css" />
+    <script defer src="/reader.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true">
+          <rect width="32" height="32" rx="10" fill="#404ca7" />
+          <path
+            d="M8 16l5 5 11-11"
+            fill="none"
+            stroke="white"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          /></svg
+        >Passcheck
+      </header>
+      <h1>Check a product<br />passport</h1>
+      <p>See whether the signed history matches public records.</p>
+      <form id="check">
+        <label for="link">Link from the product label</label>
+        <input
+          id="link"
+          required
+          maxlength="1024"
+          inputmode="url"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="https://…"
+        />
+        <div class="inline">
+          <label><input id="test" type="checkbox" /> Testnet</label
+          ><button type="button" class="text" id="sample">Try Hearth 10 sample</button>
+        </div>
+        <p class="minor">
+          Checking sends the public ID to the passport index. No account needed. Only issuer directory versions are
+          stored here.
+        </p>
+        <button id="go">Check history</button>
+        <button id="cancel" type="button" hidden>Cancel check</button>
+        <a id="handoff" hidden>Open in the app ↗</a>
+      </form>
+      <p id="progress" role="status"></p>
+      <section id="report" hidden aria-label="Verification result" tabindex="-1"></section>
+      <footer>Anyone can copy a QR code. This check can’t prove a product is genuine or its details are true.</footer>
+    </main>
+  </body>
+</html>

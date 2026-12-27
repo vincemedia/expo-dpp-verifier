@@ -33,7 +33,12 @@ async function read(url: string, signal: AbortSignal, body?: string, timeout = 1
   try {
     const response = await fetch(url, {
       signal: controller.signal,
-      headers: { 'Cache-Control': 'no-cache', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      cache: 'no-store',
+      credentials: 'omit',
+      headers: {
+        ...(typeof document === 'undefined' ? { 'Cache-Control': 'no-cache' } : {}),
+        ...(body ? { 'Content-Type': 'application/json' } : {})
+      },
       ...(body ? { method: 'POST', body } : {})
     })
     const limit = 8_000_000

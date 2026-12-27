@@ -18,7 +18,8 @@
     "issuer:review": "tsx scripts/review-issuer.ts",
     "benchmark": "tsx scripts/benchmark.ts",
     "build:packages": "node scripts/packages.mjs",
-    "test:packages": "npm run build:packages && node scripts/kit-smoke.mjs"
+    "test:packages": "npm run build:packages && node scripts/kit-smoke.mjs",
+    "build:web": "node scripts/web.mjs"
   },
   "dependencies": {
     "@bsv/dpp-profiles": "0.3.0-beta.14",

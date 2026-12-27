@@ -1,0 +1,170 @@
+:root {
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  --bg: #f4f6fb;
+  --paper: white;
+  --ink: #172038;
+  --muted: #525e74;
+  --line: #dce1ed;
+  --accent: #3846a3;
+  --danger: #a22837;
+  --review: #805009;
+  --passed: #056354;
+  color: var(--ink);
+  background: var(--bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101522;
+    --paper: #1a2131;
+    --ink: #f2f4ff;
+    --muted: #b9c3d6;
+    --line: #39435b;
+    --accent: #b4bdff;
+    --danger: #ffa8ae;
+    --review: #ffdc94;
+    --passed: #87e8cb;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+main {
+  max-width: 35rem;
+  padding: clamp(18px, 5vw, 36px);
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+header,
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header {
+  font-weight: 750;
+  font-size: 1.15rem;
+}
+.inline {
+  justify-content: space-between;
+}
+h1 {
+  font-size: clamp(2rem, 7vw, 3rem);
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  margin: 1.1em 0 0.4em;
+}
+p,
+footer {
+  color: var(--muted);
+  margin: 0.55rem 0 1.15rem;
+}
+form,
+section {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: clamp(16px, 4vw, 25px);
+  margin: 1rem 0;
+}
+label,
+summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+summary {
+  padding: 14px 0;
+}
+details {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+}
+button,
+input,
+a {
+  font: inherit;
+  accent-color: var(--accent);
+}
+button,
+input:not([type='checkbox']) {
+  min-height: 48px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 10px 13px;
+  color: inherit;
+  background: var(--bg);
+  margin: 8px 0;
+}
+button,
+a {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 650;
+}
+button {
+  background: #3946a5;
+  border: 0;
+  color: white;
+}
+button.text {
+  background: none;
+  color: var(--accent);
+  width: auto;
+  padding: 0;
+  margin: 0;
+}
+a:not([hidden]) {
+  display: block;
+  text-align: center;
+  padding: 12px 0;
+}
+.minor,
+footer,
+small {
+  font-size: 0.875rem;
+}
+small {
+  display: block;
+  color: var(--muted);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0.55em 0;
+}
+.failed {
+  color: var(--danger);
+}
+.review {
+  color: var(--review);
+}
+.passed {
+  color: var(--passed);
+}
+section label {
+  display: block;
+  padding: 10px 0;
+}
+section {
+  scroll-margin: 20px;
+}
+section a {
+  text-align: left;
+}
+input[type='radio'],
+input[type='checkbox'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+section :last-child {
+  margin-bottom: 0;
+}

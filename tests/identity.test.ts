@@ -120,3 +120,34 @@ test('model, lot and combined item links stay bound to the exact identifier', ()
   for (const id of ['01/09522156492290', '01/09522156492290/10/LOT']) assert.equal(parseInput(id).exact, id)
   for (const part of ['/10/%20', '/10/%00', '/10/%EE', '/21/42/10/4']) assert.throws(() => parseInput(model + part))
 })
+test('associated links prefill only the chosen HTTPS host and known routes', () => {
+  const old = process.env.EXPO_PUBLIC_PASSPORT_ORIGIN
+  const origin = 'https://labels.example'
+  try {
+    process.env.EXPO_PUBLIC_PASSPORT_ORIGIN = origin
+    const path = '/' + SAMPLE_KEY
+    assert.equal(incomingLink(origin + path + '?tracking=private'), origin + path)
+    for (const prefix of [
+      origin + '.evil.com',
+      origin + '/extra',
+      'http://labels.example',
+      'https://user@labels.example'
+    ])
+      assert.equal(incomingLink(prefix + path), undefined)
+  } finally {
+    if (old == null) delete process.env.EXPO_PUBLIC_PASSPORT_ORIGIN
+    else process.env.EXPO_PUBLIC_PASSPORT_ORIGIN = old
+  }
+})
+test('associated domains require release identities and narrow route prefixes', () => {
+  const { files, passportHost } = require('../scripts/associations.cjs')
+  const config = require('../app.json').expo
+  assert.throws(() => files(config))
+  assert.throws(() => passportHost('https://labels.example/redirect'))
+  const result = files(config, 'ABCDEFGHIJ', Array(32).fill('aa').join(':'))
+  assert.equal(result['assetlinks.json'][0].target.package_name, config.android.package)
+  assert.deepEqual(
+    result['apple-app-site-association'].applinks.details[0].components.map((p: any) => p['/']),
+    ['/01/*', '/passport/*', '/u/*']
+  )
+})

@@ -21,7 +21,7 @@ const esc = (x: any) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
-const publicPage = (item: any, network: string) => {
+const publicPage = (item: any, network: string, reader?: string) => {
   const state = item.states.at(-1)
   if (!state || item.states.some((s: any) => s.network !== 'accepted'))
     throw new Problem('This item is awaiting publication.', 409)
@@ -61,6 +61,11 @@ const publicPage = (item: any, network: string) => {
       )
       .join('') +
     '</ol><h2>Check for yourself</h2><p>These details come from the maker. Compare the serial on your item. Use Passcheck to verify the signed history independently.</p>' +
+    (reader
+      ? '<a class="button" href="' +
+        esc(reader + '/#link=' + encodeURIComponent(item.passportId) + '&network=' + network) +
+        '">Verify in this browser</a>'
+      : '') +
     (network === 'main'
       ? '<a class="button" href="passcheck://check?link=' +
         encodeURIComponent(item.passportId) +
@@ -77,6 +82,9 @@ export function application(
   secret?: string,
   env: NodeJS.ProcessEnv = {}
 ) {
+  const reader = env.PUBLIC_VERIFIER_ORIGIN
+  if (reader && (!reader.startsWith('https://') || new URL(reader).origin !== reader))
+    throw Error('Use an HTTPS verifier origin')
   const app = express()
   const local = new URL(origin)
   if (w.live && (!secret || secret.length < 32)) throw Error('Missing operator access token')
@@ -104,7 +112,7 @@ export function application(
     if (!w.live) throw new Problem('Local drafts have no public product page.', 404)
     const id = 'https://' + w.host + req.path
     if (!/^\/01\/\d{14}\/21\/[a-zA-Z0-9._-]{1,20}$/.test(req.path)) throw new Problem('Unknown label.', 404)
-    res.type('html').send(publicPage(await w.get(id), w.network))
+    res.type('html').send(publicPage(await w.get(id), w.network, reader))
   })
   const connector = integrations(w, env, secret)
   app.use('/integrations/v1', connector.router)

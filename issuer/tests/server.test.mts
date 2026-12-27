@@ -71,7 +71,8 @@ test('operator APIs stay on loopback, public pages escape maker content, preview
     const live = { ...w, live: true, get: async () => record }
     assert.throws(() => application(live, origin))
     const token = 'dummy-access-for-routing-test-only'
-    server.on('request', application(live, origin, token))
+    assert.throws(() => application(live, origin, token, { PUBLIC_VERIFIER_ORIGIN: 'http://unsafe.example' }))
+    server.on('request', application(live, origin, token, { PUBLIC_VERIFIER_ORIGIN: 'https://verify.example' }))
     assert.equal((await call('/api/workspace')).status, 401)
     assert.equal((await call('/api/workspace', undefined, { Authorization: 'Bearer ' + token })).status, 200)
     const publicHeaders = { Host: w.host }
@@ -83,6 +84,8 @@ test('operator APIs stay on loopback, public pages escape maker content, preview
     assert.match(page.text, /&lt;script&gt;/)
     assert.doesNotMatch(page.text, /<script>|Bearer|passcheck:\/\/check/)
     assert.match(page.text, /Testnet rehearsal/)
+    assert.ok(page.text.includes('https://verify.example/#link=' + encodeURIComponent(id) + '&amp;network=test'))
+    assert.match(page.text, /Verify in this browser/)
     await assert.rejects(inspectDraft('PCD1:AAAA', new AbortController().signal))
   } finally {
     server.close()
