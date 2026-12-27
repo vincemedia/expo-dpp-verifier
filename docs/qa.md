@@ -35,7 +35,7 @@ With more than one device connected, pass `--device <device ID>` before `test`. 
 | Error handling | A live explorer rate limit produced an incomplete result. Automated tests cover retry timing, cancellation during backoff, persistent throttling, missing evidence, corrupt saved data, size limits and the 20 BSVA reference vectors. |
 | Dependency changes | npm audit returned zero findings. Exercised Expo fingerprint generation, CSS selector matching with the installed React Native SVG adapter and both native releases. |
 
-The iOS automation originally waited for a progress animation until the check had already finished. The entry flow now taps Cancel without waiting for that animation. The Android emulator using host graphics stalled during one suite run. The same device was restarted with software graphics.
+The iOS automation originally waited for a progress animation until the check had already finished. The entry flow now taps Cancel without waiting for that animation. The Android emulator stopped responding to ADB during repeated launches with both host and software graphics. Android sample and history passed in the first run, and the entry flow passed on the restarted emulator. These Android results span runs. A separate headless emulator completed the camera and offline tests.
 
 ## BSVA review
 
