@@ -33,7 +33,7 @@ export const descriptions: Record<Finding, [string, string]> = {
   ],
   inclusion: [
     'Block inclusion',
-    'Passcheck looks for proof that each entry was recorded on the blockchain, a shared public record. It checks that proof against data from WhatsOnChain.'
+    'Passcheck looks for proof that each entry was recorded on the blockchain, a shared public record. It checks that proof against block records from WhatsOnChain and Chaintracks when available.'
   ],
   copies: [
     'Transaction copies',
@@ -102,6 +102,30 @@ export function explanation(r: Result) {
     case 'review':
       return 'This history may be out of date or public records disagree. Ask the seller for the latest passport.'
   }
+}
+export function recency(r: Result) {
+  if (r.entries.at(-1)?.op === 'RETIRE') return 'Passport retired'
+  return {
+    observed: 'No newer entry found',
+    unknown: 'Latest update unknown',
+    superseded: 'Newer activity found',
+    conflicting: 'Records disagree'
+  }[r.report.observations.latestState]
+}
+export function differences(before: Result, after: Result) {
+  const fields = (r: Result) =>
+    new Map<string, string>([
+      ['Product', r.name],
+      ...r.facts,
+      ...r.report.checks.map(c => [descriptions[c.name][0], labels[c.status]] as [string, string]),
+      ['Matching copies', labels[statusOf(r, 'copies')]],
+      ['Latest update', recency(r)]
+    ])
+  const a = fields(before),
+    b = fields(after)
+  return [...new Set([...a.keys(), ...b.keys()])]
+    .filter(key => a.get(key) !== b.get(key))
+    .map(key => ({ key, from: a.get(key) ?? '—', to: b.get(key) ?? '—' }))
 }
 export const freshness = {
   observed: 'We found no sign of a later update. New records can take time to appear.',
@@ -180,6 +204,8 @@ export function exportReport(r: Result, saved: boolean) {
     index: r.source,
     publisherPolicyVersion: r.policyVersion,
     explorer: 'WhatsOnChain',
+    headerSourcesByHeight: r.headers,
+    verifiedIssuer: statusOf(r, 'issuerAuthority') === 'pass' ? r.issuer : undefined,
     historySummary: titles[outcome(r)],
     historyChecks: core.map(k => ({ check: descriptions[k][0], status: statusOf(r, k) })),
     limits: limit,

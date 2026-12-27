@@ -31,6 +31,8 @@ import {
   type LucideIcon,
   History
 } from 'lucide-react-native'
+import { ShareCard } from './ShareCard'
+import { Offline } from './Offline'
 import { identify } from './identity'
 import { EmptyState } from './EmptyState'
 import { filterHistory, type HistoryFilter } from './history'
@@ -170,16 +172,16 @@ export function pruneExports(all = false) {
   try {
     for (const file of Paths.cache.list()) {
       if (!(file instanceof File)) continue
-      const match = /^Passcheck-(\d+)\.json$/.exec(file.name)
+      const match = /^Passcheck-(\d+)\.(?:json|png)$/.exec(file.name)
       if (match && (all || Date.now() - Number(match[1]) > 86400000)) file.delete()
     }
   } catch {
     // The OS may already have evicted a temporary file.
   }
 }
-async function shareReport(r: Result, saved: boolean) {
+async function shareReport(r: Result, saved: boolean, portable = false) {
   try {
-    const contents = JSON.stringify(exportReport(r, saved), null, 2)
+    const contents = JSON.stringify(portable ? r.bundle : exportReport(r, saved), null, portable ? undefined : 2)
     if (!(await Sharing.isAvailableAsync())) {
       await Share.share({ message: contents })
       return
@@ -693,11 +695,22 @@ export function Report({
       </Fold>
       <Button secondary icon={Share2} label="Share text summary" onPress={summary} />
       <Divider />
+      <ShareCard r={r} saved={saved} />
+      <Divider />
       <Fold icon={FileText} title="Share the full report">
         <T kind="small" color={c.dim}>
           This file includes product details, public IDs and the full history. Only share it with someone you trust.
         </T>
         <Button secondary icon={FileText} label="Share JSON report" onPress={share} />
+        {r.bundle && JSON.stringify(r.bundle).length < 5_900_000 && (
+          <>
+            <T kind="small">
+              Evidence includes raw public transactions, identifiers and signing keys. Anyone with the file can inspect
+              them and repeat local checks.
+            </T>
+            <Button secondary icon={Database} label="Share evidence file" onPress={() => shareReport(r, saved, true)} />
+          </>
+        )}
       </Fold>
     </Panel>
   )
@@ -817,6 +830,11 @@ export function Report({
             </T>
           </View>
           <Button secondary label="Full evidence report" icon={FileText} onPress={() => setDetail('evidence')} />
+          {r.bundle && (
+            <Panel>
+              <Offline bundle={r.bundle} />
+            </Panel>
+          )}
           {sharing}
           <Button icon={ShieldCheck} label="Check another passport" onPress={another} />
           {stored && (
@@ -875,7 +893,20 @@ function Evidence({ r, saved, back, share }: { r: Result; saved: boolean; back: 
             label="Publisher policy supplied"
             value={r.policyVersion ? 'Version ' + r.policyVersion : 'Unavailable'}
           />
-          <Value label="Headers, spend status and copies" value="WhatsOnChain" />
+          <Value
+            label={r.headers ? 'Spend status and copies' : 'Headers, spend status and copies'}
+            value="WhatsOnChain"
+          />
+          {Object.entries(r.headers ?? {}).map(([height, source]) => (
+            <Value
+              key={height}
+              label={'Block ' + height}
+              value={
+                source === 'both' ? 'WhatsOnChain + Chaintracks' : source === 'conflict' ? 'Records disagree' : source
+              }
+            />
+          ))}
+          {statusOf(r, 'issuerAuthority') === 'pass' && r.issuer && <Value label="Verified issuer" value={r.issuer} />}
           <Value label="Latest status at check time" value={freshness[r.report.observations.latestState]} />
           {r.report.suppliedTip && (
             <Value

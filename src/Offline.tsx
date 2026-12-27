@@ -1,0 +1,81 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { File, Paths } from 'expo-file-system'
+import { getDocumentAsync } from 'expo-document-picker'
+import { FileCheck2, FolderOpen } from 'lucide-react-native'
+import { Button, Fold, T, useColors, Value } from './ui'
+import { core, replayEvidence, statusOf, type EvidenceBundle, type Result } from './verify'
+import { descriptions, labels } from './findings'
+
+export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
+  const c = useColors()
+  const request = useRef<AbortController | null>(null)
+  const [result, setResult] = useState<Result>()
+  const [error, setError] = useState(false)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => () => request.current?.abort(), [])
+  const run = async () => {
+    if (request.current) return
+    const controller = new AbortController()
+    request.current = controller
+    setBusy(true)
+    setError(false)
+    setResult(undefined)
+    try {
+      let data: unknown = bundle
+      if (!data) {
+        const choice = await getDocumentAsync({ type: 'application/json', copyToCacheDirectory: true })
+        if (choice.canceled || controller.signal.aborted) return
+        const file = new File(choice.assets[0]!.uri)
+        try {
+          if (!file.size || file.size > 6_000_000) throw Error()
+          data = JSON.parse(await file.text())
+        } finally {
+          if (file.uri.startsWith(Paths.cache.uri + 'DocumentPicker/')) file.delete()
+        }
+      }
+      if (controller.signal.aborted) return
+      const checked = await replayEvidence(data, controller.signal)
+      if (!controller.signal.aborted) setResult(checked)
+    } catch {
+      if (!controller.signal.aborted) setError(true)
+    } finally {
+      request.current = null
+      if (!controller.signal.aborted) setBusy(false)
+    }
+  }
+  return (
+    <Fold icon={FileCheck2} title={bundle ? 'Check saved evidence offline' : 'Open an evidence file'}>
+      <T kind="small">
+        Check signatures and history links on this phone. Offline checks can’t confirm public records, current
+        permissions or newer updates.
+      </T>
+      <Button
+        secondary
+        icon={FolderOpen}
+        disabled={busy}
+        onPress={run}
+        label={busy ? 'Checking…' : bundle ? 'Run offline check' : 'Choose evidence file'}
+      />
+      {error && (
+        <T color={c.warning}>
+          Couldn’t read this evidence. Choose a Passcheck evidence file under 6 MB. A summary or report won’t work.
+        </T>
+      )}
+      {result && (
+        <>
+          <T kind="label" color={c.warning}>
+            {result.report.checks.some(c => c.status === 'fail')
+              ? 'Offline check failed'
+              : 'Offline check · Limited result'}
+          </T>
+          <T>{result.name}</T>
+          <Value label={result.network === 'test' ? 'Testnet' : 'Mainnet'} value={result.subject} />
+          <T kind="small">The file supplied this ID. Compare it with the original label.</T>
+          {([...core, 'subjectBinding', 'recordEncoding', 'schema', 'issuerAuthority'] as const).map(key => (
+            <Value key={key} label={descriptions[key][0]} value={labels[statusOf(result, key)]} />
+          ))}
+        </>
+      )}
+    </Fold>
+  )
+}

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { View, Platform, TextInput, Linking, AppState, useWindowDimensions, ActivityIndicator } from 'react-native'
+import { Offline } from './Offline'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import * as Clipboard from 'expo-clipboard'
 import {
@@ -443,6 +444,9 @@ export function Manual({
           </Tap>
         </Fold>
       </Panel>
+      <Panel>
+        <Offline />
+      </Panel>
       <Tap onPress={() => check(SAMPLE, 'main')} label="Try the Hearth 10 sample" style={{ ...row, gap: 5 }}>
         <T color={c.brand} style={{ flexShrink: 1, textAlign: 'center' }}>
           Try the Hearth 10 sample
@@ -669,8 +673,8 @@ export function About({ back, network, change }: { back: () => void } & NetworkC
         <Fold icon={Globe2} title="Where is my data sent?">
           <T>
             Passcheck sends the passport ID or product and serial numbers to the BSV Association’s passport service. It
-            asks WhatsOnChain for public records. Both services see your internet address. Scanning a code won’t open
-            its website.
+            asks WhatsOnChain for public records and Chaintracks for block data by height. These services see your
+            internet address. Scanning a code won’t open its website.
           </T>
         </Fold>
         <Divider />
