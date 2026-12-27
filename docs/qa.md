@@ -222,10 +222,11 @@ Also test the production reverse proxy and public landing page, physical camera 
 
 On 28 December 2026 the [public reader](https://vincemedia.github.io/expo-dpp-verifier/) served the deployed HTML, CSS and JavaScript from the project subdirectory. The walkthrough below passed in Google Chrome at a 390 × 844 viewport against the live public sample. The expected outcome depends on current evidence.
 
-1. Choose **Check the sample passport**. Confirm that the five history checks pass and issuer authority stays unconfirmed. Verify that the information fits without horizontal scrolling.
-2. Select **Try a mismatch**. The serial changes by one digit, the label warning appears and the same five history checks still pass.
-3. Switch to **Warehouse receiving**. The advice should say to hold the delivery. Choose **Inspect the findings** and check the expanded sections.
-4. Save both downloads. In the report, confirm that `localGuidance` records the receiving workflow and mismatch. In the evidence file, confirm that the three original signed records remain available for replay without the user's comparison.
-5. Choose **Check another passport**. An unrelated URL must leave no previous findings visible. Cancel a new check and confirm that a late response cannot replace the entry screen.
+1. Choose **Check the sample passport**. Confirm that all five history checks pass and the issuer is unconfirmed. An incomplete result should show the actual findings and a retry action instead of the walkthrough.
+2. Select **Try a mismatch**. Compare the highlighted **8** in the passport with the **9** on the simulated label. The history score should stay at five out of five.
+3. Choose **What should I do?**. The advice should say to hold the delivery and ask for a matching passport. Check that the three steps fit at phone width, including the bottom actions.
+4. Choose **View full report**. Expand **History and issuer checks** and **Full evidence report**. Open an individual check for its explanation. Download the evidence file and confirm that it contains the three original signed records without the simulated comparison. Choose **Download report** and verify that `localGuidance` records the receiving workflow and mismatch.
+5. Choose **Back to walkthrough** and then **Start over**. Check that the comparison and workflow reset. Try the mismatch again, open the report and compare the correct serial manually. The advice should update and the report should keep the manual change.
+6. Choose **New check**. An unrelated URL must leave no previous findings visible. Cancel a new check and confirm that a late response cannot replace the entry screen.
 
 Run the [three developer examples](../examples/README.md) separately. The automated receipt test uses an in-memory Studio database. It stages the same two fictional rows twice and checks for one batch, no private cost and no issued items.

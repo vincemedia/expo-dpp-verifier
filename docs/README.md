@@ -16,7 +16,7 @@ For a product owner or engineer deciding whether independent verification adds v
 
 For someone with a browser, a product label or a draft catalogue.
 
-1. [Check Hearth 10](https://vincemedia.github.io/expo-dpp-verifier/). Choose **Try a mismatch** and switch to warehouse receiving. Download the report and compare its local guidance with the history checks.
+1. [Check Hearth 10](https://vincemedia.github.io/expo-dpp-verifier/). Choose **Try a mismatch** and **What should I do?** to see the receiving decision. Open **View full report**, download the report and compare its local guidance with the history checks.
 2. [Read a passport on a phone](reader-guide.md). Compare a label, review the product journey or open [a practice QR](studio-draft.png).
 3. [Make a draft in Studio](../issuer/README.md#try-it-locally). Record a repair and scan the updated draft. Test that the old comparison code fails.
 4. [Run a pilot](adoption.md) with an unfamiliar developer, an operator and a customer. Start by matching a real public label to its expected signed ID.

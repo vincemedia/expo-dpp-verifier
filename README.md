@@ -16,28 +16,21 @@ Browser · iOS · Android · TypeScript · [Apache 2.0 code](LICENSE)
 
 ## Would you accept this delivery?
 
-The QR code opens a passport with three signed entries. All five history checks pass. The serial on the box ends in **9**. The passport ends in **8**.
-
-**Hold the delivery.** The records may be intact and still belong to a different item.
-
-A product page can tell a customer what happened. Passcheck lets them check the signed records against public evidence, compare the label and see what still needs confirmation. They need no account, wallet or app installation to try it.
+The passport passes all five history checks. Does it belong to the item in the box?
 
 <table>
 <tr>
-<th width="33%">1 · Check the history</th>
-<th width="33%">2 · Change one digit</th>
-<th width="33%">3 · Decide what to do</th>
-</tr>
-<tr>
 <td><img src="docs/screenshots/story-pass.png" width="255" alt="Five history checks pass. The issuer remains unconfirmed."></td>
 <td><img src="docs/screenshots/story-wrong.png" width="255" alt="The passport ends in 8 and the printed label ends in 9. The score remains five out of five."></td>
-<td><img src="docs/screenshots/story-receive.png" width="255" alt="Warehouse receiving advises holding the delivery and asking the supplier for evidence."></td>
+<td><img src="docs/screenshots/story-receive.png" width="255" alt="Hold the delivery and ask the supplier for a passport that matches the label."></td>
 </tr>
 </table>
 
-[Open Passcheck](https://vincemedia.github.io/expo-dpp-verifier/) and choose **Check the sample passport → Try a mismatch → Switch to warehouse receiving**. Inspect the findings or download the report. The label comparison changes the advice. It leaves the signed history untouched.
+**One digit changes the decision.** The passport ends in **8** and the label ends in **9**. Hold the delivery and ask the supplier for a matching passport.
 
-Hearth 10 is a fictional product with real public records on BSV mainnet. The demo checks those records live. If a source is unavailable, you may see an incomplete result. [See the mobile walkthrough](docs/reader-guide.md) or [read the tour captions](docs/media/passcheck.vtt).
+[Try the walkthrough](https://vincemedia.github.io/expo-dpp-verifier/) with **Check the sample passport**. Hearth 10 is fictional. Its signed records are live on BSV mainnet, so a service outage can leave checks incomplete. Choose **View full report** at any step to inspect or download the evidence.
+
+[Mobile walkthrough](docs/reader-guide.md) · [Tour captions](docs/media/passcheck.vtt)
 
 ## Where does verification help?
 
