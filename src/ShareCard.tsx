@@ -86,7 +86,7 @@ export function ShareCard({ r, saved, comparison }: { r: Result; saved: boolean;
       {code ? (
         <>
           <T kind="small">
-            The QR includes the serial number. Other scanners may open this site. Check the address before sharing.
+            The QR includes the passport ID. Other scanners may open this site. Check the address before sharing.
           </T>
           <Value label="QR destination" value={code.url} />
         </>

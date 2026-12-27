@@ -1,5 +1,3 @@
-import { expo } from '../app.json'
-
 export type Network = 'main' | 'test'
 export const SAMPLE_KEY = '01/09522156492290/21/792B7797E3D8'
 export const SAMPLE = 'https://dpp.bsvblockchain.tech/passport/' + SAMPLE_KEY
@@ -24,6 +22,7 @@ export type Identity = {
   exact?: string
   key?: string
   gtin?: string
+  lot?: string
   serial?: string
   validDigit?: boolean
   discover: boolean
@@ -56,7 +55,7 @@ export function parseInput(text: string): Identity {
   const requested = bare ? path.slice(1) : url.origin + path
   const idPath = own ? path.replace(/^\/passport\/01\//, '/01/') : path
   const exact = bare ? undefined : url.origin + idPath
-  const match = /\/01\/(\d{14})\/21\/([^/]+)$/.exec(idPath)
+  const match = /\/01\/(\d{14})(?:\/10\/([^/]+))?(?:\/21\/([^/]+))?$/.exec(idPath)
   if (bare && match?.[0] !== idPath) throw invalid
   if (!match) {
     if (!bare && /^\/(?:u|passport)\/[a-zA-Z0-9._~-]+$/.test(path) && !path.endsWith('/01'))
@@ -64,22 +63,29 @@ export function parseInput(text: string): Identity {
     throw invalid
   }
   const gtin = match[1]!
-  let serial: string
-  try {
-    serial = decodeURIComponent(match[2]!)
-  } catch {
+  function qualifier(raw?: string) {
+    if (!raw) return
+    try {
+      const value = decodeURIComponent(raw)
+      if (value.trim() && value.length <= 80 && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(value))
+        return value
+    } catch {}
     throw invalid
   }
-  if (!serial || serial.length > 80 || /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(serial)) throw invalid
+  const lot = qualifier(match[2])
+  const serial = qualifier(match[3])
+  // Only the existing item key has a supported cross-resolver lookup.
+  const discover = !!serial && !lot && (bare || (own && idPath === match[0]))
   const validDigit = [...gtin].reduce((sum, d, i) => sum + Number(d) * (i % 2 === 0 ? 3 : 1), 0) % 10 === 0
   return {
     requested,
-    exact,
+    exact: bare && !discover ? requested : exact,
+    lot,
     key: match[0].slice(1),
     serial,
     gtin,
     validDigit,
-    discover: bare || (own && idPath === match[0])
+    discover
   }
 }
 
@@ -104,21 +110,7 @@ export function bindSubject(input: Identity, subjects: string[], byKey: boolean)
       return subject
     }
   }
-  throw new EvidenceError('The returned passport does not match the requested item. Check the label and serial number.')
-}
-
-// Quick Scan is a navigation action only. Never accept a passport or options on it.
-export function isQuickScan(url: string | null) {
-  return url === expo.scheme + '://scan'
-}
-
-// A check URL can only prefill a recognised public link. Never enter exact mode on its behalf.
-export function incomingLink(url: string | null) {
-  if (!url?.startsWith(expo.scheme + '://check?') || url.length > 4096) return
-  try {
-    const links = new URL(url).searchParams.getAll('link')
-    if (links.length === 1) return parseInput(links[0]!).requested
-  } catch {}
+  throw new EvidenceError('The returned passport does not match the requested passport. Check the label.')
 }
 
 // An explicit manual mode handles opaque IDs without submitting arbitrary QR text.
@@ -149,4 +141,9 @@ export function identify(value: string): Identity {
   } catch {
     return exactInput(value)
   }
+}
+
+export function scopeOf(subject: string) {
+  const { serial, lot, gtin } = identify(subject)
+  return serial ? 'item' : lot ? 'batch' : gtin ? 'model' : 'unspecified'
 }

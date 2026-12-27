@@ -9,7 +9,7 @@ type Product = Pick<Result, 'name' | 'facts' | 'sample' | 'subject'>
 export function ProductHeading({ product, tag }: { product: Product; tag: string }) {
   const c = useColors()
   const { fontScale, width } = useWindowDimensions()
-  const serial = identify(product.subject).serial
+  const { serial, lot, gtin } = identify(product.subject)
   const size = width < 365 || fontScale > 1.15 ? 52 : 66
   return (
     <View style={row}>
@@ -21,9 +21,9 @@ export function ProductHeading({ product, tag }: { product: Product; tag: string
         <T kind="heading" raw lines={3}>
           {product.name}
         </T>
-        {!!serial && (
+        {!!gtin && (
           <T kind="mono" color={c.dim}>
-            {t('Serial')} · {serial}
+            {serial ? t('Serial') + ' · ' + serial : lot ? 'Batch · ' + lot : 'Model · ' + gtin}
           </T>
         )}
       </View>

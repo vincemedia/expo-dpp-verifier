@@ -1,3 +1,4 @@
+import { scopeOf } from './identity'
 import { assess, type Comparison } from './assessment'
 import type { Entry, Finding, Result } from './verify'
 import { core, outcome, statusOf } from './verify'
@@ -95,6 +96,8 @@ export const titles = {
 export function explanation(r: Result) {
   switch (outcome(r)) {
     case 'passed':
+      if (scopeOf(r.subject) !== 'item')
+        return 'The history matches the public records we found. Check which products this passport covers.'
       return 'The history matches the public records we found. Now compare the serial number with the label.'
     case 'partial':
       return 'We couldn’t check everything. Try again later. An incomplete check doesn’t mean the item is fake.'
@@ -141,7 +144,7 @@ export function labelDifference(expected: string, entered: string) {
   const position = target.findIndex((char, index) => char !== actual[index])
   if (position === -1 && actual.length === target.length) return
   if (position === -1) return 'Extra characters after position ' + target.length + '.'
-  if (position === actual.length) return 'The printed serial you entered is shorter than the passport serial.'
+  if (position === actual.length) return 'The code you entered is shorter than the passport code.'
   return 'First difference at character ' + (position + 1) + '.'
 }
 
@@ -156,10 +159,15 @@ export function shareSummary(r: Result, saved: boolean, comparison: Comparison =
       ' · ' +
       (r.network === 'main' ? 'Mainnet' : 'Testnet'),
     '',
+    'Passport scope · ' + scopeOf(r.subject),
     assessment.title + ' · ' + assessment.advice,
     ...(comparison === 'unchecked'
       ? []
-      : ['User comparison · ' + (comparison === 'mismatch' ? 'Serial numbers differ' : 'Serial numbers match')]),
+      : [
+          'User comparison · ' +
+            (scopeOf(r.subject) === 'batch' ? 'Batch' : 'Serial') +
+            (comparison === 'mismatch' ? ' numbers differ' : ' numbers match')
+        ]),
     titles[outcome(r)] +
       (passed === core.length && outcome(r) !== 'passed' ? '' : ' · ' + passed + ' of ' + core.length + ' passed'),
     ...core.map(id => simpleNames[id] + ' — ' + labels[statusOf(r, id)]),
@@ -210,6 +218,7 @@ export function exportReport(r: Result, saved: boolean) {
     checkedAt: r.report.checkedAt,
     requested: r.requested,
     subject: r.subject,
+    scope: scopeOf(r.subject),
     productAsRecorded: r.name,
     sample: r.sample,
     index: r.source,

@@ -11,7 +11,16 @@ export function searchHistory(items: Result[], query: string) {
   if (!words[0]) return items
   return items.filter(r => {
     const id = identify(r.subject)
-    const values = [r.name, r.subject, r.requested, id.serial, id.gtin, r.network + 'net', ...r.entries.map(e => e.id)]
+    const values = [
+      r.name,
+      r.subject,
+      r.requested,
+      id.serial,
+      id.lot,
+      id.gtin,
+      r.network + 'net',
+      ...r.entries.map(e => e.id)
+    ]
     const haystack = values.join(' ').toLowerCase()
     return words.every(word => haystack.includes(word))
   })

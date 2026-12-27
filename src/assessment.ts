@@ -30,7 +30,14 @@ export function assess(r: Result, comparison: Comparison = 'unchecked') {
   if (r.network === 'test') return issue('Test passport', 'For practice only.')
   if (issuer !== 'pass' || !r.issuer) return issue('Issuer unconfirmed', 'Ask the seller who issued this passport.')
   if (statusOf(r, 'schema') !== 'pass') return issue('Product format unchecked', 'Confirm the details with the issuer.')
-  if (!identify(r.subject).serial) return issue('No serial to compare', 'Confirm the details with the issuer.')
+  const { serial, lot, gtin } = identify(r.subject)
+  if (!serial && lot)
+    return issue(
+      comparison === 'match' ? 'Batch numbers match' : 'Check the batch',
+      'This record covers a batch. It can’t identify a single item.'
+    )
+  if (!serial && gtin) return issue('Model only', 'Check the product code. All items of this model share this record.')
+  if (!serial) return issue('No serial to compare', 'Confirm the details with the issuer.')
   if (comparison !== 'match') return issue('Check the item', 'Compare the serial on the label.')
   return { severity: 'passed' as const, title: 'Serial numbers match', advice: 'A copied label can also match.' }
 }

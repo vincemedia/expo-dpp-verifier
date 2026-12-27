@@ -253,7 +253,7 @@ export function PastRow({ r, open, remove }: { r: Result; open: () => void; remo
           </T>
           <T raw kind="caption" lines={1} color={c.dim}>
             {r.network === 'test' ? 'Testnet · ' : ''}
-            {id.serial ?? r.subject}
+            {id.serial ?? id.lot ?? id.gtin ?? r.subject}
           </T>
           <T kind="caption" color={c.dim}>
             {r.pinned ? '★ ' : ''}
@@ -465,12 +465,14 @@ export function HistoryPage({
   )
 }
 function LabelCheck({
+  batch,
   serial,
   sample,
   close,
   confirmed,
   onConfirm
 }: {
+  batch: boolean
   serial: string
   sample: boolean
   close: () => void
@@ -493,7 +495,7 @@ function LabelCheck({
   }
   return (
     <Sheet
-      title="Compare serial numbers"
+      title={batch ? 'Compare batch numbers' : 'Compare serial numbers'}
       close={close}
       footer={
         compared ? (
@@ -540,15 +542,21 @@ function LabelCheck({
         </>
       ) : (
         <T kind="small" color={c.dim}>
-          Find “Serial” or “S/N” on the item. Type it exactly, including capital letters, spaces and any zeros at the
-          start. It stays on this phone.
+          {batch ? (
+            'Look for “Lot” or “Batch” on the label. Enter it exactly as printed.'
+          ) : (
+            <>
+              Find “Serial” or “S/N” on the item. Type it exactly, including capital letters, spaces and any zeros at
+              the start. It stays on this phone.
+            </>
+          )}
         </T>
       )}
-      <SerialReader fill={setEntered} />
+      {!batch && <SerialReader fill={setEntered} />}
       <TextInput
         testID="label-serial"
-        accessibilityLabel={t('Serial on the product')}
-        placeholder={t('Serial on the product')}
+        accessibilityLabel={t(batch ? 'Batch on the product' : 'Serial on the product')}
+        placeholder={t(batch ? 'Batch on the product' : 'Serial on the product')}
         placeholderTextColor={c.dim}
         autoComplete="off"
         autoCorrect={false}
@@ -581,7 +589,13 @@ function LabelCheck({
           <Status size={20} color={color} />
           <View style={{ ...grow, gap: 3 }}>
             <T kind="label" color={color}>
-              {matches ? 'Serial numbers match' : 'Serial numbers differ'}
+              {batch
+                ? matches
+                  ? 'Batch numbers match'
+                  : 'Batch numbers differ'
+                : matches
+                  ? 'Serial numbers match'
+                  : 'Serial numbers differ'}
             </T>
             <T kind="small">
               {matches
@@ -707,6 +721,7 @@ function PassportActions({
                 : 'The last digit doesn’t fit the rest of the code. Check it against the label.'}
             </T>
           )}
+          {id.lot && <Value label="Batch" value={id.lot} copy />}
           {id.serial && <Value label="Serial number" value={id.serial} copy />}
           {r.facts.map(([key, v]) => (
             <Value label={key} value={v} key={key} />
@@ -903,7 +918,9 @@ export function Report({
 }) {
   const c = useColors(),
     [confirmed, setConfirmed] = useState<string>()
-  const serial = identify(r.subject).serial
+  const identity = identify(r.subject)
+  const batch = !identity.serial && !!identity.lot
+  const serial = identity.serial ?? identity.lot
   const comparison: Comparison = confirmed === undefined ? 'unchecked' : confirmed === serial ? 'match' : 'mismatch'
   const { title, severity, advice } = assess(r, comparison),
     { Icon, color, bg } = verdict(severity, c),
@@ -1039,16 +1056,29 @@ export function Report({
                 {recency(r)}
               </T>
             )}
+            {identity.gtin && !identity.serial && (
+              <T kind="small">
+                {batch
+                  ? 'This history covers the whole batch.'
+                  : 'This history covers the whole model. Check the product code on the label.'}
+              </T>
+            )}
             {serial && (
               <Button
                 icon={comparison === 'unchecked' ? Barcode : comparison === 'match' ? CircleCheck : CircleX}
                 secondary={comparison !== 'unchecked'}
                 label={
                   comparison === 'unchecked'
-                    ? 'Compare serial numbers'
+                    ? batch
+                      ? 'Compare batch numbers'
+                      : 'Compare serial numbers'
                     : comparison === 'match'
-                      ? 'Serial numbers match'
-                      : 'Serial numbers differ'
+                      ? batch
+                        ? 'Batch numbers match'
+                        : 'Serial numbers match'
+                      : batch
+                        ? 'Batch numbers differ'
+                        : 'Serial numbers differ'
                 }
                 onPress={() => setDetail('label')}
               />
@@ -1123,7 +1153,14 @@ export function Report({
         </Page>
       </View>
       {detail === 'label' && serial && (
-        <LabelCheck serial={serial} sample={r.sample} close={close} confirmed={confirmed} onConfirm={setConfirmed} />
+        <LabelCheck
+          batch={batch}
+          serial={serial}
+          sample={r.sample}
+          close={close}
+          confirmed={confirmed}
+          onConfirm={setConfirmed}
+        />
       )}
       {detail === 'checks' && (
         <Sheet title="What did we check?" close={close}>

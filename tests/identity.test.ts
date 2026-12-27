@@ -32,7 +32,7 @@ test('reject unrelated links, credentials, malformed codes and dot segments', ()
     '01/unused/' + SAMPLE_KEY,
     SAMPLE + '%00',
     SAMPLE + '%EF',
-    '01/09522156492290'
+    '01/09522156492290/10/'
   ])
     assert.throws(() => parseInput(value))
 })
@@ -52,7 +52,7 @@ test('resolver discovery cannot establish a binding to a different operator or i
   }
 })
 
-import { incomingLink, isQuickScan } from '../src/identity'
+import { incomingLink, isQuickScan } from '../src/links'
 test('external links can only prefill one supported public identifier and strip private link parameters', () => {
   const prefix = 'passcheck://check?link='
   const link = prefix + encodeURIComponent(SAMPLE + '?token=private#hidden')
@@ -96,4 +96,27 @@ test('Quick Scan only opens the scanner and cannot carry a product or change the
   ]) {
     assert.equal(isQuickScan(url), false)
   }
+})
+
+import { scopeOf } from '../src/identity'
+test('model, lot and combined item links stay bound to the exact identifier', () => {
+  const model = 'https://maker.example/01/09522156492290'
+  const batch = model + '/10/L%2001'
+  const item = batch + '/21/09'
+  for (const [subject, scope] of [
+    [model, 'model'],
+    [batch, 'batch'],
+    [item, 'item']
+  ] as const) {
+    const id = parseInput(subject + '?session=private')
+    assert.equal(scopeOf(subject), scope)
+    assert.equal(id.discover, false)
+    assert.equal(bindSubject(id, [subject], false), subject)
+    assert.throws(() => bindSubject(id, [SIGNED_SAMPLE], true))
+    assert.throws(() => bindSubject(id, [SIGNED_SAMPLE], false))
+  }
+  assert.equal(parseInput(item).lot, 'L 01')
+  assert.equal(parseInput(item).serial, '09')
+  for (const id of ['01/09522156492290', '01/09522156492290/10/LOT']) assert.equal(parseInput(id).exact, id)
+  for (const part of ['/10/%20', '/10/%00', '/10/%EE', '/21/42/10/4']) assert.throws(() => parseInput(model + part))
 })
