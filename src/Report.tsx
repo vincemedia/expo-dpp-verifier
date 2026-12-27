@@ -32,10 +32,18 @@ import {
 } from 'lucide-react-native'
 import { identify } from './identity'
 import { filterHistory, type HistoryFilter } from './history'
-import { labelDifference, recheckSummary, shareSummary, journeyTitle, referenceIndex } from './findings'
+import {
+  labelDifference,
+  recheckSummary,
+  shareSummary,
+  journeyTitle,
+  referenceIndex,
+  simpleNames,
+  extraIssues
+} from './findings'
 import { transactionUrl } from './sources'
 import { core, outcome, statusOf, type Finding, type Result } from './verify'
-import { descriptions, labels, limit, freshness, exportReport, titles, explanation } from './findings'
+import { descriptions, labels, freshness, exportReport, titles, explanation } from './findings'
 import {
   T,
   Panel,
@@ -55,9 +63,9 @@ import {
   stamp
 } from './ui'
 const reasons: Record<string, string> = {
-  'no-evidence': 'No supporting evidence was supplied.',
-  'policy-missing': 'No authority policy was supplied.',
-  'schema-unavailable': 'No profile validator was selected for this record.',
+  'no-evidence': 'The passport did not include the information needed for this check.',
+  'policy-missing': 'We don’t have rules that confirm who can issue this passport.',
+  'schema-unavailable': 'Passcheck doesn’t have a way to check this product format.',
   'not-selected': 'No trusted policy or source was selected.',
   'publisher-policy-invalid': 'The publisher policy could not be authenticated.',
   'header-source-unavailable': 'The block header service did not answer.',
@@ -83,7 +91,7 @@ function EvidenceEntry({ r, index, reference }: { r: Result; index: number; refe
     </Fold>
   )
 }
-function CheckRow({ r, id }: { r: Result; id: Finding }) {
+function CheckRow({ r, id, name }: { r: Result; id: Finding; name?: string }) {
   const c = useColors(),
     state = statusOf(r, id),
     Icon = icons[state],
@@ -91,7 +99,7 @@ function CheckRow({ r, id }: { r: Result; id: Finding }) {
   const [title, description] = descriptions[id],
     check = r.report.checks.find(k => k.name === id)
   return (
-    <Fold inlineStatus icon={Icon} title={title} subtitle={labels[state]} color={color} open={state === 'fail'}>
+    <Fold inlineStatus icon={Icon} title={name ?? title} subtitle={labels[state]} color={color} open={state === 'fail'}>
       <T kind="small">{description}</T>
       {check?.reasonCode && (
         <T kind="small" color={color}>
@@ -116,6 +124,30 @@ function CheckRow({ r, id }: { r: Result; id: Finding }) {
         </View>
       )}
     </Fold>
+  )
+}
+function CheckOverview({ r }: { r: Result }) {
+  const c = useColors()
+  const issues = extraIssues(r)
+  return (
+    <Panel style={{ gap: 0, paddingVertical: 5 }}>
+      {issues.map(check => (
+        <CheckRow key={check.name} id={check.name} r={r} />
+      ))}
+      <Fold icon={ShieldCheck} title="What did we check?" open={outcome(r) !== 'passed'}>
+        {core.map(id => (
+          <CheckRow key={id} id={id} r={r} name={simpleNames[id]} />
+        ))}
+      </Fold>
+      <Divider />
+      <Fold icon={Info} title="What can’t this prove?">
+        <T kind="small">Anyone can copy a QR code. Even a matching serial number can appear on a fake item.</T>
+        <T kind="small" color={c.dim}>
+          Passcheck can’t confirm the product details are true or the company had the right to issue this passport. It
+          can’t prove ownership or that the product meets legal standards.
+        </T>
+      </Fold>
+    </Panel>
   )
 }
 function Checks({ r, ids }: { r: Result; ids: readonly Finding[] }) {
@@ -300,7 +332,7 @@ export function HistoryPage({
               <TextInput
                 testID="history-search"
                 accessibilityLabel="Search saved reports"
-                placeholder="Product, serial or GTIN"
+                placeholder="Name, serial or product code"
                 placeholderTextColor={c.dim}
                 value={query}
                 onChangeText={setQuery}
@@ -378,7 +410,7 @@ export function HistoryPage({
     </Page>
   )
 }
-function LabelCheck({ serial }: { serial: string }) {
+function LabelCheck({ serial, sample }: { serial: string; sample: boolean }) {
   const c = useColors()
   const [entered, setEntered] = useState('')
   const [compared, setCompared] = useState(false)
@@ -396,10 +428,20 @@ function LabelCheck({ serial }: { serial: string }) {
       icon={compared ? Status : Barcode}
       title="Compare with the label"
       color={compared ? color : c.brand}
-      subtitle={compared ? (matches ? 'Serial numbers match' : 'Serial numbers differ') : undefined}
+      subtitle={
+        compared
+          ? matches
+            ? 'Serial numbers match'
+            : 'Serial numbers differ'
+          : sample
+            ? 'Practice with this sample'
+            : 'Check the number on your item'
+      }
     >
       <T kind="small" color={c.dim}>
-        Enter the serial printed on the product. Include capitals, spaces and leading zeros. This stays on your device.
+        {sample
+          ? 'Try typing ' + serial + '. Then change the last digit to see how a mismatch looks.'
+          : 'Find “Serial” or “S/N” on the item. Type it exactly, including capital letters, spaces and any zeros at the start. It stays on this phone.'}
       </T>
       <TextInput
         testID="label-serial"
@@ -440,8 +482,11 @@ function LabelCheck({ serial }: { serial: string }) {
           <Status size={20} color={color} />
           <T kind="small" style={grow} color={color}>
             {matches
-              ? 'The label matches the passport ID. A copied label can also match.'
-              : difference + ' Check the label again. This may be a different item.'}
+              ? 'The numbers match. A copied label could also match.'
+              : difference +
+                (sample
+                  ? ' Try again with the sample number.'
+                  : ' Check for typos. If it still differs, ask the seller before trusting this passport.')}
           </T>
         </View>
       ) : (
@@ -460,15 +505,14 @@ function Identity({ r }: { r: Result }) {
         {r.sample ? <ProductImage size={78} /> : <Box size={32} color={c.brand} />}
         <View style={grow}>
           <T kind="tag" color={r.sample ? c.sample : c.brand}>
-            {r.sample ? 'SAMPLE · ' : ''}
-            {r.network === 'main' ? 'MAINNET' : 'TESTNET'}
+            {r.sample ? 'FICTIONAL SAMPLE' : r.network === 'main' ? 'PRODUCT' : 'TEST PASSPORT'}
           </T>
           <T kind="heading" lines={3}>
             {r.name}
           </T>
           {id.serial && (
             <T kind="mono" color={c.dim}>
-              SN {id.serial}
+              Serial · {id.serial}
             </T>
           )}
         </View>
@@ -476,22 +520,22 @@ function Identity({ r }: { r: Result }) {
       <Divider />
       {id.serial && (
         <>
-          <LabelCheck serial={id.serial} />
+          <LabelCheck serial={id.serial} sample={r.sample} />
           <Divider />
         </>
       )}
       <Fold icon={PackageOpen} title="Product details">
         <T kind="small" color={c.dim}>
           {r.sample
-            ? 'Hearth 10 is a historical sample with fictional data. Its product profile is no longer supported.'
-            : 'The following values come from the supplied record. They have not been independently confirmed.'}
+            ? 'Hearth 10 is a made-up battery with a real public record. The example uses an older product format.'
+            : 'These details come from the passport. Passcheck can’t confirm they are true.'}
         </T>
-        {id.gtin && <Value label="GTIN" value={id.gtin} copy />}
+        {id.gtin && <Value label="Product code (GTIN)" value={id.gtin} copy />}
         {id.gtin && (
           <T color={id.validDigit ? c.dim : c.warning} kind="small">
             {id.validDigit
-              ? 'GTIN check digit matches.'
-              : 'GTIN check digit does not match. Historical identifiers can still be checked.'}
+              ? 'The last digit fits the rest of the code.'
+              : 'The last digit doesn’t fit the rest of the code. Check it against the label.'}
           </T>
         )}
         {id.serial && <Value label="Serial number" value={id.serial} copy />}
@@ -595,7 +639,9 @@ export function Report({
 }) {
   const c = useColors(),
     { title, Icon, color, bg } = verdict(outcome(r), c),
-    [full, setFull] = useState(false)
+    [detail, setDetail] = useState<'evidence' | 'sharing' | null>(null)
+  const close = () => setDetail(null)
+  const full = detail !== null
   const passed = core.filter(id => statusOf(r, id) === 'pass').length
   const state = r.report.observations.latestState
   const share = () => shareReport(r, saved)
@@ -607,6 +653,30 @@ export function Report({
       Alert.alert('Could not share the summary', 'Try again or check your device’s sharing settings.')
     }
   }
+  const sharing = (
+    <Panel style={{ gap: 10 }}>
+      <T kind="heading">Share this check</T>
+      <T kind="small" color={c.dim}>
+        The summary includes the product name, time and results. Check the preview before sharing.
+      </T>
+      <Fold icon={Eye} title="Preview text summary" open={detail === 'sharing'}>
+        <View style={{ backgroundColor: c.page, borderRadius: 12, padding: 14 }}>
+          <T selectable kind="small">
+            {summaryText}
+          </T>
+        </View>
+        <CopyButton label="Copy summary" confirmation="Summary copied" value={summaryText} />
+      </Fold>
+      <Button secondary icon={Share2} label="Share text summary" onPress={summary} />
+      <Divider />
+      <Fold icon={FileText} title="Share the full report">
+        <T kind="small" color={c.dim}>
+          This file includes product details, public IDs and the full history. Only share it with someone you trust.
+        </T>
+        <Button secondary icon={FileText} label="Share JSON report" onPress={share} />
+      </Fold>
+    </Panel>
+  )
   return (
     <View style={grow}>
       <View
@@ -621,7 +691,7 @@ export function Report({
             <Header
               title="Check result"
               back={back}
-              right={<IconButton label="Share report" icon={Share2} onPress={share} />}
+              right={<IconButton label="Share report" icon={Share2} onPress={() => setDetail('sharing')} />}
             />
           }
         >
@@ -630,7 +700,7 @@ export function Report({
               <T kind="label" color={c.warning}>
                 Saved report · {stamp(r.report.checkedAt)}
               </T>
-              <T kind="small">This is an earlier result. Check again for updates.</T>
+              <T kind="small">You’re viewing an earlier check. New updates may be missing.</T>
               <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
             </Panel>
           )}
@@ -665,11 +735,20 @@ export function Report({
                   {title}
                 </T>
                 <T kind="small" color={color}>
-                  {passed} of 5 passed · {r.entries.length} {r.entries.length === 1 ? 'entry' : 'entries'}
+                  {passed === core.length && outcome(r) !== 'passed'
+                    ? 'See details below'
+                    : passed + ' of ' + core.length + ' passed'}{' '}
+                  · {r.entries.length} {r.entries.length === 1 ? 'entry' : 'entries'}
                 </T>
               </View>
             </View>
             <T>{explanation(r)}</T>
+            <View style={{ ...row, gap: 8, alignItems: 'flex-start' }}>
+              <Info color={c.ink} size={17} />
+              <T kind="small" style={grow}>
+                A QR code can be copied. This check can’t prove the item is genuine.
+              </T>
+            </View>
             {!saved && (
               <T kind="caption" color={c.dim}>
                 Checked on this device · {stamp(r.report.checkedAt)}
@@ -698,20 +777,12 @@ export function Report({
                 Passport retired
               </T>
               <T kind="small">
-                The last supplied entry records retirement. Ask the issuer before relying on this passport.
+                The last entry says this passport is no longer in use. Ask the seller for a current one.
               </T>
             </Panel>
           )}
           <Identity r={r} />
-          <View style={{ ...row, alignItems: 'flex-start' }}>
-            <Info color={c.dim} size={18} />
-            <T kind="small" color={c.dim} style={grow}>
-              These checks leave the issuer’s authority, product data and physical authenticity unverified.
-            </T>
-          </View>
-          <T kind="heading">History checks</T>
-          <Checks r={r} ids={core} />
-          <Button secondary label="Full evidence report" icon={FileText} onPress={() => setFull(true)} />
+          <CheckOverview r={r} />
           <T kind="heading">Product journey</T>
           <Journey r={r} previous={previous} />
           <View style={{ ...row, alignItems: 'flex-start' }}>
@@ -721,26 +792,8 @@ export function Report({
               {freshness[state]}
             </T>
           </View>
-          <T kind="small" color={c.dim}>
-            {limit}
-          </T>
-          <Panel style={{ gap: 10 }}>
-            <T kind="heading">Share this check</T>
-            <T kind="small" color={c.dim}>
-              The summary includes the product name and results. The full report also includes public identifiers and
-              transaction details.
-            </T>
-            <Fold icon={Eye} title="Preview text summary">
-              <View style={{ backgroundColor: c.page, borderRadius: 12, padding: 14 }}>
-                <T selectable kind="small">
-                  {summaryText}
-                </T>
-              </View>
-              <CopyButton label="Copy summary" confirmation="Summary copied" value={summaryText} />
-            </Fold>
-            <Button secondary icon={Share2} label="Share text summary" onPress={summary} />
-            <Button secondary icon={FileText} label="Share JSON report" onPress={share} />
-          </Panel>
+          <Button secondary label="Full evidence report" icon={FileText} onPress={() => setDetail('evidence')} />
+          {sharing}
           <Button icon={ShieldCheck} label="Check another passport" onPress={another} />
           {stored && (
             <Tap label="Delete saved report" onPress={remove} style={row}>
@@ -756,13 +809,17 @@ export function Report({
         <Modal
           visible
           presentationStyle="fullScreen"
-          onRequestClose={() => setFull(false)}
+          onRequestClose={close}
           statusBarTranslucent
           navigationBarTranslucent
         >
           <SafeAreaProvider style={{ backgroundColor: c.page }}>
             <SafeAreaView style={grow} accessibilityViewIsModal>
-              <Evidence r={r} saved={saved} back={() => setFull(false)} share={share} />
+              {detail === 'sharing' ? (
+                <Page header={<Header title="Sharing options" back={close} />}>{sharing}</Page>
+              ) : (
+                <Evidence r={r} saved={saved} back={close} share={share} />
+              )}
             </SafeAreaView>
           </SafeAreaProvider>
         </Modal>
@@ -777,15 +834,7 @@ function Evidence({ r, saved, back, share }: { r: Result; saved: boolean; back: 
   const checks = r.report.checks
   const visible = filter === 'all' ? checks : checks.filter(k => k.status === filter)
   return (
-    <Page
-      header={
-        <Header
-          title="Evidence report"
-          back={back}
-          right={<IconButton label="Share report" icon={Share2} onPress={share} />}
-        />
-      }
-    >
+    <Page header={<Header title="Evidence report" back={back} />}>
       <View style={{ gap: 4 }}>
         <T kind="heading">{r.name}</T>
         <T kind="small" color={c.dim}>
@@ -817,7 +866,8 @@ function Evidence({ r, saved, back, share }: { r: Result; saved: boolean; back: 
       <View style={{ gap: 6 }}>
         <T kind="heading">{checks.length} evidence findings</T>
         <T kind="small" color={c.dim}>
-          Choose a status to filter. Open a finding to see what the phone could check.
+          “Not checked” means there wasn’t enough information for a result. Tap a status to filter or a check to learn
+          more.
         </T>
       </View>
       <View style={{ ...row, flexWrap: 'wrap', gap: 8 }}>
@@ -851,6 +901,9 @@ function Evidence({ r, saved, back, share }: { r: Result; saved: boolean; back: 
           <Checks r={r} ids={['copies']} />
         </>
       )}
+      <T kind="small" color={c.dim}>
+        The full file includes product details, public IDs and every check, even when you filter the list.
+      </T>
       <Button icon={Share2} label="Share full JSON report" onPress={share} />
     </Page>
   )

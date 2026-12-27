@@ -4,8 +4,8 @@ appId: com.vincemedia.dppverifier
 - tapOn: "History"
 - tapOn: "Saved report for Hearth 10.*"
 - scrollUntilVisible:
-    element: "Compare with the label"
-- tapOn: "Compare with the label"
+    element: "Compare with the label, Practice with this sample"
+- tapOn: "Compare with the label, Practice with this sample"
 - scrollUntilVisible:
     element:
       id: "label-serial"
@@ -25,5 +25,5 @@ appId: com.vincemedia.dppverifier
 - tapOn: "Back"
 - tapOn: "Saved report for Hearth 10.*"
 - scrollUntilVisible:
-    element: "Compare with the label"
+    element: "Compare with the label, Practice with this sample"
 - assertNotVisible: "Compare with the label, Serial numbers match"

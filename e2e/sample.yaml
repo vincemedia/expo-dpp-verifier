@@ -8,6 +8,8 @@ appId: com.vincemedia.dppverifier
     timeout: 60000
 - assertVisible: "Hearth 10"
 - assertVisible: "5 of 5 passed.*"
+- assertVisible: "A QR code can be copied.*"
+- assertVisible: "Compare with the label, Practice with this sample"
 - scrollUntilVisible:
     element: "Full evidence report"
     direction: DOWN

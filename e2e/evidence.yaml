@@ -4,8 +4,12 @@ appId: com.vincemedia.dppverifier
 - tapOn: "History"
 - tapOn: "Saved report for Hearth 10.*"
 - scrollUntilVisible:
-    element: "Author signatures.*"
-- tapOn: "Author signatures.*"
+    element: "What did we check.*"
+- assertNotVisible: "Digital signatures.*"
+- tapOn: "What did we check.*"
+- scrollUntilVisible:
+    element: "Digital signatures.*"
+- tapOn: "Digital signatures.*"
 - scrollUntilVisible:
     element: "1 · Passport issued.*"
 - tapOn: "1 · Passport issued.*"
@@ -15,8 +19,16 @@ appId: com.vincemedia.dppverifier
 - assertVisible: "Passport output"
 - assertVisible: "Block height"
 - scrollUntilVisible:
+    element: "Share the full report"
+- assertNotVisible: "Share JSON report"
+- tapOn: "Share the full report"
+- scrollUntilVisible:
     element: "Share JSON report"
+- assertVisible: "This file includes product details.*"
 - assertVisible: "Share text summary"
+- scrollUntilVisible:
+    element: "Preview text summary"
+    direction: UP
 - tapOn: "Preview text summary"
 - scrollUntilVisible:
     element: "Copy summary"

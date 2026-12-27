@@ -304,7 +304,7 @@ test('history search combines terms and offline matches respect network, host an
   )
 })
 
-import { labelDifference, shareSummary, journeyTitle, referenceIndex } from '../src/findings'
+import { labelDifference, shareSummary, journeyTitle, referenceIndex, explanation, extraIssues } from '../src/findings'
 test('evidence links only exact transaction IDs and matching passport outputs to journey events', async () => {
   const { entries, report } = await run()
   const first = entries[0]!
@@ -322,12 +322,35 @@ test('evidence links only exact transaction IDs and matching passport outputs to
   assert.equal(referenceIndex(entries, first.id.slice(1)), -1)
   assert.equal(referenceIndex(entries, 'other'), -1)
 })
+test('a problem outside the five checks stays visible without a misleading perfect score', async () => {
+  const result = await run()
+  assert.deepEqual(extraIssues(result), [])
+  const format = result.report.checks.find(c => c.name === 'recordEncoding')!
+  format.status = 'unknown'
+  assert.equal(outcome(result), 'partial')
+  assert.deepEqual(extraIssues(result), [format])
+  assert.match(explanation(result), /Try again later/)
+  assert.match(shareSummary(result, true), /Record format — Not checked/)
+  assert.doesNotMatch(shareSummary(result, true), /5 of 5 passed/)
+  format.status = 'pass'
+  const authority = result.report.checks.find(c => c.name === 'issuerAuthority')!
+  authority.status = 'fail'
+  assert.equal(outcome(result), 'failed')
+  assert.deepEqual(extraIssues(result), [authority])
+  assert.match(shareSummary(result, false), /Issuer authority — Failed/)
+  assert.match(explanation(result), /Don’t rely/)
+  authority.status = 'unknown'
+  result.report.observations.latestState = 'conflicting'
+  assert.equal(outcome(result), 'review')
+  assert.match(shareSummary(result, false), /Ask the seller/)
+  assert.doesNotMatch(shareSummary(result, false), /5 of 5 passed/)
+})
 test('the text summary includes time, limits and check outcomes without exporting identifiers', async () => {
   const result = await run()
   const summary = shareSummary(result, true)
   assert.ok(summary.includes('Saved check · ' + result.report.checkedAt))
   assert.ok(summary.includes('5 of 5 passed'))
-  assert.match(summary, /physical authenticity remain unverified/)
+  assert.match(summary, /doesn’t prove the item is genuine/)
   for (const field of [
     result.requested,
     result.subject,
@@ -337,7 +360,7 @@ test('the text summary includes time, limits and check outcomes without exportin
   ])
     assert.equal(summary.includes(field), false)
   const failed = await run({ copy: async () => 'deadbeef' })
-  assert.match(shareSummary(failed, false), /Transaction copies — Failed/)
+  assert.match(shareSummary(failed, false), /Matching copies — Failed/)
   assert.match(shareSummary(failed, false), /Checks failed/)
 })
 test('comparison reports the first exact difference and preserves meaningful spaces, case and zeros', () => {

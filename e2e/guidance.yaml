@@ -1,0 +1,22 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- assertVisible: "A product passport records.*"
+- tapOn: "History"
+- tapOn: "Saved report for Hearth 10.*"
+- assertVisible: "A QR code can be copied.*"
+- tapOn: "Share report"
+- assertVisible: "Sharing options"
+- assertVisible: "Preview text summary"
+- assertNotVisible: "Share JSON report"
+- tapOn: "Back"
+- scrollUntilVisible:
+    element: "What can’t this prove.*"
+- tapOn: "What can’t this prove.*"
+- scrollUntilVisible:
+    element: "Anyone can copy a QR code.*"
+- assertNotVisible: "Digital signatures.*"
+- tapOn: "What can’t this prove.*"
+- scrollUntilVisible:
+    element: "Product journey"
+- assertNotVisible: "Copy Transaction ID"

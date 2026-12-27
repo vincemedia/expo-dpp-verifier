@@ -4,6 +4,8 @@ appId: com.vincemedia.dppverifier
 - tapOn: "History"
 - tapOn: "Saved report for Hearth 10.*"
 - assertVisible: "Saved report · .*"
+- scrollUntilVisible:
+    element: "Product details"
 - tapOn: "Product details"
 - scrollUntilVisible:
     element: "Copy Serial number"
@@ -15,7 +17,6 @@ appId: com.vincemedia.dppverifier
     element: "Copy Transaction ID"
 - scrollUntilVisible:
     element: "Full evidence report"
-    direction: UP
 - tapOn: "Full evidence report"
 - assertVisible: "Evidence report"
 - assertVisible: "Saved · .*"

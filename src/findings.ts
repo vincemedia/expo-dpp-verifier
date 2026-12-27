@@ -21,36 +21,33 @@ export function referenceIndex(entries: Entry[], ref: string) {
 export const descriptions: Record<Finding, [string, string]> = {
   actorSignatures: [
     'Author signatures',
-    'Each entry is checked against the public key it names. A matching signature cannot identify the person behind the key.'
+    'A digital signature helps show if someone changed an entry after it was signed. It can’t tell you who held the signing key.'
   ],
   publisherSignatures: [
     'Publisher permission',
-    'The phone checks the signed publisher policy against the network operator key, then checks each countersignature against the keys authorised at the recorded time.'
+    'Passcheck checks the network’s rules and the publisher’s signature to see if the publisher had permission to add each entry at the time.'
   ],
   linkage: [
     'History links',
-    'Each update must follow the correct earlier entry, starting at issue. Control and transfer rules depend on the record version.'
+    'Does each update point back to the right earlier entry? Passcheck follows the links back to the start of the passport.'
   ],
   inclusion: [
     'Block inclusion',
-    'A proof for each transaction is compared with the Merkle root in the public block header returned by WhatsOnChain.'
+    'Passcheck looks for proof that each entry was recorded on the blockchain, a shared public record. It checks that proof against data from WhatsOnChain.'
   ],
   copies: [
     'Transaction copies',
-    'Passcheck compares the bytes supplied by the index with a second copy from WhatsOnChain. This extra check sits outside the standard report.'
+    'Passcheck compares each record with a second copy from WhatsOnChain. Even a small difference matters.'
   ],
   recordEncoding: ['Record format', 'The signed entries must use a supported record version and field layout.'],
-  subjectBinding: [
-    'Passport ID',
-    'The signed identifier is compared with the requested ID or the single ID resolved for the requested GS1 key.'
-  ],
+  subjectBinding: ['Passport ID', 'Does the signed passport match the ID or product and serial numbers you looked up?'],
   issuerAuthority: [
     'Issuer authority',
-    'This needs an independent policy linking the signing key to an authorised issuer. A signature alone cannot establish this.'
+    'Did the company that issued the passport have the right to do so? A digital signature alone can’t answer that.'
   ],
   schema: [
     'Product data',
-    'Checking the product fields requires a supported profile and version. A model name or specification is a statement from the record.'
+    'This checks whether the product details follow a known format. It can’t prove that the details are true.'
   ],
   nativeAttestationSignature: [
     'Claim signatures',
@@ -71,6 +68,23 @@ export const descriptions: Record<Finding, [string, string]> = {
   ]
 }
 export const labels = { pass: 'Passed', fail: 'Failed', unknown: 'Not checked', 'not-applicable': 'Not applicable' }
+export const simpleNames = {
+  actorSignatures: 'Digital signatures',
+  publisherSignatures: 'Permission to publish',
+  linkage: 'Order of updates',
+  inclusion: 'Public record',
+  copies: 'Matching copies'
+}
+
+// A required format or ID check can change the verdict even when all five history checks pass.
+export function extraIssues(r: Result) {
+  return r.report.checks.filter(
+    check =>
+      !core.some(id => id === check.name) &&
+      (check.status === 'fail' ||
+        ((check.name === 'recordEncoding' || check.name === 'subjectBinding') && check.status !== 'pass'))
+  )
+}
 export const titles = {
   passed: 'History checks passed',
   failed: 'Checks failed',
@@ -80,22 +94,22 @@ export const titles = {
 export function explanation(r: Result) {
   switch (outcome(r)) {
     case 'passed':
-      return 'The supplied entries match this passport ID and agree with the public transaction copies.'
+      return 'The history matches this passport and the public records we found.'
     case 'partial':
-      return 'Some evidence could not be checked. Review the findings and try again later.'
+      return 'We couldn’t check everything. Try again later. An incomplete check doesn’t mean the item is fake.'
     case 'failed':
-      return 'One or more checks failed. Do not rely on this record until the discrepancy is explained.'
+      return 'Something in the record didn’t match. Don’t rely on this passport. Ask the seller to explain the failed check.'
     case 'review':
-      return 'A source reported a later spend or conflicting history. Ask the issuer for an up-to-date record.'
+      return 'This history may be out of date or public records disagree. Ask the seller for the latest passport.'
   }
 }
 export const freshness = {
-  observed: 'No later spend was reported. Later changes are still possible.',
-  unknown: 'The latest status is unknown. A more recent record may exist.',
-  superseded: 'The last output was spent. A newer entry may exist.',
-  conflicting: 'The sources disagree about the latest record.'
+  observed: 'We found no sign of a later update. New records can take time to appear.',
+  unknown: 'We couldn’t tell if there’s a newer update.',
+  superseded: 'We found activity after the last entry. A newer passport record may exist.',
+  conflicting: 'The public records disagree about the latest update.'
 }
-export const limit = 'These checks cannot establish physical authenticity, ownership or regulatory compliance.'
+export const limit = 'These checks can’t prove the item is genuine, who owns it or whether it meets legal standards.'
 export function labelDifference(expected: string, entered: string) {
   const actual = Array.from(entered)
   const target = Array.from(expected)
@@ -116,13 +130,16 @@ export function shareSummary(r: Result, saved: boolean) {
       ' · ' +
       (r.network === 'main' ? 'Mainnet' : 'Testnet'),
     '',
-    titles[outcome(r)] + ' · ' + passed + ' of ' + core.length + ' passed',
-    ...core.map(id => descriptions[id][0] + ' — ' + labels[statusOf(r, id)]),
+    titles[outcome(r)] +
+      (passed === core.length && outcome(r) !== 'passed' ? '' : ' · ' + passed + ' of ' + core.length + ' passed'),
+    ...core.map(id => simpleNames[id] + ' — ' + labels[statusOf(r, id)]),
+    ...extraIssues(r).map(check => descriptions[check.name][0] + ' — ' + labels[check.status]),
     '',
     r.entries.length + (r.entries.length === 1 ? ' journey entry' : ' journey entries'),
     ...(r.entries.at(-1)?.op === 'RETIRE' ? ['Last recorded event · Passport retired'] : []),
     freshness[r.report.observations.latestState],
-    'Issuer authority, product claims and physical authenticity remain unverified.'
+    ...(outcome(r) === 'passed' ? [] : [explanation(r)]),
+    'This doesn’t prove the item is genuine, the product details are true or the company had the right to issue the passport.'
   ].join('\n')
 }
 // Only called after verification has established continuity with the previous history.
