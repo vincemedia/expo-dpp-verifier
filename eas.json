@@ -1,0 +1,19 @@
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": {
+    "simulator": {
+      "ios": { "simulator": true },
+      "android": { "buildType": "apk", "withoutCredentials": true }
+    },
+    "preview": {
+      "distribution": "internal",
+      "credentialsSource": "remote",
+      "android": { "buildType": "apk" }
+    },
+    "production": {
+      "credentialsSource": "remote",
+      "autoIncrement": true,
+      "android": { "buildType": "app-bundle" }
+    }
+  }
+}

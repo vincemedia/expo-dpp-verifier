@@ -1,0 +1,29 @@
+# Passcheck privacy
+
+Draft for the release owner to review before publication · 27 December 2026
+
+Passcheck checks public digital product passports. No account, payment, wallet, advertising or analytics service is required.
+
+### Camera, photos and clipboard
+
+The camera reads a QR code on your phone. A supported camera scan starts a public lookup automatically. You can choose a picture instead. Passcheck reads it locally and lets you review the link before checking. It does not send the image to the passport service. Pasting reads the clipboard only when you tap Paste. Text entered to compare serial numbers stays in memory on the device.
+
+### Public checks
+
+A check sends a passport identifier or product and serial numbers to the selected BSV Association index at [Mainnet](https://dpp-overlay.bsvb.net) or [Testnet](https://dpp-overlay-testnet.bsvb.net). Exact ID mode sends the full public ID. Avoid entering private information. The sample also makes live requests.
+
+WhatsOnChain receives block heights, transaction IDs and output references. Chaintracks receives block heights. These services can see your IP address and the timing of requests. The operator of each service controls its own logs. Network observers may be able to link a serial number to a particular item. Scanning does not open a label’s website. Opening a transaction in a browser is a separate choice.
+
+### Saved checks
+
+Passcheck keeps up to 20 results on the device, including saved identifiers, times and, when space allows, public signed transaction data. Pins count towards that limit. The history is not a secure vault. Device backups may include app data depending on the platform and settings. Delete individual results or clear History. That cannot erase public records or copies already shared.
+
+### Offline and sharing
+
+Replaying saved evidence does not contact the verification services. Your document picker may retrieve a file from a cloud provider you select. Imported evidence is not added to History. Shared text includes the recorded product name. A card may include a QR code with a serial number and link. Reports and evidence files contain public identifiers and may contain information about people. Check the preview and destination first.
+
+The app keeps temporary exports in cache for handoff, clears them on report deletion and removes exports older than a day on the next launch. Other apps or recipients can keep their copies.
+
+### Contact
+
+The publisher must provide a monitored privacy contact and a public policy URL before release. Do not send a passport ID or a serial number in a support request unless needed.

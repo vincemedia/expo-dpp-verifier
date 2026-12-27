@@ -17,3 +17,7 @@ ios/
 *.ipa
 coverage/
 src/validators.js
+
+credentials.json
+*.cer
+*.provisionprofile
