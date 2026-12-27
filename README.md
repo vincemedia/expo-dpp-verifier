@@ -176,6 +176,35 @@ The app follows the phone’s light or dark appearance. It also responds to the 
 
 </details>
 
+## When you check again
+
+Pin up to five products from their results. They stay at the top of History. **Check again** compares the signed history with the earlier one. A new entry appears in the journey. **What changed?** shows previous and current values when product details, findings or the last observed status change. A different first entry or truncated history blocks the recheck.
+
+**No newer entry found** means the lookup found no evidence of a later update at that time. A retired passport can still have an intact history. Ask for the current passport before relying on a retired one.
+
+### Choose what to share
+
+| Option | What the recipient gets |
+| --- | --- |
+| Text | The summary shown before sharing. A product name can itself include an identifier. |
+| Image | A dated card. Supported Mainnet links include a QR code with the public item ID. Check the destination first. |
+| JSON report | A readable snapshot of the findings and identifiers. It carries no independent signature. |
+| Evidence file | The transaction evidence and any supplied publisher policy for repeating local checks. This file may disclose additional public data. |
+
+<div align="center">
+<img src="docs/screenshots/share-card.png" width="290" alt="Passcheck image shared from a saved Hearth 10 sample with the check time, QR code and limits">
+</div>
+
+### Repeat a check offline
+
+1. Open a saved result and select **Check saved evidence offline**. If the file was shared with you, choose **Enter link → Open an evidence file** and pick the evidence JSON under 6 MB.
+2. Compare the ID shown with the original label. The file supplies its own ID. Passcheck derives the findings again using the installed rules and public operator keys.
+3. Go online to check block inclusion, public copies, newer activity and current policy. An offline replay leaves History unchanged.
+
+Older reports and large records may lack replay data. Storage favours keeping the dated report over its attached evidence. A live recheck can obtain another copy.
+
+The main consumer screens follow the phone’s English, Dutch, German, French or Spanish locale. English is the fallback. Some detailed guidance, technical findings and exports remain in English. Product data keeps its source language.
+
 ## Run Passcheck locally
 
 This private repository contains the standalone Expo app. It has no application server to deploy, no wallet setup and no secrets to generate. The sample needs internet access to the public services listed below.
@@ -296,13 +325,13 @@ Yes. Open **Advanced options** in the entry form or under **?** and choose **Tes
 
 Passcheck reads QR codes on your device. It does not upload photos or save camera frames. It discards the temporary picker copy after reading it. For a saved image the lookup waits for your confirmation. If the photo has several codes, crop it to one code. Keep the image under 25 megapixels.
 
-The selected public index receives the passport ID or item key. WhatsOnChain receives block heights and transaction references. Both services can see your network address. Opening a transaction in your browser sends its public ID to the explorer on the report’s network.
+The selected public index receives the passport ID or item key. WhatsOnChain receives block heights and transaction references. Chaintracks receives block heights. All three services can see your network address. Opening a transaction in your browser sends its public ID to the explorer on the report’s network.
 
 The serial you type for comparison stays on this screen and is excluded from saved and shared reports. The serial in the public passport ID remains part of the report. An exact match helps rule out a mix-up. It cannot detect a copied label and does not change the five history checks.
 
 Passcheck keeps up to 20 recent reports in local, unencrypted app storage, subject to a size limit. Delete individual results with the bin icon or use **Clear history**. This leaves public records unchanged.
 
-Sharing the full report creates a temporary JSON file in the app cache. Deleting a report removes temporary exports. At startup Passcheck also cleans up exports older than a day. Copies saved by other apps are outside Passcheck’s control.
+Sharing a report, evidence file or card creates a temporary JSON or PNG file in the app cache. Deleting a report removes temporary exports. At startup Passcheck also cleans up exports older than a day. Copies saved by other apps are outside Passcheck’s control.
 
 </details>
 
@@ -331,6 +360,7 @@ flowchart LR
   A["QR, link or exact ID"] --> B["Match the item"]
   B --> C["Check the history on the phone"]
   D["Public index"] -->|"Signed records and policy"| C
+  I["Chaintracks"] -->|"Second block root by height"| C
   E["WhatsOnChain"] -->|"Headers, copies and spend status"| C
   C --> F["Five checks and product journey"]
   C --> G["16 evidence findings"]
@@ -345,7 +375,7 @@ flowchart LR
 | Author signatures | Whether the author signature matches the public key in each entry. |
 | Publisher permission | Whether each countersignature was authorised under the signed publisher policy at the recorded time. |
 | History links | Whether successive records follow the preceding entry under the applicable record rules. |
-| Block inclusion | Whether each supplied proof matches the Merkle root in the public block header returned by the explorer. |
+| Block inclusion | Whether each supplied proof matches the Merkle root at its block height. If both sources respond, their roots must agree. |
 | Transaction copies | Whether the transaction bytes from the index match a second copy from WhatsOnChain. This comparison sits outside the standard findings. |
 
 A passing result also requires the expected subject and valid record encoding. Any failed finding takes precedence. A reported later spend or conflicting observation triggers review. If the latest state is unknown, the historical checks can still pass. No observation proves that a newer entry cannot exist.
@@ -369,7 +399,9 @@ Each header must report the requested block height. If the explorer finds no spe
 <details>
 <summary><strong>What is outside this reader’s scope?</strong></summary>
 
-Passcheck does not retrieve external credential, claim, anchor or private acceptance packages. It has no product profile validator or independent issuer-authority list. These limitations remain visible in the evidence report. The shared JSON describes the observations. It carries no independent signature and lacks the raw evidence needed to replay the entire check.
+Passcheck does not retrieve external credential, claim, anchor or private acceptance packages. During installation, [the profile compiler](scripts/profiles.mjs) generates validators for the public schemas supported by the pinned BSVA package, currently `general@1` and `general@2`. Unknown and retired profiles stay unchecked. A schema match says nothing about the truth of a claim.
+
+Issuer authority requires an independently approved distributor grant. This build ships with no grants. To configure one, the release owner must verify the exact signed ID, issuer identity and genesis public key independently. The public build setting `EXPO_PUBLIC_ISSUER_DIRECTORY` accepts a JSON array with `network` (main or test), `subject`, `name` and `key` (compressed public key) per entry. Never put secrets in public settings or use an issuer name from the passport as proof. Conflicting names for one scope are rejected. Revoking a grant requires updating the installed directory and rechecking saved results.
 
 </details>
 
@@ -377,9 +409,13 @@ Passcheck does not retrieve external credential, claim, anchor or private accept
 
 Users trust the installed native bundle to request the right records, perform the checks and display them accurately. Passcheck has no wallet permissions, grouped grants, keys, signing or payment paths. Neither the app nor an index can move a user’s funds through Passcheck.
 
-The app never submits transactions or decides payment finality. A zero-confirmation entry lacks the block proof required for a passing inclusion check. Passcheck relies on public headers and does not verify the entire header chain or model miner collusion. One explorer supplies both headers and transaction copies. Public services may withhold data, disagree or be unavailable. A cached result records what the phone observed at its displayed time.
+The app never submits transactions or decides payment finality. A zero-confirmation entry lacks the block proof required for a passing inclusion check. Passcheck relies on public headers and does not verify the entire header chain or model miner collusion. WhatsOnChain supplies transaction copies and spend status. The phone compares block roots from WhatsOnChain and Chaintracks. One valid source can cover an outage. A disagreement fails inclusion. Open **Sources and identifiers** for coverage by block height. Public services may withhold data, disagree or be unavailable. A cached result records what the phone observed at its displayed time.
 
 ## Development and QA
+
+[CI workflow](.github/workflows/check.yml) · [Release guide and store copy](docs/release.md) · [Privacy draft](PRIVACY.md)
+
+To exercise a known published testnet history, run `PASSCHECK_TESTNET_PASSPORT="<public link>" npm run test:live`. This adds a second live check that requires all five history checks to pass. Use only a public identifier.
 
 | Command | What it covers |
 | --- | --- |
@@ -409,4 +445,4 @@ The app does not import test fixtures. The npm overrides pin patched versions of
 
 ## Credits and licences
 
-Passcheck adapts the Expo foundation of [BSV Browser](https://github.com/bsv-blockchain/bsv-browser). The icon comes from the BSVA battery demo and the Hearth 10 artwork from the BSVA DPP reference project. Preserve the [licence](LICENSE), [notice](NOTICE), [patent terms](PATENTS) and [asset licence](assets/LICENSE) when redistributing.
+Passcheck has its own Git history, app identity, dependencies and URL scheme. [Standalone tests](tests/standalone.test.ts) guard against accidentally restoring wallet, NFC or browser integrations. Passcheck adapts the Expo foundation of [BSV Browser](https://github.com/bsv-blockchain/bsv-browser). The icon comes from the BSVA battery demo and the Hearth 10 artwork from the BSVA DPP reference project. Preserve the [licence](LICENSE), [notice](NOTICE), [patent terms](PATENTS) and [asset licence](assets/LICENSE) when redistributing.

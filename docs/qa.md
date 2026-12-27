@@ -15,6 +15,7 @@ maestro test e2e/entry.yaml
 maestro test e2e/serial.yaml
 maestro test e2e/links.yaml
 maestro test e2e/sample.yaml
+maestro test e2e/portable.yaml
 maestro test e2e/guidance.yaml
 maestro test e2e/find.yaml
 maestro test e2e/evidence.yaml
@@ -108,3 +109,25 @@ The local BSV guardrail check initially reported one documentation warning, G-34
 | G-26–28, G-30, G-35, G-37–38 | No contracts, state signing or channels. Verification uses the pinned reference library and published evidence fixtures. |
 
 Physical camera hardware and a positive live testnet passport remain untested. The simulations do not establish device performance, physical product authenticity or readiness for store submission.
+
+## Expanded verification and sharing
+
+- The live Hearth 10 result returned three entries and five passing history checks. WhatsOnChain and Chaintracks agreed at both heights. Issuer authority and the retired product schema remain unchecked.
+- The offline suite includes imported evidence, issuer scope, active schema versions, conflicting headers, invalid QR export targets, pin retention, translations and standalone identifiers. The synthetic performance test repeatedly searches, compares and exports a 100-entry report. It measures host-side report handling only. It does not time the network or 100 signed updates on a phone.
+- Android API 36 and the iPhone 17 Pro simulator completed the sample, history, pin and unpin, replay and QR preview flows. iOS rechecked a saved sample. Both opened the native share sheet without sending data. Android also opened a separate JSON file through the system picker. The replay reported limited coverage and did not add a history item.
+- On Android the history test originally sent a Back event when the keyboard was already hidden. Tapping the reset action directly worked with the keyboard visible or hidden. The repeat search and filter flow passed.
+- The Android emulator displayed the home screen in all five locales and returned to the default language. TalkBack was enabled for a keyboard focus smoke test of sharing and back navigation, then restored to its prior setting. The iPhone also launched in French and returned to English. This does not cover the full spoken experience.
+- Six documented item IDs, including the sample, returned no token history on the live testnet index by exact ID and item key. The positive test is available using `PASSCHECK_TESTNET_PASSPORT` and remains open.
+- The installed Android package handled the Passcheck scheme and requested camera, network and vibration permissions. Both native builds used the dedicated Passcheck ID. The upstream copyright attribution, standard Babel preset and formatting settings remain. Expo brings its own DOM support transitively. The reader does not install a browser or wallet interface.
+
+- The first iOS image export had an oversized transparent canvas. Exporting at native display scale produced a 978 × 1155 image with content spanning the canvas. An independent QR decoder recovered the [exact sample URL](https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8) from the [actual exported card](screenshots/share-card.png).
+- The first GitHub Actions run completed TypeScript, unit tests and both platform exports. The updated local suite has 67 passing tests. The production dependency audit and BSV guardrail check returned no findings.
+
+## Remaining human and hardware tests
+
+Use consenting testers, fictional labels and a device running a release build. Do not collect personal serial numbers. Record device, OS, locale, accessibility settings, completion without assistance and any misleading wording.
+
+1. Ask a teen and a nontechnical adult to try the sample independently. Ask what passed, what the app still cannot prove and what they would do if a label differed. A user who believes the QR guarantees a genuine product has found a comprehension problem.
+2. On physical Android and iPhone devices, try camera denial, permission recovery, torch, a small printed code, glare, a gallery image and haptics. Repeat with airplane mode and a saved report.
+3. With VoiceOver and TalkBack, navigate without sight from home to a result, serial comparison, failed finding, sharing preview, back and deletion. Check spoken statuses, reading order, announcements and focus after dismissing each dialog. Also test the largest supported text, dark mode and reduced motion.
+4. Use a confirmed live testnet record and a reviewed issuer grant. Compare the result with a different network, ID and issuer key. Confirm the trusted name never follows the wrong scope. Repeat after grant revocation and an app update.
