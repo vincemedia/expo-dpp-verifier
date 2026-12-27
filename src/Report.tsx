@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { View, Alert, Share, Modal, StyleSheet } from 'react-native'
+import { View, Alert, Share, Modal, StyleSheet, TextInput, Keyboard } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Circle } from 'react-native-svg'
 import { File, Paths } from 'expo-file-system'
@@ -21,6 +21,7 @@ import {
   RefreshCw,
   ShieldCheck,
   PackageOpen,
+  Barcode,
   Trash2,
   ArrowRight,
   History
@@ -216,6 +217,78 @@ export function HistoryPage({
     </Page>
   )
 }
+function LabelCheck({ serial }: { serial: string }) {
+  const c = useColors()
+  const [entered, setEntered] = useState('')
+  const [compared, setCompared] = useState(false)
+  const [focused, focus] = useState(false)
+  const matches = entered === serial
+  const color = matches ? c.success : c.danger
+  const Status = matches ? CircleCheck : CircleX
+  const compare = () => {
+    Keyboard.dismiss()
+    setCompared(Boolean(entered.trim()))
+  }
+  return (
+    <Fold
+      icon={compared ? Status : Barcode}
+      title="Compare with the label"
+      color={compared ? color : c.brand}
+      subtitle={compared ? (matches ? 'Serial numbers match' : 'Serial numbers differ') : undefined}
+    >
+      <T kind="small" color={c.dim}>
+        Enter the serial printed on the product. Include capitals, spaces and leading zeros. This stays on your device.
+      </T>
+      <TextInput
+        testID="label-serial"
+        accessibilityLabel="Serial on the product"
+        placeholder="Serial on the product"
+        placeholderTextColor={c.dim}
+        autoComplete="off"
+        autoCorrect={false}
+        autoCapitalize="none"
+        spellCheck={false}
+        value={entered}
+        onChangeText={value => {
+          setEntered(value)
+          setCompared(false)
+        }}
+        onFocus={() => focus(true)}
+        onBlur={() => focus(false)}
+        returnKeyType="done"
+        onSubmitEditing={compare}
+        style={{
+          fontFamily: 'Mono',
+          fontSize: 16,
+          color: c.ink,
+          borderColor: focused ? c.brand : c.line,
+          borderWidth: 1.5,
+          borderRadius: 12,
+          padding: 14,
+          minHeight: 52
+        }}
+      />
+      {compared ? (
+        <View
+          accessible
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          style={{ ...row, borderRadius: 12, padding: 12, backgroundColor: matches ? c.mint : c.rose }}
+        >
+          <Status size={20} color={color} />
+          <T kind="small" style={grow} color={color}>
+            {matches
+              ? 'The label matches the passport ID. A copied label can also match.'
+              : 'Check the characters again. If they differ, this passport may belong to another item.'}
+          </T>
+        </View>
+      ) : (
+        <Button icon={Barcode} secondary label="Compare serial numbers" disabled={!entered.trim()} onPress={compare} />
+      )}
+    </Fold>
+  )
+}
+
 function Identity({ r }: { r: Result }) {
   const c = useColors(),
     id = identify(r.subject)
@@ -239,6 +312,12 @@ function Identity({ r }: { r: Result }) {
         </View>
       </View>
       <Divider />
+      {id.serial && (
+        <>
+          <LabelCheck serial={id.serial} />
+          <Divider />
+        </>
+      )}
       <Fold icon={PackageOpen} title="Product details">
         <T kind="small" color={c.dim}>
           {r.sample
@@ -416,7 +495,6 @@ export function Report({
           <View style={{ ...row, alignItems: 'flex-start' }}>
             <Info color={c.dim} size={18} />
             <T kind="small" color={c.dim} style={grow}>
-              {identify(r.subject).serial ? 'Compare the serial number with the label. ' : ''}
               These checks leave the issuer’s authority, product data and physical authenticity unverified.
             </T>
           </View>

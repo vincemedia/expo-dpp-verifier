@@ -1,0 +1,31 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- tapOn: "History"
+- tapOn: "Saved report for Hearth 10.*"
+- scrollUntilVisible:
+    element: "Compare with the label"
+- tapOn: "Compare with the label"
+- scrollUntilVisible:
+    element:
+      id: "label-serial"
+- tapOn:
+    id: "label-serial"
+- inputText: "792B7797E3D0"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Compare serial numbers"
+- tapOn: "Compare serial numbers"
+- assertVisible: "Compare with the label, Serial numbers differ"
+- tapOn:
+    id: "label-serial"
+- eraseText: 12
+- inputText: "792B7797E3D8"
+- hideKeyboard
+- tapOn: "Compare serial numbers"
+- assertVisible: "Compare with the label, Serial numbers match"
+- tapOn: "Back"
+- tapOn: "Saved report for Hearth 10.*"
+- scrollUntilVisible:
+    element: "Compare with the label"
+- assertNotVisible: "Compare with the label, Serial numbers match"
