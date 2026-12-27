@@ -11,8 +11,11 @@ export type Rule = {
   hold: string
   extra?: readonly Finding[]
   bothHeaders?: boolean
+  maxAgeMs?: number
 }
 export function definePolicy(rule: Rule) {
+  const maxAge = rule.maxAgeMs ?? 300000
+  if (!Number.isSafeInteger(maxAge) || maxAge < 1) throw RangeError('Invalid policy maximum age')
   const required: Finding[] = [
     ...core,
     'recordEncoding',
@@ -30,11 +33,13 @@ export function definePolicy(rule: Rule) {
       const missing: string[] = required.filter(id => statusOf(r, id) !== 'pass')
       if (!r.issuer || r.issuerRevoked) missing.push('approvedIssuer')
       if (r.network !== 'main' || r.sample) missing.push('production')
+      const age = Date.now() - Date.parse(r.report.checkedAt)
       if (
+        !(age >= 0 && age <= maxAge) ||
         r.offline ||
         saved ||
         r.report.observations.latestState !== 'observed' ||
-        r.trustSources?.some(s => s.status !== 'current')
+        r.trustSources?.some(s => s.status !== 'current' || !s.expiresAt || !(Date.parse(s.expiresAt) > Date.now()))
       )
         missing.push('freshEvidence')
       if (r.entries.at(-1)?.op === 'RETIRE') missing.push('activePassport')
@@ -45,28 +50,27 @@ export function definePolicy(rule: Rule) {
         missing.push('twoHeaderSources')
       const blocked = advice.severity === 'failed'
       const ready = !blocked && !missing.length && outcome(r) === 'passed'
-      const title = blocked
-        ? advice.title
-        : ready
-          ? 'Required checks passed'
-          : advice.severity === 'review' &&
-              ![
-                'No serial to compare',
-                'Model only',
-                'Check the batch',
-                'Batch numbers match',
-                'Check the item'
-              ].includes(advice.title)
-            ? advice.title
-            : missing.includes('scope')
-              ? 'Different passport needed'
-              : missing.includes('checkDigit')
-                ? 'Check the product code'
-                : missing.includes('freshEvidence')
-                  ? 'Check again online'
-                  : missing.includes('label')
-                    ? 'Compare the label'
-                    : 'Review needed'
+      function decisionTitle() {
+        if (blocked) return advice.title
+        if (ready) return 'Required checks passed'
+        if (
+          r.entries.at(-1)?.op === 'RETIRE' ||
+          outcome(r) !== 'passed' ||
+          r.report.observations.latestState !== 'observed' ||
+          r.network === 'test' ||
+          !r.issuer ||
+          statusOf(r, 'issuerAuthority') !== 'pass' ||
+          statusOf(r, 'schema') !== 'pass'
+        )
+          return advice.title
+        if (missing.includes('production')) return 'Sample only'
+        if (missing.includes('scope')) return 'Different passport needed'
+        if (missing.includes('checkDigit')) return 'Check the product code'
+        if (missing.includes('freshEvidence')) return 'Check again online'
+        if (missing.includes('label')) return 'Compare the label'
+        return 'Review needed'
+      }
+      const title = decisionTitle()
       return {
         severity: blocked ? ('failed' as const) : ready ? ('passed' as const) : ('review' as const),
         title,

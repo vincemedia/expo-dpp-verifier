@@ -212,6 +212,7 @@ function Reader() {
           text: t('Delete'),
           style: 'destructive',
           onPress: () => {
+            verifier.clearCache()
             pruneExports(true)
             void store(r ? historyRef.current.filter(i => !sameProduct(i, r)) : [])
             if (screen === 'report') {

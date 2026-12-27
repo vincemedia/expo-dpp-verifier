@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      - run: npm run test:packages
+      - run: npm run build:web
       - run: npm run issuer:setup
       - run: npm run issuer:test
       - run: npx expo export --platform android --output-dir dist/android

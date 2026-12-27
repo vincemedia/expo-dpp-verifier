@@ -216,9 +216,10 @@ export function recheckSummary(previous: Result, current: Result) {
     updates.push(freshness[current.report.observations.latestState])
   return updates.join(' ')
 }
-export function exportReport(r: Result, saved: boolean) {
+export function exportReport(r: Result, saved: boolean, purpose?: Purpose, comparison: Comparison = 'unchecked') {
   return {
     application: 'Passcheck',
+    localGuidance: purpose ? { purpose, comparison, ...guidance(r, purpose, comparison, saved) } : undefined,
     protocol: '@bsv/dpp-protocol 0.3.0-beta.14',
     network: r.network,
     view: saved ? 'saved' : 'live',

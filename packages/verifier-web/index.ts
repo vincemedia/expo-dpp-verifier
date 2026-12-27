@@ -153,7 +153,7 @@ function show(r: Result) {
   }
   add(evidence, 'button', 'Download report').onclick = () => {
     const url = URL.createObjectURL(
-      new Blob([JSON.stringify(exportReport(r, false), null, 2)], { type: 'application/json' })
+      new Blob([JSON.stringify(exportReport(r, false, purpose, comparison), null, 2)], { type: 'application/json' })
     )
     const a = document.createElement('a')
     a.href = url

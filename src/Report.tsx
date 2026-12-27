@@ -226,9 +226,13 @@ export function pruneExports(all = false) {
     // The OS may already have evicted a temporary file.
   }
 }
-async function shareReport(r: Result, saved: boolean, portable = false) {
+async function shareReport(r: Result, saved: boolean, portable = false, purpose?: Purpose, comparison?: Comparison) {
   try {
-    const contents = JSON.stringify(portable ? r.bundle : exportReport(r, saved), null, portable ? undefined : 2)
+    const contents = JSON.stringify(
+      portable ? r.bundle : exportReport(r, saved, purpose, comparison),
+      null,
+      portable ? undefined : 2
+    )
     if (!(await Sharing.isAvailableAsync())) {
       await Share.share({ message: contents })
       return
@@ -1027,7 +1031,7 @@ export function Report({
   const retired = r.entries.at(-1)?.op === 'RETIRE'
   const passedHistory = outcome(r) === 'passed'
   const showScore = passed !== core.length || passedHistory
-  const share = () => shareReport(r, saved)
+  const share = () => shareReport(r, saved, false, purpose, comparison)
   const summaryText = shareSummary(r, saved, comparison, purpose)
   const summary = async () => {
     try {
@@ -1047,7 +1051,7 @@ export function Report({
         <CopyButton label="Copy summary" confirmation="Summary copied" value={summaryText} />
       </Fold>
       <Divider />
-      <ShareCard r={r} saved={saved} comparison={comparison} />
+      <ShareCard purpose={purpose} r={r} saved={saved} comparison={comparison} />
       <Divider />
       <Fold icon={FileText} title="Share the full report">
         <T kind="small" color={c.dim}>

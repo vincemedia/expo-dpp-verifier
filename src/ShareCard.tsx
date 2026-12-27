@@ -6,14 +6,31 @@ import * as Sharing from 'expo-sharing'
 import { QrCode, Share2 } from 'lucide-react-native'
 import { Button, Fold, T, Value } from './ui'
 import { passportCode } from './card'
-import { assess, type Comparison } from './assessment'
+import type { Comparison } from './assessment'
+import { guidance, type Purpose } from './policies'
+import { scopeOf } from './identity'
 import { titles } from './findings'
 import { outcome, type Result } from './verify'
-export function ShareCard({ r, saved, comparison }: { r: Result; saved: boolean; comparison: Comparison }) {
+export function ShareCard({
+  r,
+  saved,
+  comparison,
+  purpose
+}: {
+  purpose: Purpose
+  r: Result
+  saved: boolean
+  comparison: Comparison
+}) {
   const ref = useRef<Svg>(null)
   const code = useMemo(() => passportCode(r), [r])
-  const { severity, title } = assess(r, comparison)
-  const status = comparison === 'mismatch' ? 'Serial numbers differ' : title
+  const { severity, title } = guidance(r, purpose, comparison, saved)
+  const status =
+    comparison === 'mismatch'
+      ? scopeOf(r.subject) === 'batch'
+        ? 'Batch numbers differ'
+        : 'Serial numbers differ'
+      : title
   const color = severity === 'failed' ? '#ffaba3' : severity === 'passed' ? '#75f0d1' : '#ffce87'
   const height = code ? 425 : 246
   const share = async () => {

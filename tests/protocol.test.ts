@@ -805,6 +805,8 @@ test('workflows never override failures and apply scope and freshness independen
   r.subject = 'https://maker.example/01/09522156492290/10/LOT'
   assert.equal(policies.receiving.evaluate(r, 'match').severity, 'passed')
   assert.equal(policies.receiving.evaluate(r, 'match', true).severity, 'review')
+  const old = { ...r, report: { ...r.report, checkedAt: '2000-01-01T00:00:00.000Z' } }
+  assert.ok(policies.receiving.evaluate(old, 'match').missing.includes('freshEvidence'))
   assert.equal(policies.repair.evaluate(r, 'match').severity, 'review')
   assert.equal(policies.recycling.evaluate(r).severity, 'passed')
   assert.equal(policies.compliance.evaluate(r).severity, 'review')

@@ -1,0 +1,22 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Saved report for Hearth 10.*"
+    timeout: 60000
+- tapOn: "Saved report for Hearth 10.*"
+- extendedWaitUntil:
+    visible: "History checks passed.*"
+    timeout: 60000
+- scroll
+- assertVisible: "Checking for.*"
+- tapOn: "Checking for.*"
+- tapOn: "Warehouse receiving"
+- swipe:
+    direction: DOWN
+- assertVisible: "Hold this delivery.*"
+- assertVisible: "Issuer unconfirmed"
+- tapOn: "Compare serial numbers"
+- tapOn: "Try a mismatch"
+- tapOn: "Done"
+- assertVisible: "Check the label again"
