@@ -5,19 +5,12 @@ import { StatusBar } from 'expo-status-bar'
 import { getLinkingURL, clearInitialURL } from 'expo-linking'
 import { useFonts } from 'expo-font'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import {
-  ArrowRight,
-  CircleAlert,
-  FileQuestion,
-  RefreshCw,
-  WifiOff,
-  ScanLine,
-  Keyboard as Keys
-} from 'lucide-react-native'
+import { ArrowRight, Link2, RefreshCw, ScanLine, Keyboard as Keys } from 'lucide-react-native'
+import { EmptyState } from './src/EmptyState'
 import { Checking } from './src/Checking'
 import { Home, Manual, Scan, About } from './src/Start'
 import { HistoryPage, PastRow, Report, pruneExports } from './src/Report'
-import { Page, T, Panel, Header, Tap, Button, useColors, row, grow, fonts } from './src/ui'
+import { Page, T, Panel, Header, Tap, Fold, Button, useColors, row, grow, fonts } from './src/ui'
 import { InputError, EvidenceError, incomingLink, SAMPLE, type Network } from './src/identity'
 import { connections, SourceError, NotFound } from './src/sources'
 import { verify, type Result } from './src/verify'
@@ -40,6 +33,7 @@ function Reader() {
     [comparison, setComparison] = useState<Result>(),
     [error, setError] = useState<unknown>(),
     [stage, step] = useState({ label: 'Finding the passport', n: 0, retrying: false })
+  const scanOrigin = useRef<'history' | 'home'>('home')
   const cancelTo = useRef<Route>('home'),
     from = useRef<Route>('home'),
     active = useRef<AbortController | null>(null),
@@ -105,7 +99,8 @@ function Reader() {
     if (screen === 'checking') {
       active.current?.abort()
       show(cancelTo.current)
-    } else if (screen === 'report') show(from.current)
+    } else if (screen === 'scan') show(scanOrigin.current)
+    else if (screen === 'report') show(from.current)
     else if (screen === 'error' && request.current.previous) show('report')
     else home()
   }
@@ -118,7 +113,7 @@ function Reader() {
     return () => subscription.remove()
   }, [screen])
   const check = async (text: string, net: Network, exact = false, previous?: Result) => {
-    if (screen !== 'error') cancelTo.current = screen === 'report' || screen === 'manual' ? screen : 'home'
+    if (screen !== 'error') cancelTo.current = screen === 'scan' ? scanOrigin.current : screen
     Keyboard.dismiss()
     active.current?.abort()
     const controller = new AbortController()
@@ -143,7 +138,7 @@ function Reader() {
       setResult(r)
       setSaved(false)
       setComparison(previous)
-      if (!previous) from.current = 'home'
+      if (!previous) from.current = cancelTo.current === 'history' ? 'history' : 'home'
       show('report')
       if (historyRef.current.some(item => keepPrevious(item, r))) return
       try {
@@ -196,7 +191,11 @@ function Reader() {
     change(request.current.network)
     show('manual')
   }
-  const scan = () => show('scan')
+  const scan = () => {
+    scanOrigin.current = screen === 'history' ? 'history' : 'home'
+    show('scan')
+  }
+  const sample = () => check(SAMPLE, 'main')
   const list = () => {
     setQuery('')
     setFilter('all')
@@ -214,7 +213,7 @@ function Reader() {
             scan,
             history: list,
             info: () => show('about'),
-            sample: () => check(SAMPLE, 'main')
+            sample
           }}
           network={network}
         >
@@ -259,7 +258,9 @@ function Reader() {
     case 'about':
       return <About {...args} />
     case 'history':
-      return <HistoryPage {...{ back, items: history, open, remove, query, setQuery, filter, setFilter }} />
+      return (
+        <HistoryPage {...{ back, items: history, scan, sample, open, remove, query, setQuery, filter, setFilter }} />
+      )
     case 'report':
       return result ? (
         <Report
@@ -290,32 +291,32 @@ function Reader() {
             : blocked
               ? 'Check blocked'
               : 'Check interrupted'
-      const Icon = offline ? WifiOff : absent ? FileQuestion : CircleAlert
+      const retry = !bad && !absent && !blocked
+      const edit = { label: 'Edit link or network', icon: Keys, onPress: retryManual }
       const { network: net, text, exact } = request.current
       const previous = request.current.previous
         ? history.find(r => r.network === net && r.subject === request.current.previous?.subject)
         : savedFor(history, text, net, exact)
       return (
         <Page header={<Header title="Check result" back={back} />}>
-          <Panel style={{ gap: 15, paddingVertical: 23 }}>
-            <Icon size={34} color={blocked ? c.danger : c.warning} />
-            <T kind="tag" color={c.dim}>
-              {net === 'main' ? 'PASSPORT CHECK' : 'TEST MODE'}
-            </T>
-            <T kind="title">{title}</T>
-            <T color={c.dim}>
-              {offline || absent || bad || blocked
-                ? error.message
-                : 'Passcheck couldn’t read the full history. Try again or ask the seller for the passport link.'}
-            </T>
-            {!bad && (
-              <T kind="mono" lines={4}>
-                {request.current.text}
-              </T>
-            )}
+          <View style={{ flexGrow: 1, justifyContent: 'center', gap: 16 }}>
+            <EmptyState
+              scene={offline ? 'offline' : absent ? 'search' : 'warning'}
+              title={title}
+              body={
+                (net === 'test' ? 'Test mode is on. ' : '') +
+                (offline || absent || bad || blocked
+                  ? error.message
+                  : 'Passcheck couldn’t read the full history. Try again or ask the seller for the passport link.')
+              }
+              primary={retry ? { label: 'Try again', onPress: again, icon: RefreshCw } : edit}
+            >
+              {retry && <Button secondary {...edit} />}
+              <Button secondary label="Scan another code" icon={ScanLine} onPress={scan} />
+            </EmptyState>
             {previous && (offline || absent || request.current.previous) && (
-              <>
-                <T kind="label">Last saved report</T>
+              <Panel>
+                <T kind="label">Open your last saved report</T>
                 <PastRow
                   r={previous}
                   open={() => {
@@ -324,12 +325,16 @@ function Reader() {
                     from.current = request.current.previous ? origin : 'home'
                   }}
                 />
-              </>
+              </Panel>
             )}
-          </Panel>
-          {!bad && !absent && !blocked && <Button label="Try again" onPress={again} icon={RefreshCw} />}
-          <Button secondary={!bad && !absent} label="Edit link or network" icon={Keys} onPress={retryManual} />
-          <Button secondary label="Scan another code" icon={ScanLine} onPress={scan} />
+            {!bad && (
+              <Fold icon={Link2} title={exact ? 'Passport ID you checked' : 'Link you checked'}>
+                <T kind="mono" selectable>
+                  {text}
+                </T>
+              </Fold>
+            )}
+          </View>
         </Page>
       )
     }

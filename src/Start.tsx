@@ -43,6 +43,7 @@ import {
   Divider,
   Fold
 } from './ui'
+import { EmptyState } from './EmptyState'
 import { PassportArt } from './PassportArt'
 import { choosePassportPhoto } from './photo'
 import { savedFor } from './history'
@@ -164,8 +165,8 @@ export function Home({
             <View style={{ flexBasis: 'auto', flexGrow: 1, flexShrink: 1 }}>
               <Button
                 secondary
-                label={picking ? 'Reading…' : 'Use photo'}
-                accessibilityLabel="Choose a photo or screenshot"
+                label={picking ? 'Reading…' : photoError ? 'Try another photo' : 'Use photo'}
+                accessibilityLabel={photoError ? 'Try another photo' : 'Choose a photo or screenshot'}
                 disabled={picking}
                 onPress={choose}
                 icon={Photo}
@@ -467,12 +468,12 @@ export function Scan({
   const c = useColors(),
     [permission, ask, refresh] = useCameraPermissions(),
     [torch, light] = useState(false),
-    [error, setError] = useState(''),
+    [error, setError] = useState<'camera' | 'code'>(),
     held = useRef(false),
     camera = useRef<CameraView>(null)
   const unavailable = () => {
     light(false)
-    setError('The rear camera is unavailable. Choose a photo or paste a link instead.')
+    setError('camera')
   }
   const { picking, choose: pick, photoError, clearPhotoError } = usePhoto(review)
   const choose = async () => {
@@ -506,13 +507,74 @@ export function Scan({
     light(false)
     try {
       check(parseInput(data).requested, network)
-    } catch (e) {
-      setError(
-        e instanceof InputError
-          ? 'This QR code isn’t a supported passport link. No data was sent.'
-          : 'Could not read this label.'
-      )
+    } catch {
+      setError('code')
     }
+  }
+  const photoAction = {
+    icon: Photo,
+    label: photoError ? 'Choose another photo' : 'Choose a photo or screenshot',
+    onPress: choose
+  }
+  const linkAction = { icon: Keyboard, label: 'Paste or type a link', onPress: paste }
+  if (!picking && permission && (!permission.granted || error || photoError)) {
+    const retry = {
+      icon: ScanLine,
+      label: 'Scan again',
+      onPress: () => {
+        held.current = false
+        clearPhotoError()
+        setError(undefined)
+      }
+    }
+    const access = {
+      icon: Camera,
+      label: permission.canAskAgain ? 'Allow camera access' : 'Open settings',
+      onPress: () => {
+        if (permission.canAskAgain) void ask().catch(unavailable)
+        else void Linking.openSettings().catch(unavailable)
+      }
+    }
+    const useImage = !!photoError || error === 'camera'
+    const title = photoError
+      ? 'Photo not recognised'
+      : error === 'camera'
+        ? 'Camera unavailable'
+        : error === 'code'
+          ? 'No passport in this code'
+          : 'Scan a product label'
+    const body =
+      photoError ||
+      (error === 'camera'
+        ? 'Try a photo of the QR code or paste the passport link. You can check a product without a camera.'
+        : error === 'code'
+          ? 'Look for a QR code marked “Product passport” or “DPP”. No data was sent.'
+          : permission.canAskAgain
+            ? 'Allow camera access to read the QR code. Camera images stay on your phone.'
+            : 'Turn on camera access for Passcheck in Settings, or choose a photo instead.')
+    return (
+      <Page header={<Header title="Scan QR code" back={back} />}>
+        <View style={{ flexGrow: 1, justifyContent: 'center' }}>
+          <EmptyState
+            scene={useImage ? 'photo' : 'scan'}
+            title={title}
+            body={body}
+            primary={useImage ? photoAction : error ? retry : access}
+          >
+            {!useImage && <Button secondary {...photoAction} />}
+            <Button secondary {...linkAction} />
+            {useImage && (
+              <Tap label={retry.label} onPress={retry.onPress} style={{ ...row, gap: 7 }}>
+                <ScanLine color={c.brand} size={19} />
+                <T kind="label" color={c.brand}>
+                  {retry.label}
+                </T>
+              </Tap>
+            )}
+          </EmptyState>
+        </View>
+      </Page>
+    )
   }
   return (
     <Page header={<Header title="Scan QR code" back={back} />}>
@@ -523,7 +585,7 @@ export function Scan({
         </Panel>
       ) : !permission ? (
         <ActivityIndicator color={c.brand} />
-      ) : permission.granted && !error && !photoError ? (
+      ) : (
         <>
           <View style={{ aspectRatio: 1, overflow: 'hidden', borderRadius: 24, backgroundColor: '#101224' }}>
             <CameraView
@@ -570,39 +632,9 @@ export function Scan({
             onPress={() => light(!torch)}
           />
         </>
-      ) : (
-        <Panel style={{ gap: 16, paddingVertical: 24 }}>
-          {photoError ? <Photo size={36} color={c.brand} /> : <Camera size={36} color={c.brand} />}
-          <T kind="heading">{photoError ? 'Photo not recognised' : error ? 'Scan interrupted' : 'Camera access'}</T>
-          <T color={c.dim}>
-            {photoError ||
-              error ||
-              'Allow camera access to scan a product label. Photos stay on your phone. You can also paste a link below.'}
-          </T>
-          {error || photoError ? (
-            <Button
-              label="Scan again"
-              icon={ScanLine}
-              onPress={() => {
-                held.current = false
-                clearPhotoError()
-                setError('')
-              }}
-            />
-          ) : (
-            <Button
-              icon={Camera}
-              label={permission.canAskAgain ? 'Allow camera access' : 'Open settings'}
-              onPress={() => {
-                if (permission.canAskAgain) void ask().catch(unavailable)
-                else void Linking.openSettings().catch(unavailable)
-              }}
-            />
-          )}
-        </Panel>
       )}
-      <Button icon={Photo} secondary label="Choose a photo or screenshot" disabled={picking} onPress={choose} />
-      <Button icon={Keyboard} secondary label="Paste or type a link" disabled={picking} onPress={paste} />
+      <Button secondary {...photoAction} disabled={picking} />
+      <Button secondary {...linkAction} disabled={picking} />
     </Page>
   )
 }

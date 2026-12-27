@@ -1,0 +1,17 @@
+appId: com.vincemedia.dppverifier
+---
+# Run on a fresh install or immediately after the history flow.
+- launchApp
+- tapOn: "History"
+- assertVisible: "No checks yet"
+- tapOn: "Scan QR code"
+- assertVisible: "Choose a photo or screenshot"
+- tapOn: "Back"
+- assertVisible: "No checks yet"
+- tapOn:
+    text: "Try the Hearth 10 sample"
+    waitToSettleTimeoutMs: 100
+- tapOn:
+    text: "Cancel check"
+    waitToSettleTimeoutMs: 100
+- assertVisible: "No checks yet"

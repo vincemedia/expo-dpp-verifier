@@ -10,7 +10,11 @@ appId: com.vincemedia.dppverifier
 - inputText: "nomatchxyz"
 - assertVisible: "No matching reports"
 - assertNotVisible: "Clear history"
-- tapOn: "Clear search"
+- hideKeyboard
+- tapOn: "Show all reports"
+- assertVisible: "Clear history"
+- assertNotVisible: "Clear search"
+- tapOn: "Passed reports, .*"
 - tapOn:
     id: "history-search"
 - inputText: "e3d8"

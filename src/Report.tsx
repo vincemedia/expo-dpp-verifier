@@ -26,11 +26,13 @@ import {
   Search,
   ExternalLink,
   Trash2,
-  ArrowRight,
+  ScanLine,
+  Play,
   type LucideIcon,
   History
 } from 'lucide-react-native'
 import { identify } from './identity'
+import { EmptyState } from './EmptyState'
 import { filterHistory, type HistoryFilter } from './history'
 import {
   labelDifference,
@@ -288,6 +290,8 @@ function FilterChip({
 const historyLabels = { all: 'All', passed: 'Passed', failed: 'Failed', partial: 'Incomplete', review: 'Review needed' }
 export function HistoryPage({
   items,
+  scan,
+  sample,
   query,
   setQuery,
   filter,
@@ -297,6 +301,8 @@ export function HistoryPage({
   back
 }: {
   items: Result[]
+  scan: () => void
+  sample: () => void
   query: string
   setQuery: (value: string) => void
   filter: HistoryFilter
@@ -309,6 +315,7 @@ export function HistoryPage({
   const { visible, counts } = filterHistory(items, query, filter)
   const filtered = !!query.trim() || filter !== 'all'
   const reset = () => {
+    Keyboard.dismiss()
     setQuery('')
     setFilter('all')
   }
@@ -382,15 +389,28 @@ export function HistoryPage({
               ))}
             </Panel>
           ) : (
-            <Panel>
-              <T kind="heading">No matching reports</T>
-              <T color={c.dim}>
-                {counts.all
-                  ? 'Choose another result or select All to see every match.'
-                  : 'Try a shorter part of the name, serial number or transaction ID.'}
-              </T>
-              <Button icon={History} secondary label="Show all reports" onPress={reset} />
-            </Panel>
+            <EmptyState
+              scene="search"
+              compact={focused}
+              title="No matching reports"
+              body={
+                counts.all
+                  ? 'Your filter is hiding results. Remove it to see the matches.'
+                  : 'Try part of the name or the last few digits of the serial number.'
+              }
+              primary={
+                counts.all && query.trim()
+                  ? {
+                      icon: ListFilter,
+                      label: 'Remove filter',
+                      onPress: () => {
+                        Keyboard.dismiss()
+                        setFilter('all')
+                      }
+                    }
+                  : { icon: History, label: 'Show all reports', onPress: reset }
+              }
+            />
           )}
           {!filtered && (
             <Tap label="Clear history" style={row} onPress={() => remove()}>
@@ -400,12 +420,16 @@ export function HistoryPage({
           )}
         </>
       ) : (
-        <Panel style={{ paddingVertical: 28 }}>
-          <History size={36} color={c.brand} />
-          <T kind="heading">No checks yet</T>
-          <T color={c.dim}>Your last 20 reports will appear here. You can read them offline.</T>
-          <Button label="Check a passport" icon={ArrowRight} onPress={back} />
-        </Panel>
+        <View style={{ flexGrow: 1, justifyContent: 'center', paddingBottom: 30 }}>
+          <EmptyState
+            scene="history"
+            title="No checks yet"
+            body="Scan your first product label. Your last 20 reports stay on this phone so you can read them offline."
+            primary={{ label: 'Scan QR code', icon: ScanLine, onPress: scan }}
+          >
+            <Button secondary label="Try the Hearth 10 sample" icon={Play} onPress={sample} />
+          </EmptyState>
+        </View>
       )}
     </Page>
   )
