@@ -13,7 +13,7 @@ import { Draft } from './src/DraftPreview'
 import { Checking } from './src/Checking'
 import { Home, Manual, Scan, About } from './src/Start'
 import { HistoryPage, PastRow, Report, pruneExports } from './src/Report'
-import { Page, T, Panel, Header, Tap, Fold, Button, useColors, row, grow, fonts } from './src/ui'
+import { Page, T, Panel, Divider, Header, Tap, Fold, Button, useColors, row, grow, fonts } from './src/ui'
 import { InputError, EvidenceError, incomingLink, SIGNED_SAMPLE, type Network } from './src/identity'
 import { connections, SourceError, NotFound } from './src/sources'
 import * as Haptics from 'expo-haptics'
@@ -265,8 +265,11 @@ function Reader() {
                 </Tap>
               </View>
               <Panel style={{ paddingVertical: 6 }}>
-                {history.slice(0, 2).map(r => (
-                  <PastRow key={r.network + r.subject} r={r} open={() => open(r)} />
+                {history.slice(0, 2).map((r, i) => (
+                  <React.Fragment key={r.network + r.subject}>
+                    {i > 0 && <Divider />}
+                    <PastRow r={r} open={() => open(r)} />
+                  </React.Fragment>
                 ))}
               </Panel>
             </View>

@@ -6,35 +6,16 @@ import { t } from './locale'
 import { identify } from './identity'
 import type { Result } from './verify'
 type Product = Pick<Result, 'name' | 'facts' | 'sample' | 'subject'>
-export function ProductFields({ facts, compact }: { facts: Product['facts']; compact?: boolean }) {
-  const c = useColors()
-  const { fontScale, width } = useWindowDimensions()
-  const stack = fontScale > 1.3 || width < 360
-  return (
-    <>
-      {facts.map(([key, value]) => (
-        <View key={key} style={stack ? { gap: 2 } : { ...row, alignItems: 'flex-start' }}>
-          <T color={c.dim} kind="small" style={stack ? undefined : { width: '38%' }}>
-            {key}
-          </T>
-          <T raw kind="small" lines={compact ? 3 : undefined} style={{ ...(!stack && grow), fontFamily: 'Strong' }}>
-            {value}
-          </T>
-        </View>
-      ))}
-    </>
-  )
-}
 export function ProductHeading({ product, tag }: { product: Product; tag: string }) {
   const c = useColors()
   const { fontScale, width } = useWindowDimensions()
   const serial = identify(product.subject).serial
-  const size = width < 365 || fontScale > 1.15 ? 58 : 76
+  const size = width < 365 || fontScale > 1.15 ? 52 : 66
   return (
     <View style={row}>
       {product.sample ? <ProductImage size={size} /> : <ProductArt r={product} size={size} />}
       <View style={{ ...grow, gap: 3 }}>
-        <T kind="tag" color={product.sample ? c.sample : c.brand}>
+        <T kind="tag" color={tag === 'TEST PASSPORT' ? c.warning : c.dim}>
           {product.sample ? 'FICTIONAL SAMPLE' : tag}
         </T>
         <T kind="heading" raw lines={3}>

@@ -7,6 +7,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera'
 import * as Clipboard from 'expo-clipboard'
 import {
   ScanLine,
+  CirclePlay,
   Image as Photo,
   ClipboardPaste,
   CircleX,
@@ -190,40 +191,29 @@ export function Home({
           </Tap>
         )}
       </View>
-      <View style={{ gap: 10, marginTop: 6 }}>
-        <T kind="heading">Try a sample</T>
-        <Tap
-          label="Check Hearth 10 sample, fictional home battery"
-          onPress={actions.sample}
-          style={{ ...row, padding: 14, borderRadius: 20, backgroundColor: c.card }}
-        >
-          {fontScale <= 1.65 && <ProductImage size={74} />}
-          <View style={{ ...grow, gap: 2 }}>
-            <View
-              style={{
-                alignSelf: 'flex-start',
-                borderRadius: 6,
-                backgroundColor: c.sampleTint,
-                paddingHorizontal: 7,
-                paddingVertical: 3
-              }}
-            >
-              <T kind="tag" color={c.sample}>
-                {network === 'test' ? 'SAMPLE · MAINNET' : 'SAMPLE'}
-              </T>
-            </View>
-            <T kind="heading" style={{ fontSize: 20 }}>
-              Hearth 10
-            </T>
+      {children}
+      <Tap
+        label="Check Hearth 10 sample, fictional home battery"
+        onPress={actions.sample}
+        style={
+          returning
+            ? { ...row, alignSelf: 'center', paddingHorizontal: 10, gap: 8 }
+            : { ...row, padding: 14, borderRadius: 18, backgroundColor: c.card }
+        }
+      >
+        {returning ? <CirclePlay size={19} color={c.dim} /> : fontScale <= 1.65 && <ProductImage size={54} />}
+        <View style={returning ? { flexShrink: 1 } : { ...grow, gap: 2 }}>
+          <T kind={returning ? 'small' : 'label'} color={returning ? c.dim : c.ink}>
+            Try the Hearth 10 sample
+          </T>
+          {(!returning || network === 'test') && (
             <T color={c.dim} kind="small">
-              Fictional home battery
+              {network === 'test' ? 'SAMPLE · MAINNET' : 'Fictional home battery'}
             </T>
-          </View>
-          <View style={{ padding: 10, borderRadius: 30, backgroundColor: c.ice }}>
-            <ArrowRight size={20} color={c.brand} />
-          </View>
-        </Tap>
-      </View>
+          )}
+        </View>
+        {!returning && <ArrowRight size={20} color={c.dim} />}
+      </Tap>
       {!returning && (
         <Panel>
           <Fold icon={FileSearch} title="Guide me through the sample">
@@ -245,14 +235,6 @@ export function Home({
           </Fold>
         </Panel>
       )}
-      {children}
-      <Tap label="How Passcheck works" onPress={actions.info} style={{ ...row, gap: 7, marginTop: 'auto' }}>
-        <ShieldCheck color={c.dim} size={17} />
-        <T kind="small" style={{ flexShrink: 1 }} color={c.dim}>
-          How Passcheck works
-        </T>
-        <ChevronRight size={15} color={c.dim} />
-      </Tap>
     </Page>
   )
 }
@@ -350,7 +332,7 @@ export function Manual({
       header={<Header title={exact ? 'Enter a passport ID' : 'Enter a link'} back={back} />}
       footer={<Button label="Check passport" disabled={!text.trim()} icon={FileSearch} onPress={submit} />}
     >
-      <T color={c.dim}>
+      <T kind="small" color={c.dim}>
         {exact
           ? 'Only enter a public passport ID. Passcheck sends the whole ID to the passport service.'
           : 'Use the full passport link from the product label. A store page won’t work.'}
@@ -415,8 +397,8 @@ export function Manual({
           </View>
         )}
         {!error && preview?.serial && (
-          <View style={{ ...row, backgroundColor: c.ice, padding: 12, borderRadius: 12 }}>
-            <Barcode size={22} color={c.brand} />
+          <View style={{ ...row, paddingVertical: 5 }}>
+            <Barcode size={22} color={c.dim} />
             <View style={grow}>
               <T kind="caption" color={c.dim}>
                 Serial number in this link
@@ -479,8 +461,7 @@ export function Manual({
             </T>
           </Tap>
         </Fold>
-      </Panel>
-      <Panel>
+        <Divider />
         <Offline />
       </Panel>
       <Tap onPress={() => check(SIGNED_SAMPLE, 'main')} label="Try the Hearth 10 sample" style={{ ...row, gap: 5 }}>

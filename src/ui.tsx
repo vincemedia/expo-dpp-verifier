@@ -47,8 +47,6 @@ export const useColors = () =>
         rose: '#432334',
         warning: '#FFCB79',
         cream: '#392F20',
-        sample: '#FF98CE',
-        sampleTint: '#41243F',
         bright: '#2F49D6'
       }
     : {
@@ -66,8 +64,6 @@ export const useColors = () =>
         rose: '#FDE5E9',
         warning: '#925009',
         cream: '#FFF0D5',
-        sample: '#AF166A',
-        sampleTint: '#FCE6F2',
         bright: '#2144ED'
       }
 export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 12 }
@@ -176,7 +172,7 @@ export function Button({
   secondary = false
 }: { icon: LucideIcon; secondary?: boolean; accessibilityLabel?: string } & Action) {
   const c = useColors(),
-    color = secondary ? c.brand : '#FFF'
+    color = secondary ? c.ink : '#FFF'
   return (
     <Tap
       {...{ onPress, disabled }}
@@ -381,7 +377,7 @@ export function Fold({
         onPress={() => set(!show)}
         style={{ ...row, minHeight: 53, paddingVertical: 8 }}
       >
-        {leading ?? <Icon size={21} color={color ?? c.brand} strokeWidth={1.9} />}
+        {leading ?? <Icon size={21} color={color ?? c.dim} strokeWidth={1.85} />}
         <View style={grow}>
           <T raw={rawTitle} kind="label">
             {title}
@@ -434,7 +430,7 @@ export function CopyButton({
   if (!compact) return <Button secondary icon={Icon} label={copied ? confirmation : label} onPress={copy} />
   return (
     <Tap label={label} style={{ width: 46, alignItems: 'center' }} onPress={copy}>
-      <Icon size={18} color={copied ? c.success : c.brand} />
+      <Icon size={18} color={copied ? c.success : c.dim} />
     </Tap>
   )
 }

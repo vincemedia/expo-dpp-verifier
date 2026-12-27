@@ -1,18 +1,7 @@
 import React, { useState } from 'react'
-import {
-  AccessibilityInfo,
-  Animated,
-  View,
-  Alert,
-  Share,
-  Modal,
-  StyleSheet,
-  TextInput,
-  Keyboard,
-  Linking
-} from 'react-native'
+import { AccessibilityInfo, Animated, View, Alert, Share, Modal, TextInput, Keyboard, Linking } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import Svg, { Circle } from 'react-native-svg'
+import { Sheet, ActionRow } from './Sheet'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import {
@@ -36,7 +25,8 @@ import {
   Box,
   Info,
   CalendarDays,
-  ChevronDown,
+  Ellipsis,
+  Check,
   ChevronRight,
   Share2,
   RefreshCw,
@@ -126,7 +116,7 @@ function CheckRow({ r, id, name }: { r: Result; id: Finding; name?: string }) {
   const c = useColors(),
     state = statusOf(r, id),
     Icon = icons[state],
-    color = state === 'pass' ? c.success : state === 'fail' ? c.danger : c.dim
+    color = state === 'fail' ? c.danger : c.dim
   const [title, description] = descriptions[id],
     check = r.report.checks.find(k => k.name === id)
   return (
@@ -167,18 +157,18 @@ function CheckOverview({ r }: { r: Result }) {
   const c = useColors()
   const issues = extraIssues(r)
   return (
-    <Panel style={{ gap: 0, paddingVertical: 5 }}>
+    <View>
       {issues.map(check => (
         <CheckRow key={check.name} id={check.name} r={r} />
       ))}
-      <Fold icon={ShieldCheck} title="What did we check?" open={outcome(r) !== 'passed'}>
+      <View style={{ gap: 4 }}>
         <T kind="small" color={c.dim}>
           {freshness[r.report.observations.latestState]}
         </T>
         {core.map(id => (
           <CheckRow key={id} id={id} r={r} name={simpleNames[id]} />
         ))}
-      </Fold>
+      </View>
       <Divider />
       <Fold icon={Info} title="What can’t this prove?">
         <CheckRow id="issuerAuthority" r={r} />
@@ -188,7 +178,7 @@ function CheckOverview({ r }: { r: Result }) {
           Passcheck can’t prove ownership, that product details are true or that the product meets legal standards.
         </T>
       </Fold>
-    </Panel>
+    </View>
   )
 }
 function Checks({ r, ids }: { r: Result; ids: readonly Finding[] }) {
@@ -237,7 +227,6 @@ async function shareReport(r: Result, saved: boolean, portable = false) {
 }
 function verdict(state: ReturnType<typeof outcome>, c: ReturnType<typeof useColors>) {
   return {
-    title: titles[state],
     Icon: state === 'passed' ? CircleCheck : state === 'failed' ? CircleX : OctagonAlert,
     color: state === 'passed' ? c.success : state === 'failed' ? c.danger : c.warning,
     bg: state === 'passed' ? c.mint : state === 'failed' ? c.rose : c.cream
@@ -279,12 +268,12 @@ export function PastRow({ r, open, remove }: { r: Result; open: () => void; remo
             </View>
           )}
         </View>
-        {!remove && <Icon size={20} color={color} />}
+        {!remove && severity === 'failed' && <Icon size={20} color={color} />}
         {!remove && <ChevronRight color={c.dim} size={18} />}
       </Tap>
       {remove && (
         <Tap label={'Delete ' + r.name} onPress={remove} style={{ width: 44, alignItems: 'center' }}>
-          <Trash2 color={c.danger} size={19} />
+          <Trash2 color={c.dim} size={19} />
         </Tap>
       )}
     </View>
@@ -296,8 +285,7 @@ function FilterChip({
   count,
   active,
   onPress,
-  group,
-  color
+  group
 }: {
   icon: LucideIcon
   label: string
@@ -305,10 +293,9 @@ function FilterChip({
   active: boolean
   onPress: () => void
   group: 'reports' | 'findings'
-  color?: string
 }) {
   const c = useColors()
-  const ink = active ? '#FFFFFF' : (color ?? c.ink)
+  const ink = active ? c.brand : c.dim
   return (
     <Tap
       label={label + ' ' + group + ', ' + count}
@@ -319,7 +306,7 @@ function FilterChip({
         gap: 6,
         paddingHorizontal: 13,
         paddingVertical: 8,
-        backgroundColor: active ? c.button : c.card,
+        backgroundColor: active ? c.ice : c.card,
         borderRadius: 24
       }}
     >
@@ -419,28 +406,25 @@ export function HistoryPage({
                 </Tap>
               )}
             </View>
-            <View style={{ ...row, flexWrap: 'wrap', gap: 8 }}>
-              {(['all', 'failed', 'review', 'partial', 'passed'] as const).map(key => {
-                if (!counts[key] && key !== filter && key !== 'all') return null
-                const { Icon, color } = key === 'all' ? { Icon: ListFilter, color: c.ink } : verdict(key, c)
-                return (
-                  <FilterChip
-                    key={key}
-                    group="reports"
-                    active={filter === key}
-                    label={historyLabels[key]}
-                    count={counts[key]}
-                    icon={Icon}
-                    color={color}
-                    onPress={() => setFilter(filter === key ? 'all' : key)}
-                  />
-                )
-              })}
-            </View>
-            <T kind="small" color={c.dim}>
-              {filtered ? visible.length + ' of ' : ''}
-              {items.length} {items.length === 1 ? 'report' : 'reports'} saved on this device
-            </T>
+            {(counts.all > 0 || filter !== 'all') && (
+              <View style={{ ...row, flexWrap: 'wrap', gap: 8 }}>
+                {(['all', 'failed', 'review', 'partial', 'passed'] as const).map(key => {
+                  if (!counts[key] && key !== filter && key !== 'all') return null
+                  const Icon = key === 'all' ? ListFilter : verdict(key, c).Icon
+                  return (
+                    <FilterChip
+                      key={key}
+                      group="reports"
+                      active={filter === key}
+                      label={historyLabels[key]}
+                      count={counts[key]}
+                      icon={Icon}
+                      onPress={() => setFilter(filter === key ? 'all' : key)}
+                    />
+                  )
+                })}
+              </View>
+            )}
           </View>
           {visible.length ? (
             <Panel style={{ paddingVertical: 6 }}>
@@ -465,8 +449,8 @@ export function HistoryPage({
           )}
           {!filtered && (
             <Tap label="Clear history" style={{ ...row, marginTop: 'auto' }} onPress={() => remove()}>
-              <Trash2 color={c.danger} size={19} />
-              <T color={c.danger}>Clear history</T>
+              <Trash2 color={c.dim} size={19} />
+              <T color={c.dim}>Clear history</T>
             </Tap>
           )}
         </>
@@ -483,145 +467,136 @@ export function HistoryPage({
 function LabelCheck({
   serial,
   sample,
-  onCompare
+  close,
+  confirmed,
+  onConfirm
 }: {
   serial: string
   sample: boolean
-  onCompare: (state: Comparison) => void
+  close: () => void
+  confirmed?: string
+  onConfirm: (value: string) => void
 }) {
   const c = useColors()
-  const [open, setOpen] = useState(false)
-  const [entered, setEntered] = useState('')
-  const [compared, setCompared] = useState(false)
+  const [entered, setEntered] = useState(confirmed ?? '')
   const [focused, focus] = useState(false)
+  const compared = confirmed !== undefined && entered === confirmed
   const difference = compared ? labelDifference(serial, entered) : undefined
   const matches = !difference
   const color = matches ? c.success : c.danger
   const Status = matches ? CircleCheck : CircleX
-  const edit = (value: string) => {
+  const compare = (value: string) => {
+    Keyboard.dismiss()
+    if (!value.trim()) return
     setEntered(value)
-    setCompared(false)
-    onCompare('unchecked')
+    onConfirm(value)
   }
-  const compare = () => {
-    Keyboard.dismiss()
-    setCompared(Boolean(entered.trim()))
-    onCompare(!entered.trim() ? 'unchecked' : serial === entered ? 'match' : 'mismatch')
-  }
-  const toggle = () => {
-    Keyboard.dismiss()
-    setOpen(!open)
-  }
-  const label = compared ? (matches ? 'Serial numbers match' : 'Serial numbers differ') : 'Compare serial numbers'
-  const Chevron = open ? ChevronDown : ChevronRight
-  const ActionIcon = compared ? Status : Barcode
   return (
-    <View style={{ gap: 10 }}>
-      <Tap
-        label={label}
-        onPress={toggle}
-        expanded={open}
-        style={{
-          ...row,
-          backgroundColor: compared ? (matches ? c.mint : c.rose) : c.button,
-          borderRadius: 14,
-          minHeight: 54,
-          paddingVertical: 13,
-          paddingHorizontal: 16
-        }}
-      >
-        <ActionIcon size={22} color={compared ? color : '#fff'} />
-        <T kind="label" style={grow} color={compared ? color : '#fff'}>
-          {label}
-        </T>
-        <Chevron size={20} color={compared ? color : '#fff'} />
-      </Tap>
-      {open && (
-        <>
-          {sample ? (
-            <>
-              <T kind="small" color={c.dim}>
-                Try both outcomes or enter a serial below.
-              </T>
-              <View style={{ ...row, flexWrap: 'wrap', gap: 8 }}>
-                {['Try a match', 'Try a mismatch'].map((text, index) => (
-                  <Tap
-                    key={text}
-                    label={text}
-                    onPress={() => {
-                      Keyboard.dismiss()
-                      setEntered(index === 0 ? serial : serial.slice(0, -1) + (serial.endsWith('0') ? '1' : '0'))
-                      setCompared(true)
-                      onCompare(index === 0 ? 'match' : 'mismatch')
-                    }}
-                    style={{ backgroundColor: c.ice, paddingHorizontal: 12, alignItems: 'center', flexGrow: 1 }}
-                  >
-                    <T kind="small" color={c.brand} style={{ fontFamily: 'Strong' }}>
-                      {text}
-                    </T>
-                  </Tap>
-                ))}
-              </View>
-            </>
-          ) : (
-            <T kind="small" color={c.dim}>
-              Find “Serial” or “S/N” on the item. Type it exactly, including capital letters, spaces and any zeros at
-              the start. It stays on this phone.
-            </T>
-          )}
-          <SerialReader fill={edit} />
-          <TextInput
-            testID="label-serial"
-            accessibilityLabel={t('Serial on the product')}
-            placeholder={t('Serial on the product')}
-            placeholderTextColor={c.dim}
-            autoComplete="off"
-            autoCorrect={false}
-            autoCapitalize="none"
-            spellCheck={false}
-            value={entered}
-            onChangeText={edit}
-            onFocus={() => focus(true)}
-            onBlur={() => focus(false)}
-            returnKeyType="done"
-            onSubmitEditing={compare}
-            style={{
-              fontFamily: 'Mono',
-              fontSize: 16,
-              color: c.ink,
-              borderColor: focused ? c.brand : c.line,
-              borderWidth: 1.5,
-              borderRadius: 12,
-              padding: 14,
-              minHeight: 52
-            }}
+    <Sheet
+      title="Compare serial numbers"
+      close={close}
+      footer={
+        compared ? (
+          <Button label="Done" icon={Check} onPress={close} />
+        ) : (
+          <Button
+            label="Check for a match"
+            icon={Barcode}
+            disabled={!entered.trim()}
+            onPress={() => compare(entered)}
           />
-          {compared ? (
-            <View
-              accessible
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-              style={{ ...row, borderRadius: 12, padding: 12, backgroundColor: matches ? c.mint : c.rose }}
-            >
-              <Status size={20} color={color} />
-              <T kind="small" style={grow} color={color}>
-                {matches
-                  ? 'The numbers match. A copied label could also match.'
-                  : difference +
-                    (sample
-                      ? ' Try again with the sample number.'
-                      : ' Check for typos. If it still differs, ask the seller before trusting this passport.')}
-              </T>
-            </View>
-          ) : (
-            <Button icon={Barcode} secondary label="Check for a match" disabled={!entered.trim()} onPress={compare} />
-          )}
+        )
+      }
+    >
+      <View style={{ gap: 2 }}>
+        <T kind="caption" color={c.dim}>
+          From the passport
+        </T>
+        <T kind="mono" selectable>
+          {serial}
+        </T>
+      </View>
+      {sample ? (
+        <>
+          <T kind="small" color={c.dim}>
+            Try both outcomes or enter a serial below.
+          </T>
+          <View style={{ ...row, flexWrap: 'wrap', gap: 8 }}>
+            {['Try a match', 'Try a mismatch'].map((text, index) => (
+              <Tap
+                key={text}
+                label={text}
+                onPress={() => {
+                  compare(index === 0 ? serial : serial.slice(0, -1) + (serial.endsWith('0') ? '1' : '0'))
+                }}
+                style={{ backgroundColor: c.page, paddingHorizontal: 12, alignItems: 'center', flexGrow: 1 }}
+              >
+                <T kind="small" color={c.brand} style={{ fontFamily: 'Strong' }}>
+                  {text}
+                </T>
+              </Tap>
+            ))}
+          </View>
         </>
+      ) : (
+        <T kind="small" color={c.dim}>
+          Find “Serial” or “S/N” on the item. Type it exactly, including capital letters, spaces and any zeros at the
+          start. It stays on this phone.
+        </T>
       )}
-    </View>
+      <SerialReader fill={setEntered} />
+      <TextInput
+        testID="label-serial"
+        accessibilityLabel={t('Serial on the product')}
+        placeholder={t('Serial on the product')}
+        placeholderTextColor={c.dim}
+        autoComplete="off"
+        autoCorrect={false}
+        autoCapitalize="none"
+        spellCheck={false}
+        value={entered}
+        onChangeText={setEntered}
+        onFocus={() => focus(true)}
+        onBlur={() => focus(false)}
+        returnKeyType="done"
+        onSubmitEditing={() => compare(entered)}
+        style={{
+          fontFamily: 'Mono',
+          fontSize: 16,
+          color: c.ink,
+          borderColor: focused ? c.brand : c.line,
+          borderWidth: 1.5,
+          borderRadius: 12,
+          padding: 14,
+          minHeight: 52
+        }}
+      />
+      {compared ? (
+        <View
+          accessible
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          style={{ ...row, borderRadius: 12, padding: 12, backgroundColor: matches ? c.mint : c.rose }}
+        >
+          <Status size={20} color={color} />
+          <View style={{ ...grow, gap: 3 }}>
+            <T kind="label" color={color}>
+              {matches ? 'Serial numbers match' : 'Serial numbers differ'}
+            </T>
+            <T kind="small">
+              {matches
+                ? 'The numbers match. A copied label could also match.'
+                : difference +
+                  (sample
+                    ? ' Try again with the sample number.'
+                    : ' Check for typos. If it still differs, ask the seller before trusting this passport.')}
+            </T>
+          </View>
+        </View>
+      ) : null}
+    </Sheet>
   )
 }
-
 function MessagePreview({ message }: { message: string }) {
   const c = useColors()
   return (
@@ -648,92 +623,77 @@ function PassportActions({
   r,
   previous,
   comparison,
-  saved
+  saved,
+  showEvidence
 }: {
   r: Result
   previous?: Result
   comparison: Comparison
   saved: boolean
+  showEvidence: () => void
 }) {
-  const c = useColors(),
-    id = identify(r.subject)
+  const c = useColors()
+  const id = identify(r.subject)
   const notes = productNotes(r, language(), comparison, saved)
   const warranty = notes?.warranty
-  const facts = new Map(r.facts)
-  const latest = r.entries.at(-1)!
-  const issuer = statusOf(r, 'issuerAuthority')
-  const tile = (Icon: LucideIcon, backgroundColor: string, color: string) => (
-    <View
-      style={{
-        width: 40,
-        height: 40,
-        backgroundColor,
-        borderRadius: 13,
-        alignItems: 'center',
-        justifyContent: 'center'
-      }}
-    >
-      <Icon size={21} color={color} />
-    </View>
-  )
+  const [active, setActive] = useState<'warranty' | 'service' | 'journey' | 'product' | null>(null)
+  const close = () => setActive(null)
+  const count = r.entries.length
   return (
-    <View style={{ gap: 10 }}>
-      <View style={{ ...row, flexWrap: 'wrap', justifyContent: 'space-between', gap: 6 }}>
-        <T kind="heading">From the passport</T>
-        {issuer === 'pass' && r.issuer ? (
-          <T raw kind="small" color={c.success}>
-            {t('Verified issuer')} · {r.issuer}
-          </T>
-        ) : (
-          <View style={{ ...row, gap: 5 }}>
-            <Info size={15} color={issuer === 'fail' ? c.danger : c.dim} />
-            <T kind="caption" style={{ flexShrink: 1 }} color={issuer === 'fail' ? c.danger : c.dim}>
-              {r.issuerRevoked
-                ? 'Issuer key revoked'
-                : issuer === 'fail'
-                  ? 'Issuer check failed'
-                  : 'Issuer unconfirmed'}
-            </T>
-          </View>
-        )}
-      </View>
-      <Panel style={{ gap: 0, paddingVertical: 6 }}>
+    <>
+      <Panel style={{ gap: 0, paddingVertical: 4 }}>
         {warranty && (
           <>
-            <Fold
+            <ActionRow
               icon={CalendarDays}
-              leading={tile(CalendarDays, c.cream, c.warning)}
               title={warranty.label}
-              subtitle={warranty.value}
-            >
-              <T kind="small" color={c.dim}>
-                Ask the seller to confirm coverage before you buy or book a repair.
-              </T>
-              <MessagePreview message={warranty.question} />
-              <CopyButton label="Copy question for seller" confirmation="Question copied" value={warranty.question} />
-            </Fold>
+              value={warranty.value}
+              onPress={() => setActive('warranty')}
+            />
             <Divider />
           </>
         )}
-        <Fold
+        <ActionRow
           icon={History}
-          leading={tile(History, c.ice, c.brand)}
           title="Product journey"
-          rawSubtitle
-          subtitle={
-            t('Latest') + ' · ' + (latest.op === 'UPDATE' && latest.note ? latest.note : t(journeyTitle(latest)))
+          value={t(count + (count === 1 ? ' entry' : ' entries'))}
+          onPress={() => setActive('journey')}
+        />
+        <Divider />
+        <ActionRow icon={PackageOpen} title="Product details" onPress={() => setActive('product')} />
+        {notes && (
+          <>
+            <Divider />
+            <ActionRow icon={Wrench} title="Repair & resale" onPress={() => setActive('service')} />
+          </>
+        )}
+        <Divider />
+        <ActionRow icon={FileText} title="Full evidence report" onPress={showEvidence} />
+      </Panel>
+      {active === 'warranty' && warranty && (
+        <Sheet
+          title={warranty.label}
+          close={close}
+          footer={
+            <CopyButton label="Copy question for seller" confirmation="Question copied" value={warranty.question} />
           }
         >
+          <T kind="heading" raw>
+            {warranty.value}
+          </T>
+          <T kind="small" color={c.dim}>
+            Ask the seller to confirm coverage before you buy or book a repair.
+          </T>
+          <MessagePreview message={warranty.question} />
+        </Sheet>
+      )}
+      {active === 'journey' && (
+        <Sheet title="Product journey" close={close}>
           <Journey r={r} previous={previous} />
-        </Fold>
-        <Divider />
-        <Fold
-          icon={PackageOpen}
-          leading={tile(PackageOpen, c.mint, c.success)}
-          title="Product details"
-          rawSubtitle
-          subtitle={facts.get('Manufacturer') || facts.get('Brand') || facts.get('Model') || facts.get('Category')}
-        >
+        </Sheet>
+      )}
+      {active === 'product' && (
+        <Sheet title="Product details" close={close}>
           <T kind="small" color={c.dim}>
             {r.sample
               ? 'Hearth 10 is a made-up battery with a real public record. The example uses an older product format.'
@@ -753,28 +713,29 @@ function PassportActions({
           ))}
           <Value label="Signed passport ID" value={r.subject} copy />
           {r.requested !== r.subject && <Value label="Requested identifier" value={r.requested} copy />}
-        </Fold>
-        {notes && (
-          <>
-            <Divider />
-            <Fold icon={Wrench} leading={tile(Wrench, c.ice, c.brand)} title="Ask about a repair">
+        </Sheet>
+      )}
+      {active === 'service' && notes && (
+        <Sheet title="Repair & resale" close={close}>
+          <View>
+            <Fold icon={Wrench} title="Ask about a repair">
               <T kind="small" color={c.dim}>
                 Check the details before sharing them with a repair shop. Add a description of the problem.
               </T>
               <MessagePreview message={notes.repair} />
             </Fold>
             <Divider />
-            <Fold icon={Handshake} leading={tile(Handshake, c.cream, c.warning)} title="Buying or selling used">
+            <Fold icon={Handshake} title="Buying or selling used">
               <T kind="small" color={c.dim}>
                 Compare the label in person and check the product journey for repairs. The passport can’t prove
                 ownership.
               </T>
               <MessagePreview message={notes.resale} />
             </Fold>
-          </>
-        )}
-      </Panel>
-    </View>
+          </View>
+        </Sheet>
+      )}
+    </>
   )
 }
 function TransactionLink({ network, id }: { network: Result['network']; id: string }) {
@@ -941,18 +902,20 @@ export function Report({
   another: () => void
 }) {
   const c = useColors(),
-    [comparison, setComparison] = useState<Comparison>('unchecked'),
-    { title, severity, advice } = assess(r, comparison),
+    [confirmed, setConfirmed] = useState<string>()
+  const serial = identify(r.subject).serial
+  const comparison: Comparison = confirmed === undefined ? 'unchecked' : confirmed === serial ? 'match' : 'mismatch'
+  const { title, severity, advice } = assess(r, comparison),
     { Icon, color, bg } = verdict(severity, c),
-    [detail, setDetail] = useState<'evidence' | 'sharing' | null>(null)
+    [detail, setDetail] = useState<'evidence' | 'sharing' | 'label' | 'options' | 'checks' | null>(null)
   const close = () => setDetail(null)
   const full = detail !== null
   const passed = core.filter(id => statusOf(r, id) === 'pass').length
   const changes = previous ? differences(previous, r) : []
   const state = r.report.observations.latestState
-  const serial = identify(r.subject).serial
   const retired = r.entries.at(-1)?.op === 'RETIRE'
   const passedHistory = outcome(r) === 'passed'
+  const showScore = passed !== core.length || passedHistory
   const share = () => shareReport(r, saved)
   const summaryText = shareSummary(r, saved, comparison)
   const summary = async () => {
@@ -963,12 +926,8 @@ export function Report({
     }
   }
   const sharing = (
-    <Panel style={{ gap: 10 }}>
-      <T kind="heading">Share this check</T>
-      <T kind="small" color={c.dim}>
-        The summary includes the product name, time and results. Check the preview before sharing.
-      </T>
-      <Fold icon={Eye} title="Preview text summary" open={detail === 'sharing'}>
+    <View>
+      <Fold icon={Eye} title="Preview text summary">
         <View style={{ backgroundColor: c.page, borderRadius: 12, padding: 14 }}>
           <T selectable kind="small">
             {summaryText}
@@ -994,7 +953,7 @@ export function Report({
           </>
         )}
       </Fold>
-    </Panel>
+    </View>
   )
   return (
     <View style={grow}>
@@ -1006,73 +965,105 @@ export function Report({
       >
         <Page
           key="result"
-          footer={<Button secondary icon={ShieldCheck} label="Check another passport" onPress={another} />}
+          footer={<Button secondary icon={ScanLine} label="Check another passport" onPress={another} />}
           header={
             <Header
               title="Check result"
               back={back}
-              right={<IconButton label="Share report" icon={Share2} onPress={() => setDetail('sharing')} />}
+              right={
+                <>
+                  <IconButton label="Share report" icon={Share2} onPress={() => setDetail('sharing')} />
+                  {(stored || r.bundle) && (
+                    <IconButton label="Report options" icon={Ellipsis} onPress={() => setDetail('options')} />
+                  )}
+                </>
+              }
             />
           }
         >
           {saved && (
-            <Panel style={{ gap: 6, backgroundColor: c.cream }}>
-              <T kind="label" color={c.warning}>
-                {t('Saved report')} · {stamp(r.report.checkedAt)}
-                {Date.now() - Date.parse(r.report.checkedAt) > 86400000 ? ' · Over a day old' : ''}
-              </T>
-              <T kind="small">You’re viewing an earlier check. New updates may be missing.</T>
-              <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
-            </Panel>
+            <View style={{ ...row, gap: 8, flexWrap: 'wrap' }}>
+              <View style={{ flexGrow: 1, flexShrink: 1, gap: 1 }}>
+                <T kind="small" color={c.dim}>
+                  {t('Saved report')} · {stamp(r.report.checkedAt)}
+                </T>
+                <T kind="caption" color={c.dim}>
+                  {Date.now() - Date.parse(r.report.checkedAt) > 86400000
+                    ? 'Over a day old · Updates may be missing'
+                    : 'New updates may be missing.'}
+                </T>
+              </View>
+              <Tap label="Check again" onPress={recheck} style={{ ...row, gap: 6 }}>
+                <RefreshCw size={16} color={c.brand} />
+                <T kind="small" color={c.brand} style={{ fontFamily: 'Strong' }}>
+                  Check again
+                </T>
+              </Tap>
+            </View>
           )}
-          <Panel style={{ backgroundColor: bg, paddingVertical: 15, gap: 12 }}>
+          <Panel style={{ gap: 15, paddingBottom: 4, paddingTop: 19 }}>
+            <ProductHeading product={r} tag={r.network === 'main' ? 'PRODUCT' : 'TEST PASSPORT'} />
+            <Divider />
             <View style={row}>
               <ResultMark active={!saved && severity === 'passed'}>
                 <View
-                  accessible={false}
-                  style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}
+                  style={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: 21,
+                    backgroundColor: bg,
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
                 >
-                  <Svg width={56} height={56} style={StyleSheet.absoluteFill} accessible={false}>
-                    {core.map((id, i) => (
-                      <Circle
-                        key={id}
-                        cx={28}
-                        cy={28}
-                        r={24}
-                        stroke={color}
-                        fill="none"
-                        opacity={statusOf(r, id) === 'pass' ? 1 : 0.22}
-                        strokeWidth={4}
-                        strokeLinecap="round"
-                        strokeDasharray={[22, 140]}
-                        rotation={-80 + i * 72}
-                        origin="28,28"
-                      />
-                    ))}
-                  </Svg>
-                  <Icon size={28} color={color} />
+                  <Icon color={color} size={23} />
                 </View>
               </ResultMark>
               <View style={{ ...grow, gap: 3 }} accessibilityLiveRegion="polite">
-                <T kind="heading" color={color}>
+                <T kind="heading" color={severity === 'failed' ? c.danger : c.ink}>
                   {title}
                 </T>
-                <T kind="small">{advice}</T>
+                <T kind="small" color={c.dim}>
+                  {advice}
+                </T>
               </View>
             </View>
-            <Divider />
-            <View style={{ ...row, gap: 6, flexWrap: 'wrap', justifyContent: 'space-between' }}>
-              <T kind="small">{titles[outcome(r)]}</T>
-              {(passed !== core.length || passedHistory) && (
-                <T kind="small">{passed + ' of ' + core.length + ' passed'}</T>
-              )}
-            </View>
+            {statusOf(r, 'issuerAuthority') === 'pass' && r.issuer && (
+              <T raw kind="small">
+                {t('Verified issuer')} · {r.issuer}
+              </T>
+            )}
             {!passedHistory && <T kind="small">{explanation(r)}</T>}
             {state !== 'observed' && !retired && (
               <T kind="small" color={c.warning}>
                 {recency(r)}
               </T>
             )}
+            {serial && (
+              <Button
+                icon={comparison === 'unchecked' ? Barcode : comparison === 'match' ? CircleCheck : CircleX}
+                secondary={comparison !== 'unchecked'}
+                label={
+                  comparison === 'unchecked'
+                    ? 'Compare serial numbers'
+                    : comparison === 'match'
+                      ? 'Serial numbers match'
+                      : 'Serial numbers differ'
+                }
+                onPress={() => setDetail('label')}
+              />
+            )}
+            <T kind="small" color={c.dim}>
+              A QR code can be copied. This check can’t prove the item is genuine.
+            </T>
+            <Divider />
+            <ActionRow
+              icon={ShieldCheck}
+              title={title === titles[outcome(r)] ? 'What did we check?' : titles[outcome(r)]}
+              value={showScore ? passed + ' / ' + core.length : undefined}
+              spokenValue={showScore ? t(passed + ' of ' + core.length + ' passed') : undefined}
+              onPress={() => setDetail('checks')}
+            />
           </Panel>
           {previous && !saved && (
             <View style={{ ...row, alignItems: 'flex-start' }}>
@@ -1117,46 +1108,64 @@ export function Report({
               </T>
             </Panel>
           )}
-          <Panel style={{ gap: 14 }}>
-            <ProductHeading product={r} tag={r.network === 'main' ? 'PRODUCT' : 'TEST PASSPORT'} />
-            <T kind="small" color={c.dim}>
-              A QR code can be copied. This check can’t prove the item is genuine.
-            </T>
-            {serial && <LabelCheck key={r.subject} serial={serial} sample={r.sample} onCompare={setComparison} />}
-          </Panel>
-          <PassportActions r={r} previous={previous} comparison={comparison} saved={saved} />
-          <CheckOverview r={r} />
+          <PassportActions
+            r={r}
+            previous={previous}
+            comparison={comparison}
+            saved={saved}
+            showEvidence={() => setDetail('evidence')}
+          />
           {!saved && (
-            <T kind="caption" color={c.dim}>
+            <T kind="caption" color={c.dim} style={{ textAlign: 'center' }}>
               {t('Checked on this device')} · {stamp(r.report.checkedAt)}
             </T>
           )}
-          {stored && (
-            <Button
-              secondary
-              icon={pinned ? PinOff : Pin}
-              label={pinned ? 'Unpin from history' : 'Pin to history'}
-              onPress={pin}
-            />
-          )}
-          <Button secondary label="Full evidence report" icon={FileText} onPress={() => setDetail('evidence')} />
-          {r.bundle && (
-            <Panel>
-              <Offline bundle={r.bundle} />
-            </Panel>
-          )}
-          <Button secondary icon={Share2} label="Share this check" onPress={() => setDetail('sharing')} />
-          {stored && (
-            <Tap label="Delete saved report" onPress={remove} style={row}>
-              <Trash2 color={c.danger} size={17} />
-              <T color={c.danger} kind="small">
-                Delete saved report
-              </T>
-            </Tap>
-          )}
         </Page>
       </View>
-      {full && (
+      {detail === 'label' && serial && (
+        <LabelCheck serial={serial} sample={r.sample} close={close} confirmed={confirmed} onConfirm={setConfirmed} />
+      )}
+      {detail === 'checks' && (
+        <Sheet title="What did we check?" close={close}>
+          <CheckOverview r={r} />
+        </Sheet>
+      )}
+      {detail === 'sharing' && (
+        <Sheet
+          title="Sharing options"
+          close={close}
+          footer={<Button icon={Share2} label="Share text summary" onPress={summary} />}
+        >
+          <T kind="small" color={c.dim}>
+            The summary includes the product name, time and results. Check the preview before sharing.
+          </T>
+          {sharing}
+        </Sheet>
+      )}
+      {detail === 'options' && (
+        <Sheet title="Report options" close={close}>
+          <View>
+            {stored && (
+              <>
+                <ActionRow
+                  icon={pinned ? PinOff : Pin}
+                  title={pinned ? 'Unpin from history' : 'Pin to history'}
+                  onPress={pin}
+                />
+                <Divider />
+              </>
+            )}
+            {r.bundle && <Offline bundle={r.bundle} />}
+            {stored && (
+              <>
+                <Divider />
+                <ActionRow destructive icon={Trash2} title="Delete saved report" onPress={remove} />
+              </>
+            )}
+          </View>
+        </Sheet>
+      )}
+      {detail === 'evidence' && (
         <Modal
           visible
           presentationStyle="fullScreen"
@@ -1166,16 +1175,7 @@ export function Report({
         >
           <SafeAreaProvider style={{ backgroundColor: c.page }}>
             <SafeAreaView style={grow} accessibilityViewIsModal>
-              {detail === 'sharing' ? (
-                <Page
-                  header={<Header title="Sharing options" back={close} />}
-                  footer={<Button icon={Share2} label="Share text summary" onPress={summary} />}
-                >
-                  {sharing}
-                </Page>
-              ) : (
-                <Evidence r={r} saved={saved} back={close} share={share} />
-              )}
+              <Evidence r={r} saved={saved} back={close} share={share} />
             </SafeAreaView>
           </SafeAreaProvider>
         </Modal>
@@ -1242,10 +1242,11 @@ function Evidence({ r, saved, back, share }: { r: Result; saved: boolean; back: 
       </Panel>
       <View style={{ gap: 6 }}>
         <T kind="heading">{checks.length} evidence findings</T>
-        <T kind="small" color={c.dim}>
-          “Not checked” means there wasn’t enough information for a result. Tap a status to filter or a check to learn
-          more.
-        </T>
+        {filter === 'unknown' && (
+          <T kind="small" color={c.dim}>
+            “Not checked” means there wasn’t enough information for a result.
+          </T>
+        )}
       </View>
       <View style={{ ...row, flexWrap: 'wrap', gap: 8 }}>
         {(['all', 'fail', 'pass', 'unknown', 'not-applicable'] as const).map(key => {
@@ -1262,7 +1263,6 @@ function Evidence({ r, saved, back, share }: { r: Result; saved: boolean; back: 
               label={label}
               count={count}
               active={active}
-              color={key === 'pass' ? c.success : key === 'fail' ? c.danger : c.ink}
               onPress={() => select(active ? 'all' : key)}
             />
           )

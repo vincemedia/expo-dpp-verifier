@@ -7,7 +7,7 @@ import { useMotion } from './EmptyArt'
 import { parseInput, SIGNED_SAMPLE, type Network } from './identity'
 import { type Preview, type Result } from './verify'
 import { Button, IconButton, Header, Page, Panel, T, useColors, grow, row, stamp, Divider } from './ui'
-import { ProductHeading, ProductFields } from './ProductArt'
+import { ProductHeading } from './ProductArt'
 
 const steps = ['Finding the passport', 'Checking the history', 'Looking for newer updates', 'Comparing public records']
 
@@ -52,9 +52,6 @@ function Details({ text, network, preview, cached }: Pick<Props, 'text' | 'netwo
   const sample = network === 'main' && text === SIGNED_SAMPLE
   const product =
     preview ?? cached ?? (sample ? { subject: text, sample: true, name: 'Hearth 10', facts: [] } : undefined)
-  const facts = product?.facts
-    .filter(([k]) => ['Manufacturer', 'Category', 'Brand', 'Model', 'Materials', 'Chemistry', 'Guarantee'].includes(k))
-    .slice(0, 3)
   return (
     <Panel style={{ gap: 14 }}>
       {product ? (
@@ -86,12 +83,6 @@ function Details({ text, network, preview, cached }: Pick<Props, 'text' | 'netwo
             {t('Saved details')} · {stamp(cached.report.checkedAt)}
           </T>
         </View>
-      )}
-      {!!facts?.length && (
-        <>
-          <Divider />
-          <ProductFields facts={facts} compact />
-        </>
       )}
       {preview && (
         <View style={{ ...row, gap: 7 }}>
@@ -145,17 +136,15 @@ export function Checking({ stage, cancel, openSaved, ...props }: Props) {
         <Header title="Checking passport" leading={<IconButton icon={X} label="Cancel check" onPress={cancel} />} />
       }
     >
-      <Panel style={{ backgroundColor: c.ice, gap: 16, paddingVertical: 20 }}>
+      <Panel style={{ gap: 16, paddingVertical: 20 }}>
         <View style={row}>
           <ReaderMark />
           <View style={{ ...grow, gap: 3 }} accessible accessibilityLiveRegion="polite">
-            <T kind="tag" color={c.brand}>
+            <T kind="tag" color={c.dim}>
               {props.network === 'test' ? t('TEST PASSPORT') + ' · ' : ''}
               {t('STEP')} {stage.n + 1} {t('OF')} {steps.length}
             </T>
-            <T kind="heading" color={c.brand}>
-              {steps[stage.n]}
-            </T>
+            <T kind="heading">{steps[stage.n]}</T>
           </View>
         </View>
         <View style={{ ...row, gap: 5 }} accessible={false}>
@@ -179,7 +168,7 @@ export function Checking({ stage, cancel, openSaved, ...props }: Props) {
                 ? 'The public records service is busy. Passcheck will try again automatically.'
                 : 'Still waiting for public records. You can cancel and try again later.'}
             </T>
-            {stage.n === 3 && (
+            {stage.n === 3 && stage.label !== steps[stage.n] && (
               <T kind="caption" color={c.dim}>
                 {stage.label}
               </T>

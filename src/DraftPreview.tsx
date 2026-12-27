@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
-import { FileCheck2, ScanLine, History } from 'lucide-react-native'
+import { FileCheck2, ScanLine, History, PackageOpen } from 'lucide-react-native'
 import { inspectDraft, draftReference } from './draft'
 import { type Result } from './verify'
-import { Button, Header, T, Page, Panel, useColors, Value, Fold, row, grow } from './ui'
+import { Button, Header, T, Page, Panel, useColors, Divider, Value, Fold, row, grow } from './ui'
 import { ProductArt } from './ProductArt'
 import { identify } from './identity'
 import { LocalChecks, LocalJourney } from './Offline'
@@ -28,15 +28,14 @@ export function Draft({ code, back, scan }: { code: string; back: () => void; sc
       header={<Header back={back} title="Draft preview" />}
       footer={<Button icon={ScanLine} label="Scan another code" onPress={scan} />}
     >
-      <Panel style={{ backgroundColor: c.cream, gap: 6 }}>
+      <View style={{ gap: 3 }}>
         <T color={c.warning} kind="label">
           Practice only · Unpublished
         </T>
-        <T>
-          Anyone can make a draft. This code uses test keys. It can’t prove who made an item or that the passport is
-          public.
+        <T kind="small" color={c.dim}>
+          A draft can’t confirm who made the item.
         </T>
-      </Panel>
+      </View>
       {item === undefined ? (
         <ActivityIndicator />
       ) : !item ? (
@@ -57,10 +56,8 @@ export function Draft({ code, back, scan }: { code: string; back: () => void; sc
               </View>
             </View>
             {reference && (
-              <View style={{ backgroundColor: c.ice, borderRadius: 14, padding: 14, gap: 5 }}>
-                <T kind="label" color={c.brand}>
-                  Enter this code in Studio
-                </T>
+              <View style={{ backgroundColor: c.page, borderRadius: 14, padding: 14, gap: 5 }}>
+                <T kind="label">Enter this code in Studio</T>
                 <T kind="mono" selectable style={{ fontSize: 21, lineHeight: 28, letterSpacing: 4 }}>
                   {reference}
                 </T>
@@ -77,18 +74,19 @@ export function Draft({ code, back, scan }: { code: string; back: () => void; sc
                 Checks failed
               </T>
             )}
-            <T kind="tag" color={c.dim}>
-              AS REPORTED
-            </T>
-            {item.facts.map(([key, v]) => (
-              <Value label={key} value={v} key={key} />
-            ))}
           </Panel>
-          <Panel>
-            <Fold icon={History} title="Product journey" open>
+          <Panel style={{ paddingVertical: 4, gap: 0 }}>
+            <Fold icon={PackageOpen} title="Product details">
+              {item.facts.map(([key, v]) => (
+                <Value label={key} value={v} key={key} />
+              ))}
+            </Fold>
+            <Divider />
+            <Fold icon={History} title="Product journey">
               <LocalJourney result={item} />
             </Fold>
-            <Fold icon={FileCheck2} title="Local checks" open>
+            <Divider />
+            <Fold icon={FileCheck2} title="Local checks" open={item.report.checks.some(c => c.status === 'fail')}>
               <LocalChecks result={item} />
             </Fold>
           </Panel>

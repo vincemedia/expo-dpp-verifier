@@ -4,6 +4,13 @@ export const languageFor = (code: string | null | undefined): Language =>
   languages.find(l => l === code?.toLowerCase().split(/[-_]/)[0]) ?? 'en'
 // App copy only. Never pass identifiers, signed records or supplied names through this catalogue.
 const rows = `
+Done|Klaar|Fertig|Terminé|Listo
+Report options|Rapportopties|Berichtsoptionen|Options du rapport|Opciones del informe
+Repair & resale|Reparatie en doorverkoop|Reparatur und Weiterverkauf|Réparation et revente|Reparación y reventa
+New updates may be missing.|Nieuwe updates kunnen ontbreken.|Neuere Einträge können fehlen.|Des mises à jour peuvent manquer.|Pueden faltar actualizaciones.
+Over a day old · Updates may be missing|Ouder dan een dag · Updates kunnen ontbreken|Älter als ein Tag · Updates können fehlen|Plus d’un jour · Mises à jour potentiellement manquantes|Más de un día · Pueden faltar actualizaciones
+A draft can’t confirm who made the item.|Een concept bevestigt niet wie het product heeft gemaakt.|Ein Entwurf bestätigt nicht, wer den Artikel hergestellt hat.|Un brouillon ne confirme pas qui a fabriqué le produit.|Un borrador no confirma quién fabricó el artículo.
+“Not checked” means there wasn’t enough information for a result.|‘Niet gecontroleerd’ betekent dat er te weinig informatie was.|„Nicht geprüft“ bedeutet, dass Informationen fehlten.|« Non vérifié » signifie que les informations étaient insuffisantes.|«Sin verificar» indica que faltaba información.
 Enter this code in Studio|Voer deze code in Studio in|Diesen Code in Studio eingeben|Saisissez ce code dans Studio|Introduce este código en Studio
 This matches the draft version only.|Dit bevestigt alleen de conceptversie.|Dies vergleicht nur die Entwurfsversion.|Ce code compare uniquement la version du brouillon.|Solo comprueba la versión del borrador.
 Ask about a repair|Vraag naar reparatie|Reparatur anfragen|Demander une réparation|Consultar reparación
