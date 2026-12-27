@@ -1,5 +1,5 @@
 import React, { useMemo, useRef } from 'react'
-import { Alert } from 'react-native'
+import { Alert, Platform, View } from 'react-native'
 import Svg, { G, Path, Rect, Text } from 'react-native-svg'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
@@ -24,7 +24,8 @@ export function ShareCard({ r, saved }: { r: Result; saved: boolean }) {
             clearTimeout(timer)
             resolve(data)
           },
-          { width: 1080, height: height * 3 }
+          // iOS draws in the on-screen view's bounds at native display scale.
+          Platform.OS === 'ios' ? undefined : { width: 1080, height: height * 3 }
         )
       })
       const file = new File(Paths.cache, 'Passcheck-' + Date.now() + '.png')
@@ -38,46 +39,48 @@ export function ShareCard({ r, saved }: { r: Result; saved: boolean }) {
   const name = Array.from(r.name).slice(0, 21).join('') + (Array.from(r.name).length > 21 ? '…' : '')
   return (
     <Fold title={code ? 'Share card and QR code' : 'Share result card'} icon={QrCode}>
-      <Svg
-        ref={ref}
-        width="100%"
-        height={height}
-        viewBox={'0 0 360 ' + height}
-        accessibilityLabel={r.name + ', ' + status + ', ' + recency(r)}
-        accessible
-      >
-        <Rect width={360} height={height} rx={24} fill="#122842" />
-        <Text x={24} y={38} fill="#94d5ff" fontSize={16} fontWeight="bold">
-          Passcheck
-        </Text>
-        <Text x={336} y={38} textAnchor="end" fill="#fff" fontSize={12}>
-          {(saved ? 'SAVED · ' : '') + (r.sample ? 'SAMPLE' : r.network === 'test' ? 'TESTNET' : 'MAINNET')}
-        </Text>
-        <Text x={24} y={85} fill="#fff" fontSize={21} fontWeight="bold">
-          {name}
-        </Text>
-        <Text x={24} y={117} fill={color} fontSize={18} fontWeight="bold">
-          {status}
-        </Text>
-        <Text x={24} y={142} fill="#fff" fontSize={14}>
-          {recency(r)}
-        </Text>
-        <Text x={24} y={165} fill="#cee2f5" fontSize={13}>
-          {r.report.checkedAt.replace('T', ' ').slice(0, 16) + ' UTC'}
-        </Text>
-        {code && (
-          <G transform={'translate(92 181) scale(' + 176 / code.size + ')'}>
-            <Rect width={code.size} height={code.size} fill="white" />
-            <Path d={code.path} fill="black" />
-          </G>
-        )}
-        <Text x={180} y={height - 42} textAnchor="middle" fill="#cee2f5" fontSize={13}>
-          A QR code can be copied.
-        </Text>
-        <Text x={180} y={height - 22} textAnchor="middle" fill="#cee2f5" fontSize={13}>
-          This doesn’t prove the item is genuine.
-        </Text>
-      </Svg>
+      <View style={{ width: '100%', maxWidth: 440, alignSelf: 'center', aspectRatio: 360 / height }}>
+        <Svg
+          ref={ref}
+          width="100%"
+          height="100%"
+          viewBox={'0 0 360 ' + height}
+          accessibilityLabel={r.name + ', ' + status + ', ' + recency(r)}
+          accessible
+        >
+          <Rect width={360} height={height} rx={24} fill="#122842" />
+          <Text x={24} y={38} fill="#94d5ff" fontSize={16} fontWeight="bold">
+            Passcheck
+          </Text>
+          <Text x={336} y={38} textAnchor="end" fill="#fff" fontSize={12}>
+            {(saved ? 'SAVED · ' : '') + (r.sample ? 'SAMPLE' : r.network === 'test' ? 'TESTNET' : 'MAINNET')}
+          </Text>
+          <Text x={24} y={85} fill="#fff" fontSize={21} fontWeight="bold">
+            {name}
+          </Text>
+          <Text x={24} y={117} fill={color} fontSize={18} fontWeight="bold">
+            {status}
+          </Text>
+          <Text x={24} y={142} fill="#fff" fontSize={14}>
+            {recency(r)}
+          </Text>
+          <Text x={24} y={165} fill="#cee2f5" fontSize={13}>
+            {r.report.checkedAt.replace('T', ' ').slice(0, 16) + ' UTC'}
+          </Text>
+          {code && (
+            <G transform={'translate(92 181) scale(' + 176 / code.size + ')'}>
+              <Rect width={code.size} height={code.size} fill="white" />
+              <Path d={code.path} fill="black" />
+            </G>
+          )}
+          <Text x={180} y={height - 42} textAnchor="middle" fill="#cee2f5" fontSize={13}>
+            A QR code can be copied.
+          </Text>
+          <Text x={180} y={height - 22} textAnchor="middle" fill="#cee2f5" fontSize={13}>
+            This doesn’t prove the item is genuine.
+          </Text>
+        </Svg>
+      </View>
       {code ? (
         <>
           <T kind="small">
