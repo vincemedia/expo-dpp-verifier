@@ -1,0 +1,20 @@
+appId: com.vincemedia.dppverifier
+---
+# Run after the sample flow with a saved report.
+- launchApp
+- tapOn: "History"
+- tapOn: "Saved report for Hearth 10.*"
+- assertVisible: "Saved report · .*"
+- tapOn:
+    text: "Check again"
+    waitToSettleTimeoutMs: 1
+    retryTapIfNoChange: false
+- tapOn:
+    # Fixed header close button on the Pixel and iPhone 17 Pro. Avoid a
+    # second accessibility lookup, which can outlast the live check.
+    point: "10%,10%"
+    waitToSettleTimeoutMs: 1
+    retryTapIfNoChange: false
+- assertVisible: "Saved report · .*"
+- assertVisible: "Check again"
+- assertNotVisible: "Checking passport"

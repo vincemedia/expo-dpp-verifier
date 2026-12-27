@@ -224,6 +224,40 @@ test('a preview follows binding, precedes the policy response and contains no ve
   )
   assert.equal(previews.length, 1)
 })
+test('cancelling after a preview prevents a fresh verdict and further explorer reads', async () => {
+  const previous = await run()
+  const before = structuredClone(previous)
+  const controller = new AbortController()
+  let reads = 0
+  await assert.rejects(
+    verify(
+      SAMPLE,
+      'main',
+      controller.signal,
+      (_, __, preview) => {
+        if (preview) controller.abort()
+      },
+      {
+        ...service,
+        chainTracker: {
+          ...service.chainTracker,
+          isValidRootForHeight: async () => {
+            reads++
+            return true
+          }
+        },
+        copies: async () => {
+          reads++
+          return copies
+        }
+      },
+      { previous }
+    ),
+    SourceError
+  )
+  assert.equal(reads, 0)
+  assert.deepEqual(previous, before)
+})
 test('the tip and journey share a batch but each run requires fresh evidence', async () => {
   const records = new Map(copies)
   let requests = 0
