@@ -45,6 +45,7 @@ export const useColors = () =>
         warning: '#FFCB79',
         cream: '#392F20',
         sample: '#FF98CE',
+        sampleTint: '#41243F',
         bright: '#2F49D6'
       }
     : {
@@ -63,6 +64,7 @@ export const useColors = () =>
         warning: '#925009',
         cream: '#FFF0D5',
         sample: '#AF166A',
+        sampleTint: '#FCE6F2',
         bright: '#2144ED'
       }
 export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 12 }

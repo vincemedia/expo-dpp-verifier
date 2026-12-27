@@ -5,6 +5,8 @@ import * as Clipboard from 'expo-clipboard'
 import {
   ScanLine,
   ClipboardPaste,
+  CircleX,
+  Barcode,
   ArrowUpRight,
   ArrowRight,
   History,
@@ -22,7 +24,7 @@ import {
   LockKeyhole,
   Globe2
 } from 'lucide-react-native'
-import { SAMPLE, parseInput, InputError, type Network } from './identity'
+import { SAMPLE, parseInput, exactInput, InputError, type Network } from './identity'
 import {
   T,
   Header,
@@ -52,6 +54,7 @@ export function Home({
 }) {
   const c = useColors(),
     { height, fontScale } = useWindowDimensions()
+  const returning = !!children
   return (
     <Page
       header={
@@ -68,12 +71,12 @@ export function Home({
     >
       <View style={{ gap: 14 }}>
         <View style={{ alignItems: 'center', paddingTop: height < 720 ? 0 : 8, paddingBottom: 8, gap: 8 }}>
-          <PassportArt height={Math.min(218, Math.max(122, height * 0.236))} />
+          <PassportArt height={Math.min(218, Math.max(112, height * (returning ? 0.15 : 0.23)))} />
           <T kind="title" style={{ textAlign: 'center', marginTop: 6 }}>
             Check a passport
           </T>
           <T color={c.dim} style={{ textAlign: 'center', maxWidth: 310 }}>
-            Scan a product’s QR code or paste its link to check its digital passport.
+            Scan a product’s QR code or paste its link to check its recorded history.
           </T>
         </View>
         {network === 'test' && (
@@ -88,7 +91,7 @@ export function Home({
           <Button secondary label="Paste or type a link" onPress={actions.paste} icon={Link2} />
         </View>
       </View>
-      <View style={{ gap: 11, marginTop: 10 }}>
+      <View style={{ gap: 10, marginTop: 6 }}>
         <T kind="heading">Try a sample</T>
         <Tap
           label="Check Hearth 10 sample on mainnet"
@@ -97,9 +100,19 @@ export function Home({
         >
           {fontScale <= 1.65 && <ProductImage size={74} />}
           <View style={{ ...grow, gap: 2 }}>
-            <T kind="tag" color={c.sample}>
-              SAMPLE · MAINNET
-            </T>
+            <View
+              style={{
+                alignSelf: 'flex-start',
+                borderRadius: 6,
+                backgroundColor: c.sampleTint,
+                paddingHorizontal: 7,
+                paddingVertical: 3
+              }}
+            >
+              <T kind="tag" color={c.sample}>
+                SAMPLE · MAINNET
+              </T>
+            </View>
             <T kind="heading" style={{ fontSize: 20 }}>
               Hearth 10
             </T>
@@ -116,7 +129,7 @@ export function Home({
       <Tap label="How Passcheck works" onPress={actions.info} style={{ ...row, gap: 7, marginTop: 'auto' }}>
         <ShieldCheck color={c.dim} size={17} />
         <T kind="small" style={{ flexShrink: 1 }} color={c.dim}>
-          Checked on this device
+          How Passcheck works
         </T>
         <ChevronRight size={15} color={c.dim} />
       </Tap>
@@ -161,10 +174,29 @@ export function Manual({
     [exact, setExact] = useState(exactMode),
     [error, setError] = useState(''),
     [focused, focus] = useState(false)
+  const field = useRef<TextInput>(null)
+  const submit = () => {
+    try {
+      if (exact) exactInput(text)
+      else parseInput(text)
+      check(text, network, exact)
+    } catch (e) {
+      setError(e instanceof InputError ? e.message : 'Check the identifier and try again.')
+    }
+  }
+  const preview = React.useMemo(() => {
+    if (!exact && text.trim()) {
+      try {
+        return parseInput(text)
+      } catch {
+        return
+      }
+    }
+  }, [text, exact])
   const paste = async () => {
     try {
       const value = await Clipboard.getStringAsync()
-      if (value) {
+      if (value.trim()) {
         set(value.trim())
         setError('')
       } else setError('Your clipboard is empty. Type a link instead.')
@@ -177,13 +209,26 @@ export function Manual({
       <T color={c.dim}>
         {exact
           ? 'Use the exact public ID recorded by the issuer. It will be sent to the selected public index.'
-          : 'Use the product link from the label or enter the GS1 path with its serial number.'}
+          : 'Paste the link from the product label or type its GS1 path, including the serial number.'}
       </T>
       <Panel>
         <View style={row}>
           <T kind="label" style={grow}>
             {exact ? 'Passport ID' : 'Passport link'}
           </T>
+          {!!text && (
+            <Tap
+              label="Clear input"
+              onPress={() => {
+                set('')
+                setError('')
+                field.current?.focus()
+              }}
+              style={{ width: 44, alignItems: 'center' }}
+            >
+              <CircleX size={19} color={c.dim} />
+            </Tap>
+          )}
           <Tap label="Paste from clipboard" onPress={paste} style={{ ...row, gap: 6 }}>
             <ClipboardPaste size={17} color={c.brand} />
             <T kind="label" color={c.brand}>
@@ -192,6 +237,7 @@ export function Manual({
           </Tap>
         </View>
         <TextInput
+          ref={field}
           testID="passport-input"
           accessibilityLabel={exact ? 'Passport ID' : 'Passport link'}
           autoCapitalize="none"
@@ -212,7 +258,7 @@ export function Manual({
             fontSize: 16,
             color: c.ink,
             borderWidth: 1.5,
-            borderColor: focused ? c.brand : c.line,
+            borderColor: error ? c.danger : focused ? c.brand : c.line,
             borderRadius: 12,
             padding: 14,
             minHeight: 116,
@@ -220,10 +266,23 @@ export function Manual({
             textAlignVertical: 'top'
           }}
         />
-        {error && (
-          <T color={c.danger} kind="small">
-            {error}
-          </T>
+        {!!error && (
+          <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite">
+            <T color={c.danger} kind="small">
+              {error}
+            </T>
+          </View>
+        )}
+        {!error && preview?.serial && (
+          <View style={{ ...row, backgroundColor: c.ice, padding: 12, borderRadius: 12 }}>
+            <Barcode size={22} color={c.brand} />
+            <View style={grow}>
+              <T kind="caption" color={c.dim}>
+                Serial number from label
+              </T>
+              <T kind="mono">{preview.serial}</T>
+            </View>
+          </View>
         )}
         <Tap
           label="Toggle exact ID entry"
@@ -239,12 +298,7 @@ export function Manual({
         </Tap>
         <NetworkChoice network={network} change={change} />
       </Panel>
-      <Button
-        label="Check passport"
-        disabled={!text.trim()}
-        icon={FileSearch}
-        onPress={() => check(text, network, exact)}
-      />
+      <Button label="Check passport" disabled={!text.trim()} icon={FileSearch} onPress={submit} />
       <Tap onPress={() => check(SAMPLE, 'main')} label="Try the Hearth 10 sample" style={{ ...row, gap: 5 }}>
         <T color={c.brand} style={{ flexShrink: 1, textAlign: 'center' }}>
           Try the Hearth 10 sample
@@ -328,8 +382,26 @@ export function Scan({
             />
             <View
               pointerEvents="none"
-              style={{ position: 'absolute', inset: '13%', borderRadius: 22, borderWidth: 2, borderColor: 'white' }}
-            />
+              style={{ position: 'absolute', inset: '12%', borderRadius: 22, borderWidth: 1, borderColor: '#FFFFFF88' }}
+            >
+              {[0, 1, 2, 3].map(i => (
+                <View
+                  key={i}
+                  style={{
+                    position: 'absolute',
+                    width: 45,
+                    height: 45,
+                    borderTopLeftRadius: 22,
+                    borderLeftWidth: 4,
+                    borderTopWidth: 4,
+                    borderColor: '#fff',
+                    ...(i === 0 || i === 3 ? { left: -2 } : { right: -2 }),
+                    ...(i < 2 ? { top: -2 } : { bottom: -2 }),
+                    transform: [{ rotate: 90 * i + 'deg' }]
+                  }}
+                />
+              ))}
+            </View>
           </View>
           <T color={c.dim} style={{ textAlign: 'center' }}>
             Fit one product QR code inside the frame. We’ll check it on {network === 'main' ? 'mainnet' : 'testnet'}.

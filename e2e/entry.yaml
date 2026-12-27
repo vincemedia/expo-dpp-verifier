@@ -11,8 +11,7 @@ appId: com.vincemedia.dppverifier
 - inputText: "https://example.com/unrelated"
 - hideKeyboard
 - tapOn: "Check passport"
-- assertVisible: "Link not recognised"
-- tapOn: "Edit link or network"
+- assertVisible: "Enter a passport link.*"
 - assertVisible:
     id: "passport-input"
 - tapOn: "Toggle exact ID entry"
