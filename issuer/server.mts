@@ -1,3 +1,5 @@
+import { integrations } from './integrations.mts'
+import { batches, proposal, stage } from './batches.mts'
 import express from 'express'
 import { timingSafeEqual } from 'node:crypto'
 import { resolve } from 'node:path'
@@ -69,7 +71,12 @@ const publicPage = (item: any, network: string) => {
     '</p></main></html>'
   )
 }
-export function application(w: Awaited<ReturnType<typeof workspace>>, origin: string, secret?: string) {
+export function application(
+  w: Awaited<ReturnType<typeof workspace>>,
+  origin: string,
+  secret?: string,
+  env: NodeJS.ProcessEnv = {}
+) {
   const app = express()
   const local = new URL(origin)
   if (w.live && (!secret || secret.length < 32)) throw Error('Missing operator access token')
@@ -99,6 +106,8 @@ export function application(w: Awaited<ReturnType<typeof workspace>>, origin: st
     if (!/^\/01\/\d{14}\/21\/[a-zA-Z0-9._-]{1,20}$/.test(req.path)) throw new Problem('Unknown label.', 404)
     res.type('html').send(publicPage(await w.get(id), w.network))
   })
+  const connector = integrations(w, env, secret)
+  app.use('/integrations/v1', connector.router)
   app.use(
     '/api',
     (req, res, next) => {
@@ -113,13 +122,22 @@ export function application(w: Awaited<ReturnType<typeof workspace>>, origin: st
       }
       next()
     },
-    express.json({ limit: '24kb', strict: true })
+    (req, res, next) =>
+      express.json({ limit: req.path === '/batches' ? '256kb' : '24kb', strict: true })(req, res, next)
   )
+  app.get('/api/batches', async (_, res) =>
+    res.json({ batches: await batches(w), integration: connector.enabled, webhook: connector.webhook })
+  )
+  app.post('/api/batches', async (req, res) => res.status(201).json({ id: (await stage(w, req.body, 'operator')).id }))
+  app.post('/api/sync', async (_, res) => res.json(await connector.sync()))
   app.get('/api/workspace', async (_, res) => res.json(await w.list()))
   app.post('/api/models', async (req, res) => res.status(201).json(await w.model(req.body)))
   let approval: { id: string; done: Promise<any> } | undefined
   app.post('/api/write', async (req, res) => {
-    const data = req.body
+    const data =
+      req.body?.batchId !== undefined
+        ? { ...(await proposal(w, req.body.batchId, req.body.row)), confirmNetwork: req.body.confirmNetwork }
+        : req.body
     if (!data || !['ISSUE', 'UPDATE', 'RETIRE'].includes(data.op)) throw new Problem('Choose a supported action.')
     if (!w.live) return res.status(201).json(await w.write(data))
     const ready = Promise.withResolvers<any>()
@@ -198,7 +216,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]!).href) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid port')
   const origin = 'http://127.0.0.1:' + port
   const w = await workspace(process.env, resolve('data/drafts.sqlite'))
-  const server = application(w, origin, process.env.ISSUER_ACCESS_TOKEN).listen(port, '127.0.0.1', () =>
+  const server = application(w, origin, process.env.ISSUER_ACCESS_TOKEN, process.env).listen(port, '127.0.0.1', () =>
     console.log('Passcheck Studio · ' + (w.live ? w.network + ' network' : 'local drafts') + ' · ' + origin)
   )
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => server.close(() => void w.close()))

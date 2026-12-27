@@ -1,3 +1,4 @@
+import { records } from './records.mts'
 import { describeEvent, eventLabel } from '../src/lifecycle.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
@@ -18,7 +19,7 @@ import { core, outcome, verify, statusOf, replayEvidence } from '../src/verify.t
 const demoHost = 'draft.passcheck.invalid'
 const brandId = 'business'
 const profile = 'general@2'
-const clean = (input: unknown, max: number, field: string) => {
+export const clean = (input: unknown, max: number, field: string) => {
   if (
     typeof input !== 'string' ||
     !input.trim() ||
@@ -117,12 +118,15 @@ export function printAllowed(
     checked.entries.at(-1)?.op !== 'RETIRE'
   )
 }
-export function eventNote(entry: PassportRecord['states'][number]) {
+function eventData(entry: PassportRecord['states'][number]) {
   if (entry.op !== 'UPDATE' && entry.op !== 'RETIRE') return
   const output = findDppOutputs(Transaction.fromHex(entry.rawTx)).find(o => o.outputIndex === entry.outputIndex)
   if (!output) throw new Problem('This journal entry is missing its passport output.')
   const data = JSON.parse(output.state.eventData)
-  const note = describeEvent(data ?? {})
+  return data ?? {}
+}
+export function eventNote(entry: PassportRecord['states'][number]) {
+  const note = describeEvent(eventData(entry) ?? {})
   return typeof note === 'string' ? note : undefined
 }
 function view(r: PassportRecord) {
@@ -143,15 +147,20 @@ function view(r: PassportRecord) {
             : 'publishing',
     payload: JSON.parse(tip.payloadPublic),
     tip: tip.txid,
-    events: r.states.map(s => ({
-      op: s.op,
-      note: eventNote(s),
-      time: s.timestamp,
-      id: s.txid,
-      network: s.network,
-      index: s.index,
-      proof: s.proofPushed === true
-    }))
+    events: r.states.map(s => {
+      const data = eventData(s)
+      const note = describeEvent(data ?? {})
+      return {
+        kind: eventLabel(data?.kind) ? String(data.kind) : undefined,
+        op: s.op,
+        note: typeof note === 'string' ? note : undefined,
+        time: s.timestamp,
+        id: s.txid,
+        network: s.network,
+        index: s.index,
+        proof: s.proofPushed === true
+      }
+    })
   }
 }
 
@@ -244,7 +253,33 @@ export async function workspace(env: NodeJS.ProcessEnv, filename: string) {
       if (!item || item.brandId !== brandId || !item.states.length) throw new Problem('Passport not found.', 404)
       return item
     }
+    function prepareModel(data: any) {
+      const reference = clean(data.reference, 14, 'item reference')
+      if (
+        !new RegExp('^\\d{' + (12 - allocation.prefix.length) + '}$').test(reference) &&
+        !(network === 'main' && /^\d{14}$/.test(reference))
+      )
+        throw new Problem('Enter the item reference digits for your prefix.')
+      let gtin
+      try {
+        gtin = productGtin(allocation, brandId, reference)
+      } catch {
+        throw new Problem('Check the GTIN, check digit and licensed prefix.')
+      }
+      const model = {
+        brandId,
+        gtin,
+        reference,
+        ...fields(data),
+        manufacturer: clean(live ? env.ISSUER_NAME : data.manufacturer, 120, 'manufacturer'),
+        manufacturerContact: clean(live ? env.ISSUER_CONTACT : data.manufacturerContact, 160, 'public business contact')
+      }
+
+      return model
+    }
     const api = {
+      records: records(db, platform.db),
+      prepareModel,
       network,
       live,
       host: config.passportHost,
@@ -264,30 +299,8 @@ export async function workspace(env: NodeJS.ProcessEnv, filename: string) {
         }
       },
       async model(data: any) {
-        const reference = clean(data.reference, 14, 'item reference')
-        if (
-          !new RegExp('^\\d{' + (12 - allocation.prefix.length) + '}$').test(reference) &&
-          !(network === 'main' && /^\d{14}$/.test(reference))
-        )
-          throw new Problem('Enter the item reference digits for your prefix.')
-        let gtin
-        try {
-          gtin = productGtin(allocation, brandId, reference)
-        } catch {
-          throw new Problem('Check the GTIN, check digit and licensed prefix.')
-        }
-        const model = {
-          brandId,
-          gtin,
-          reference,
-          ...fields(data),
-          manufacturer: clean(live ? env.ISSUER_NAME : data.manufacturer, 120, 'manufacturer'),
-          manufacturerContact: clean(
-            live ? env.ISSUER_CONTACT : data.manufacturerContact,
-            160,
-            'public business contact'
-          )
-        }
+        const model = prepareModel(data)
+        const { gtin } = model
         if (live) {
           const result = await platform
             .db!.collection('passcheck_models')
@@ -451,6 +464,7 @@ export async function workspace(env: NodeJS.ProcessEnv, filename: string) {
           ) && outcome(report) !== 'failed'
         const printable = live && printAllowed(record, report, network)
         return {
+          tip: record.states.at(-1)!.txid,
           printable,
           checked: report.report.checkedAt,
           ok,
