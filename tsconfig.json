@@ -6,5 +6,5 @@
     "types": ["node", "react"],
     "ignoreDeprecations": "6.0"
   },
-  "include": ["App.tsx", "src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts"]
+  "include": ["App.tsx", "src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts", "scripts/*.ts"]
 }

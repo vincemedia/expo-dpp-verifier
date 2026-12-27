@@ -677,3 +677,37 @@ test('repair and resale help is scoped to the item and never silently shares con
   r.entries.at(-1)!.op = 'RETIRE'
   assert.equal(productNotes(r, 'en', 'match', false), undefined)
 })
+
+import { reviewIssuer, parseReview } from '../scripts/issuerReview'
+test('Studio requests can only propose an exact grant for a corroborated, live first entry', async () => {
+  const r = await run()
+  const first = r.entries[0]!
+  const request = {
+    name: 'Example',
+    subject: r.subject,
+    network: r.network,
+    key: first.actor,
+    firstTransaction: first.id,
+    origin: 'https://extra.example',
+    revoked: true
+  }
+  const check = async (input: unknown) =>
+    reviewIssuer(input, new AbortController().signal, async (...args) => {
+      assert.deepEqual(args[5], { exact: true })
+      return r
+    })
+  const { name, subject, key, network } = request
+  assert.deepEqual(await check(request), { name, subject, key, network })
+  for (const field of [
+    { name: '' },
+    { subject: subject + '?foo=1' },
+    { network: 'dev' },
+    { key: '123' },
+    { subject: 'http://example.test/01/123/21/abc' }
+  ])
+    assert.throws(() => parseReview({ ...request, ...field }))
+  for (const field of [{ network: 'test' }, { key: '03' + 'b'.repeat(64) }, { firstTransaction: 'f'.repeat(64) }])
+    await assert.rejects(check({ ...request, ...field }))
+  r.entries.at(-1)!.op = 'RETIRE'
+  await assert.rejects(check(request))
+})
