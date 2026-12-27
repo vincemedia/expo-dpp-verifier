@@ -21,3 +21,7 @@ src/validators.js
 credentials.json
 *.cer
 *.provisionprofile
+issuer/.engine/
+issuer/data/
+issuer/local/
+*.sqlite*

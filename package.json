@@ -11,7 +11,10 @@
     "test": "tsx --test tests/*.test.ts",
     "test:live": "tsx tests/live.ts",
     "format": "prettier --write src tests App.tsx",
-    "postinstall": "node scripts/profiles.mjs"
+    "postinstall": "node scripts/profiles.mjs",
+    "issuer": "npm --prefix issuer start",
+    "issuer:setup": "npm --prefix issuer ci",
+    "issuer:test": "npm --prefix issuer test"
   },
   "dependencies": {
     "@bsv/dpp-profiles": "0.3.0-beta.14",
@@ -38,6 +41,7 @@
     "expo-splash-screen": "57.0.9",
     "expo-status-bar": "57.0.1",
     "expo-system-ui": "~57.0.4",
+    "fflate": "0.8.4",
     "lucide-react-native": "1.91.0",
     "qrcode-generator": "2.0.4",
     "react": "19.2.3",
