@@ -47,11 +47,12 @@ Open a service event, inspect the references behind a check or share a short sum
 
 **Already have Passcheck?** Tap **Hearth 10** under **Try a sample**. On the same phone, you can also save the [sample QR](hearth-10.png), select **Use photo**, review the link and tap **Check passport**.
 
-1. Look for **History checks passed** and **5 of 5 passed**. The result applies to the recorded history. A copied label can still lead to this screen.
-2. Tap **Compare serial numbers**. Use **Try a mismatch** to [see exactly where the numbers differ](screenshots/serial-mismatch.png). On a real product, enter the serial printed on the item, including capital letters and leading zeros. If it still differs after a second look, ask the seller for the right passport.
-3. Open **Warranty until**. Review the date and tap **Copy question for seller** to ask about coverage. The question includes the product name and serial. You choose where to paste it. A reported date alone cannot confirm coverage.
+1. The sample says **Issuer unconfirmed** and **History checks passed**. All five history checks passed, but Passcheck can’t confirm the company behind the record.
+2. Tap **Compare serial numbers**. Use **Try a mismatch** to [see exactly where the numbers differ](screenshots/serial-mismatch.png). Use **Scan serial**, choose **Use photo** inside the comparison, or type the serial. [Review the reading](screenshots/serial-photo.png) for letters and leading zeros before tapping **Check for a match**. A mismatch changes the headline and pauses warranty, repair and resale actions. If it still differs after a second look, ask the seller for the right passport.
+3. Choose **Try a match** after testing a mismatch. Open **Warranty until**. Review the date and tap **Copy question for seller** to ask about coverage. The question includes the product name and serial. You choose where to paste it. A reported date alone cannot confirm coverage.
 4. Open **Product journey** to see when the battery was installed and what changed later. Tap the firmware update for its public record.
-5. For the evidence, open **What did we check?** or **Full evidence report → Not checked → Issuer authority**.
+5. Open [**Ask about a repair**](screenshots/repair.png) to prepare a message for a repair shop, or **Buying or selling used** for a handover note. Check the preview before sharing. Neither action contacts anyone automatically.
+6. For the evidence, open **What did we check?** or **Full evidence report → Not checked → Issuer authority**.
 
 **No app installed yet?** [Build it locally](../README.md#quickstart) or open the [BSVA web verifier](https://dpp.bsvblockchain.tech/verify) and choose **Try sample** to compare the same public history.
 
@@ -79,6 +80,9 @@ Hearth 10 contains fictional product details in a real public record. The figure
 
 | Result | What happened | What to do next |
 | --- | --- | --- |
+| **Issuer unconfirmed** | The app has no independent confirmation of the issuer. | Ask the seller who issued the passport and check with that company. |
+| **Check the label again** | The number you entered differs from the passport. | Check for typos. If it still differs, ask for the correct passport. |
+| **Passport retired** | The last recorded event ended the passport. | Ask for a current passport. |
 | **History checks passed** | All five checks passed, the record format was valid and the passport ID matched. | Compare the serial number and open the product journey. |
 | **Checks incomplete** | Some required evidence was missing or a service could not supply it. | Open the affected check, then use **Check again** if the problem may be temporary. |
 | **Review needed** | The public records disagree or there are signs of a newer update. | Ask the issuer for an up-to-date passport before relying on this one. |
@@ -142,7 +146,7 @@ On the entry screen, a matching report on the selected network is available offl
 
 To trace a check, open **What did we check? → Digital signatures** and choose **1 · Passport issued**. The event shows the original reference, passport output and block height when available. Tap the copy icon to copy the reference or **View on WhatsOnChain** to open the transaction on the report’s network. Unmatched references remain available as plain text.
 
-Tap the share icon in the header or **Share this check** to see exactly what **Copy summary** and **Share text summary** include. The text gives the product name, time, network, results and limits. It omits the passport URL, serial field and transaction IDs. For a technical export, open **Share the full report → Share JSON report**. This includes all findings, public identifiers, journey entries, recorded product details and observation times. Filters only change what you see on screen.
+Tap the share icon in the header or **Share this check** to see exactly what **Copy summary** and **Share text summary** include. The text gives the product name, time, network, results, current comparison outcome and limits. It omits the passport URL, serial field and transaction IDs. For a technical export, open **Share the full report → Share JSON report**. This includes all findings, public identifiers, journey entries, recorded product details and observation times. Filters only change what you see on screen.
 
 </details>
 

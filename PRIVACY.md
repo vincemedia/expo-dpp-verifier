@@ -10,7 +10,7 @@ The camera reads a QR code on your phone. A supported camera scan starts a publi
 
 ### Public checks
 
-A check sends a passport identifier or product and serial numbers to the selected BSV Association index at [Mainnet](https://dpp-overlay.bsvb.net) or [Testnet](https://dpp-overlay-testnet.bsvb.net). Exact ID mode sends the full public ID. Avoid entering private information. The sample also makes live requests.
+A check sends a passport identifier or product and serial numbers to the selected BSV Association index at [Mainnet](https://dpp-overlay.bsvb.net) or [Testnet](https://dpp-overlay-testnet.bsvb.net). A distributor can replace the index or configure a backup. A backup can receive the same query when the primary service is unavailable. The evidence report lists the service used. Exact ID mode sends the full public ID. Avoid entering private information. The sample also makes live requests.
 
 WhatsOnChain receives block heights, transaction IDs and output references. Chaintracks receives block heights. These services can see your IP address and the timing of requests. The operator of each service controls its own logs. Network observers may be able to link a serial number to a particular item. Scanning does not open a label’s website. Opening a transaction in a browser is a separate choice.
 

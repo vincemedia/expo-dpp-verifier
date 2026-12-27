@@ -58,6 +58,8 @@ These last two findings are useful when designing stricter rules. Live checks de
 
 ### Run the mobile app
 
+Use a native build for serial recognition. The [local Expo module](modules/label-reader) uses Apple Vision and bundled Android ML Kit. After pulling this change into an existing checkout, regenerate the native projects with `npx expo prebuild` and rebuild. Integrators who maintain native files manually should update permissions from [app.json](app.json) and run CocoaPods on iOS. Manual comparison works even when the module is absent.
+
 Choose one target. The first build generates native projects from [app.json](app.json).
 
 | Target | Local requirements | Command |
@@ -76,7 +78,7 @@ https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8
 <table>
 <tr>
 <td width="33%"><a href="docs/media/passcheck.mp4"><img src="docs/media/passcheck.gif" alt="Animated preview of the 64-second Passcheck explainer"></a></td>
-<td width="33%"><img src="docs/screenshots/verified.png" alt="Hearth 10 with a serial comparison button, warranty date and latest firmware update"></td>
+<td width="33%"><img src="docs/screenshots/verified.png" alt="Hearth 10 with an unconfirmed issuer, five passing history checks and a serial comparison action"></td>
 <td width="33%"><img src="docs/screenshots/unchecked.png" alt="Evidence report showing why issuer authority is unknown"></td>
 </tr>
 <tr><td><a href="docs/media/passcheck.mp4">Watch the explainer</a></td><td>Match the serial and check warranty details</td><td>Inspect individual findings</td></tr>
@@ -148,6 +150,22 @@ If your organisation controls a resolver that maps labels to another host, revie
 
 A publisher can have permission to publish a record while the business behind the issuing key remains unknown. Your organisation supplies the issuer trust decision. The starter includes **no grants**.
 
+**From Studio** open a live passport, run its public checks and save **Request issuer review → Save review request**. From your verifier checkout, preview the proposed grant.
+
+```sh
+npm run issuer:review -- Review-SERIAL.json
+```
+
+This sends the exact identifier to the configured public services. It checks the network, subject, first transaction, issuing key, history and latest state. The file cannot supply trust rules. Independently verify the business name, key and authority for that item. If approved, run the following command using values from your independent records.
+
+```sh
+npm run issuer:review -- Review-SERIAL.json --apply \
+  --confirm-name "$VERIFIED_BUSINESS" --confirm-key "$VERIFIED_PUBLIC_KEY"
+git diff -- src/issuer-directory.json
+```
+
+This adds an exact-item grant to the fork. Review the diff, rebuild, and recheck the label. An incomplete history, revoked key, conflicting issuer or retired passport blocks this workflow. No key is approved by default. For a manually maintained directory or environment-based policy, use the steps below.
+
 1. Independently confirm the issuer’s identity, the network, the exact signed subject and the public key authorised to issue the first record. A key copied from the record under review would allow self-approval.
 2. Edit the empty [issuer directory](src/issuer-directory.json) in your fork or set `EXPO_PUBLIC_ISSUER_DIRECTORY` in the verifier’s Expo build environment. Both JSON arrays are combined. Replace the illustrative fields below before use. The key placeholder is intentionally invalid.
 3. Rebuild the app and check **Full evidence report → Issuer authority**. Test a valid grant, a different key and a different network. Remove or rotate grants through an updated build and recheck saved reports.
@@ -194,6 +212,17 @@ To integrate your own services, implement [`Connections`](src/sources.ts) and pa
 | `chainTracker` | Compare the proof root with a trusted header root at the requested block height. Record source coverage when available. |
 | `observer` | Check the exact latest transaction and output for a later spend. Preserve unavailable and conflicting observations. |
 | `copy`, optional `copies` | Return independent transaction hex by ID. Batch responses can arrive out of order. Missing bytes must stay unknown. |
+
+For a compatible replica, configure HTTPS origins at build time. Set only the services you operate or explicitly trust. Omit an override to keep the default network index. No backup is enabled by default.
+
+```dotenv
+EXPO_PUBLIC_DPP_MAIN_INDEX=https://index.example.org
+EXPO_PUBLIC_DPP_MAIN_BACKUP=https://replica.example.org
+EXPO_PUBLIC_DPP_TEST_INDEX=https://test-index.example.org
+EXPO_PUBLIC_DPP_TEST_BACKUP=https://test-replica.example.org
+```
+
+The reader retries a transport failure, HTTP 408, short 429 or server error once per index request. A configured replica handles the retry. An empty successful lookup, malformed evidence or a long retry delay never triggers a second provider. Operator keys remain pinned per network. The report records which service supplied the records and policy. A saved report from a custom origin can be reopened while that origin remains configured. This setting does not replace the header, spend or transaction-copy services.
 
 Update `sources[network]` as well as the adapter when changing providers. The report uses that configuration for the index address and offline replay uses its pinned operator keys. Review explorer links, privacy disclosures and [source tests](tests/sources.test.ts) at the same time.
 
@@ -253,6 +282,10 @@ Four of these come from the **16 protocol findings**. Use `statusOf(result, 'cop
 3. **Partial** if any history check, `recordEncoding` or `subjectBinding` has yet to pass.
 4. **Passed** otherwise. An unknown latest state or a retired passport can still have a passing history.
 
+The on-screen headline comes from [`assess()`](src/assessment.ts). It combines the history outcome with the issuer, lifecycle, latest update, format and a voluntary label comparison. A mismatch changes the advice and sharing preview immediately. It never rewrites the protocol findings or saves the entered number. A match cannot override a revoked issuer or retired passport. History filters refer to the recorded checks. A saved report has no active label comparison.
+
+Adapt [productNotes()](src/productUse.ts) to your service process. A repair enquiry includes a serial when present. The resale note leaves that field out. Review each message before using the system share sheet. Neither flow submits a claim or transfers ownership.
+
 The mobile reader does not retrieve separate credential, claim, anchor or private acceptance packages. [BSVA conformance requirements](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/spec/conformance.md) cover more than this integration. Select and test the requirements applicable to your deployment.
 
 ## Trust model
@@ -294,7 +327,7 @@ npm run issuer:test
 npm run issuer
 ```
 
-Open [Studio on localhost](http://127.0.0.1:4178) and choose **Try an example**. Use fictional data in this unauthenticated workspace. A draft QR contains a signed, unpublished snapshot. It cannot exercise live inclusion or freshness. Public issuance requires a separately managed server wallet, publisher admission and an operator-run testnet rehearsal. Keep all publishing secrets outside the mobile app. See [operator setup and recovery](issuer/README.md#trust-and-recovery).
+Open [Studio on localhost](http://127.0.0.1:4178) and choose **Try an example**. Use fictional data in this unauthenticated workspace. Follow the three-step practice guide, scan the draft and enter the six characters displayed by the phone back in Studio. The code compares draft versions only. A draft QR contains a signed, unpublished snapshot. It cannot exercise live inclusion or freshness. Public issuance requires a separately managed server wallet, publisher admission and an operator-run testnet rehearsal. Keep all publishing secrets outside the mobile app. See [operator setup and recovery](issuer/README.md#trust-and-recovery).
 
 To try a range of serialised items, use **Import & review batches → Use sample data**. Studio also supports lifecycle updates, a verification dashboard and Mainnet label sheets. The [integration guide](issuer/INTEGRATIONS.md) includes the CSV and JSON formats, a [server-side POS and ERP adapter](issuer/adapter.mts) and signed webhooks. All connections are optional. Each live transaction needs operator approval.
 

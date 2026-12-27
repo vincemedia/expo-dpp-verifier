@@ -19,8 +19,13 @@ Open [127.0.0.1:4178](http://127.0.0.1:4178) on the same computer. The default w
 | --- | --- |
 | **Try an example** and save the product | Shared product details include model, maker, public contact, materials, care and guarantee. |
 | Enter a serial and create a signed draft | Scan the preview in the app or transfer the PNG and choose **Use photo**. [Example PNG](../docs/studio-draft.png) |
+| Enter the [six characters from the phone](../docs/screenshots/mobile-draft.png) in Studio | A match identifies the same draft version. A different code means you should check the serial and rescan the latest QR. |
 | **Add update** and describe a repair or change to care instructions | A fresh preview or evidence file includes the new signed event. The previous snapshot stays unchanged. |
 | **Retire passport** and explain why | The journey ends. Studio refuses further updates. |
+
+The practice guide resumes from your draft catalogue. Use the suggested serial or choose your own. The confirmation stays in this browser tab and applies to one revision only. It does not authenticate a phone or grant authority. The example PNG belongs to its own draft and will have a different code from yours.
+
+For a **live** passport, run the public checks and open **Request issuer review**. Send the downloaded request to the organisation distributing the verifier for [independent review](../README.md#2-configure-issuer-authority). The request contains public details only. Do not send a private key.
 
 Use **Evidence file** if the history outgrows a QR. Choose **Enter link → Open an evidence file** in Passcheck. The mobile reader limits evidence to 6 MB and 100 entries. It cannot establish current network status from a file. Draft codes contain public test data and have no customer URL. The reserved host `draft.passcheck.invalid` is intentional.
 

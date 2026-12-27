@@ -2,6 +2,12 @@
 
 Tested release builds on an iPhone 17 Pro simulator with iOS 26.5 and Pixel phone emulators with Android API 36. These builds are for local testing. The Android package targets ARM64. The iOS app targets the simulator.
 
+## Guidance and recognition results
+
+The iPhone 17 Pro simulator and Android API 36 emulator both read `792B7797E3D8` from the same test photo. Both required a tap to compare it. A mismatch changed the guidance while preserving the history score. The iPhone walkthrough checked the summary, repair and resale actions and opened the Studio sample QR. Physical camera capture still needs a device test.
+
+The local suite passed 83 reader tests, nine Studio tests and the live mainnet sample. The issuer review preview matched the sample’s first transaction. The write test used a temporary directory. The starter still has no approved issuers.
+
 ## Repeat the checks
 
 Use a test device with a standalone build. The history test deletes the saved Hearth 10 report. The live sample uses mainnet. The exact-ID step in the entry test sends a public example identifier to testnet. Avoid running multiple live samples at the same time because they share an anonymous explorer quota.
@@ -15,6 +21,7 @@ maestro test e2e/entry.yaml
 maestro test e2e/serial.yaml
 maestro test e2e/links.yaml
 maestro test e2e/sample.yaml
+maestro test e2e/advice.yaml
 maestro test e2e/cancel-refresh.yaml
 maestro test e2e/portable.yaml
 maestro test e2e/guidance.yaml
@@ -35,6 +42,12 @@ With more than one device connected, pass `--device <device ID>` before `test`. 
 ### Bottom actions
 
 With the on-screen keyboard open, search History for a name that has no matches and tap **Show all reports** above the keyboard to restore the list. On a small phone, rotate the screen or increase the system text size and confirm that all buttons remain reachable by scrolling when space is tight.
+
+### Guidance and handoff
+
+- Run the advice flow in English with the default issuer directory. Expect an unconfirmed issuer on Hearth 10. Simulate a mismatch and check the warning and shared summary. Correcting it must leave the issuer unconfirmed.
+- On both devices, try a clear serial photo, multiple candidate numbers, no text and permission denial. The app must let you review the reading before comparison. On a physical phone, take a label photo with **Scan serial**. Verify that cancelling keeps the typed number.
+- In Studio, create a practice draft. Read its QR on the phone and enter the displayed code back in Studio. Try an incorrect code, then the correct one. After recording a repair, the old confirmation must no longer apply.
 
 ### Photo and transaction checks
 
