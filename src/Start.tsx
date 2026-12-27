@@ -29,7 +29,7 @@ import {
   Settings2,
   Globe2
 } from 'lucide-react-native'
-import { SAMPLE, parseInput, exactInput, InputError, maxLinkLength, type Network } from './identity'
+import { SIGNED_SAMPLE, parseInput, exactInput, InputError, maxLinkLength, type Network } from './identity'
 import {
   T,
   Header,
@@ -476,7 +476,7 @@ export function Manual({
       <Panel>
         <Offline />
       </Panel>
-      <Tap onPress={() => check(SAMPLE, 'main')} label="Try the Hearth 10 sample" style={{ ...row, gap: 5 }}>
+      <Tap onPress={() => check(SIGNED_SAMPLE, 'main')} label="Try the Hearth 10 sample" style={{ ...row, gap: 5 }}>
         <T color={c.brand} style={{ flexShrink: 1, textAlign: 'center' }}>
           Try the Hearth 10 sample
         </T>

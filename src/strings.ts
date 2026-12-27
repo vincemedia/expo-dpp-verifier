@@ -4,6 +4,24 @@ export const languageFor = (code: string | null | undefined): Language =>
   languages.find(l => l === code?.toLowerCase().split(/[-_]/)[0]) ?? 'en'
 // App copy only. Never pass identifiers, signed records or supplied names through this catalogue.
 const rows = `
+Open saved report|Opgeslagen rapport openen|Gespeicherten Bericht öffnen|Ouvrir le rapport enregistré|Abrir informe guardado
+The check is still running. These details come from the passport.|De controle loopt nog. Deze gegevens komen uit het paspoort.|Die Prüfung läuft noch. Diese Angaben stammen aus dem Pass.|Vérification en cours. Ces informations proviennent du passeport.|Verificación en curso. Estos datos proceden del pasaporte.
+Checking the history|Geschiedenis controleren|Verlauf wird geprüft|Vérification de l’historique|Comprobando el historial
+Comparing public records|Openbare gegevens vergelijken|Öffentliche Einträge werden verglichen|Comparaison des données publiques|Comparando registros públicos
+Saved details|Opgeslagen gegevens|Gespeicherte Angaben|Détails enregistrés|Datos guardados
+These details may have changed. We’re checking again.|Deze gegevens kunnen zijn gewijzigd. We controleren ze opnieuw.|Diese Angaben können sich geändert haben. Wir prüfen sie erneut.|Ces informations ont pu changer. Nous les vérifions à nouveau.|Estos datos pueden haber cambiado. Estamos comprobándolos de nuevo.
+The check is still running. Compare the serial with the item.|De controle loopt nog. Vergelijk het serienummer met dat op het product.|Die Prüfung läuft noch. Vergleiche die Seriennummer mit der am Produkt.|Vérification en cours. Comparez le numéro de série avec celui du produit.|Verificación en curso. Compara el número de serie con el del producto.
+TEST PASSPORT|TESTPASPOORT|TESTPASS|PASSEPORT TEST|PASAPORTE DE PRUEBA
+Product passport|Productpaspoort|Produktpass|Passeport produit|Pasaporte de producto
+Manufacturer|Fabrikant|Hersteller|Fabricant|Fabricante
+Brand|Merk|Marke|Marque|Marca
+Model|Model|Modell|Modèle|Modelo
+Category|Categorie|Kategorie|Catégorie|Categoría
+Materials|Materialen|Materialien|Matériaux|Materiales
+Chemistry|Chemie|Chemie|Composition chimique|Composición química
+Guarantee|Garantie|Garantie|Garantie|Garantía
+Verified issuer|Geverifieerde uitgever|Verifizierter Aussteller|Émetteur vérifié|Emisor verificado
+We couldn’t confirm who had the right to issue this passport.|We konden niet bevestigen wie dit paspoort mocht uitgeven.|Wir konnten nicht bestätigen, wer diesen Pass ausstellen durfte.|Nous n’avons pas pu confirmer qui avait le droit d’émettre ce passeport.|No hemos podido confirmar quién tenía derecho a emitir este pasaporte.
 These checks cover the passport’s history. A QR code alone can’t prove the item is genuine.|Deze controle gaat over de geschiedenis. Een QR-code alleen bewijst niet dat het artikel echt is.|Wir prüfen den Verlauf. Ein QR-Code allein beweist keine Echtheit.|Le contrôle porte sur l’historique. Un code QR seul ne prouve pas l’authenticité.|Se verifica el historial. Un código QR por sí solo no demuestra la autenticidad.
 No matching record turned up. Check the link or scan the label again. Some products don’t have a supported passport.|Geen gegevens gevonden. Controleer de link of scan opnieuw. Sommige producten hebben geen geschikt paspoort.|Kein Eintrag gefunden. Prüfe den Link oder scanne erneut. Nicht alle Produkte haben einen unterstützten Pass.|Aucun résultat. Vérifiez le lien ou scannez à nouveau. Certains produits n’ont pas de passeport compatible.|No hubo coincidencias. Comprueba el enlace o vuelve a escanear. Algunos productos no tienen un pasaporte compatible.
 Still waiting for public records. You can cancel and try again later.|We wachten nog op openbare gegevens. Je kunt later opnieuw proberen.|Wir warten noch auf Daten. Du kannst abbrechen und es später erneut versuchen.|En attente des données publiques. Vous pouvez annuler et réessayer plus tard.|Esperando datos públicos. Puedes cancelar e intentarlo más tarde.

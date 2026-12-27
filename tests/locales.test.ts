@@ -19,6 +19,13 @@ test('phone locales choose translated UI with an English fallback', () => {
     ...Object.values(simpleNames),
     'Check a product',
     'Check again',
+    'Checking the history',
+    'Comparing public records',
+    'Cancel check',
+    'Saved details',
+    'Open saved report',
+    'These details may have changed. We’re checking again.',
+    'The check is still running. Compare the serial with the item.',
     'No passport found',
     'Share report',
     'Check saved evidence offline'

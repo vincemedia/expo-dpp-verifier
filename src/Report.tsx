@@ -1,5 +1,16 @@
 import React, { useState } from 'react'
-import { View, Alert, Share, Modal, StyleSheet, TextInput, Keyboard, Linking } from 'react-native'
+import {
+  AccessibilityInfo,
+  Animated,
+  View,
+  Alert,
+  Share,
+  Modal,
+  StyleSheet,
+  TextInput,
+  Keyboard,
+  Linking
+} from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Circle } from 'react-native-svg'
 import { File, Paths } from 'expo-file-system'
@@ -38,7 +49,7 @@ import {
   History
 } from 'lucide-react-native'
 import { t } from './locale'
-import { ProductArt } from './ProductArt'
+import { ProductArt, ProductHeading, ProductFields } from './ProductArt'
 import { ShareCard } from './ShareCard'
 import { Offline } from './Offline'
 import { identify } from './identity'
@@ -554,22 +565,7 @@ function Identity({ r }: { r: Result }) {
     id = identify(r.subject)
   return (
     <Panel style={{ gap: 8 }}>
-      <View style={row}>
-        {r.sample ? <ProductImage size={78} /> : <ProductArt r={r} />}
-        <View style={grow}>
-          <T kind="tag" color={r.sample ? c.sample : c.brand}>
-            {r.sample ? 'FICTIONAL SAMPLE' : r.network === 'main' ? 'PRODUCT' : 'TEST PASSPORT'}
-          </T>
-          <T raw kind="heading" lines={3}>
-            {r.name}
-          </T>
-          {id.serial && (
-            <T kind="mono" color={c.dim}>
-              {t('Serial')} · {id.serial}
-            </T>
-          )}
-        </View>
-      </View>
+      <ProductHeading product={r} tag={r.network === 'main' ? 'PRODUCT' : 'TEST PASSPORT'} />
       <Divider />
       {id.serial && (
         <>
@@ -589,7 +585,7 @@ function Identity({ r }: { r: Result }) {
           <T kind="tag" color={c.dim}>
             AS REPORTED
           </T>
-          <T kind="small">{highlights.map(([key, v]) => key + ' · ' + v).join('\n')}</T>
+          <ProductFields facts={highlights} />
           <Divider />
         </>
       )}
@@ -629,13 +625,60 @@ function TransactionLink({ network, id }: { network: Result['network']; id: stri
   }
   return <Button secondary icon={ExternalLink} label="View on WhatsOnChain" onPress={open} />
 }
+// A short native pulse draws attention to a new result. The content is
+// immediately readable even when animations are disabled or interrupted.
+function ResultMark({ active, children }: { active: boolean; children: React.ReactNode }) {
+  const [scale] = useState(() => new Animated.Value(1))
+  React.useEffect(() => {
+    if (!active) return
+    let disposed = false
+    const reset = () => {
+      scale.stopAnimation()
+      scale.setValue(1)
+    }
+    const preference = AccessibilityInfo.addEventListener('reduceMotionChanged', reduced => {
+      if (reduced) {
+        disposed = true
+        reset()
+      }
+    })
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .then(reduced => {
+        if (disposed || reduced) return
+        Animated.sequence(
+          [1.13, 1].map((toValue, i) =>
+            Animated.timing(scale, { toValue, duration: i ? 235 : 145, useNativeDriver: true, isInteraction: false })
+          )
+        ).start()
+      })
+      .catch(() => {})
+    return () => {
+      disposed = true
+      preference.remove()
+      reset()
+    }
+  }, [active, scale])
+  return <Animated.View style={{ transform: [{ scale }] }}>{children}</Animated.View>
+}
 function Journey({ r, previous }: { r: Result; previous?: Result }) {
   const [shown, show] = useState(5)
   const c = useColors()
   return (
     <Panel style={{ paddingVertical: 6, gap: 0 }}>
       {r.entries.slice(0, shown).map((e, i) => (
-        <View key={e.id} style={{ paddingVertical: 5 }}>
+        <View
+          key={e.id}
+          style={{
+            paddingVertical: 5,
+            ...(previous &&
+              i >= previous.entries.length && {
+                backgroundColor: c.ice,
+                borderRadius: 14,
+                paddingHorizontal: 8,
+                marginVertical: 3
+              })
+          }}
+        >
           {i > 0 && (
             <View style={{ position: 'absolute', left: 15, top: 0, height: 35, width: 2, backgroundColor: c.ice }} />
           )}
@@ -655,16 +698,18 @@ function Journey({ r, previous }: { r: Result; previous?: Result }) {
                   justifyContent: 'center'
                 }}
               >
-                {React.createElement(
-                  e.op === 'ISSUE'
-                    ? Stamp
-                    : e.op === 'RETIRE'
-                      ? Archive
-                      : e.op === 'TRANSFER'
-                        ? ArrowLeftRight
-                        : FilePenLine,
-                  { size: 17, color: c.brand }
-                )}
+                <ResultMark active={!!previous && i >= previous.entries.length}>
+                  {React.createElement(
+                    e.op === 'ISSUE'
+                      ? Stamp
+                      : e.op === 'RETIRE'
+                        ? Archive
+                        : e.op === 'TRANSFER'
+                          ? ArrowLeftRight
+                          : FilePenLine,
+                    { size: 17, color: c.brand }
+                  )}
+                </ResultMark>
               </View>
             }
             title={journeyTitle(e)}
@@ -812,31 +857,33 @@ export function Report({
           )}
           <Panel style={{ backgroundColor: bg, paddingVertical: 18, gap: 12 }}>
             <View style={row}>
-              <View
-                accessible={false}
-                style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Svg width={56} height={56} style={StyleSheet.absoluteFill} accessible={false}>
-                  {core.map((id, i) => (
-                    <Circle
-                      key={id}
-                      cx={28}
-                      cy={28}
-                      r={24}
-                      stroke={color}
-                      fill="none"
-                      opacity={statusOf(r, id) === 'pass' ? 1 : 0.22}
-                      strokeWidth={4}
-                      strokeLinecap="round"
-                      strokeDasharray={[22, 140]}
-                      rotation={-80 + i * 72}
-                      origin="28,28"
-                    />
-                  ))}
-                </Svg>
-                <Icon size={28} color={color} />
-              </View>
-              <View style={{ ...grow, gap: 3 }}>
+              <ResultMark active={!saved && outcome(r) === 'passed' && r.entries.at(-1)?.op !== 'RETIRE'}>
+                <View
+                  accessible={false}
+                  style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Svg width={56} height={56} style={StyleSheet.absoluteFill} accessible={false}>
+                    {core.map((id, i) => (
+                      <Circle
+                        key={id}
+                        cx={28}
+                        cy={28}
+                        r={24}
+                        stroke={color}
+                        fill="none"
+                        opacity={statusOf(r, id) === 'pass' ? 1 : 0.22}
+                        strokeWidth={4}
+                        strokeLinecap="round"
+                        strokeDasharray={[22, 140]}
+                        rotation={-80 + i * 72}
+                        origin="28,28"
+                      />
+                    ))}
+                  </Svg>
+                  <Icon size={28} color={color} />
+                </View>
+              </ResultMark>
+              <View style={{ ...grow, gap: 3 }} accessibilityLiveRegion="polite">
                 <T kind="heading" color={color}>
                   {title}
                 </T>

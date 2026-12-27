@@ -230,7 +230,17 @@ export function Divider() {
   const c = useColors()
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.line }} />
 }
-export function Header({ title, back, right }: { title: string; back?: () => void; right?: ReactNode }) {
+export function Header({
+  title,
+  back,
+  right,
+  leading
+}: {
+  title: string
+  back?: () => void
+  right?: ReactNode
+  leading?: ReactNode
+}) {
   return (
     <View
       style={{
@@ -244,11 +254,12 @@ export function Header({ title, back, right }: { title: string; back?: () => voi
         alignSelf: 'center'
       }}
     >
-      {back ? (
-        <IconButton icon={ArrowLeft} label="Back" onPress={back} />
-      ) : (
-        <Image source={require('../assets/passcheck.png')} style={{ height: 37, width: 37, borderRadius: 8 }} />
-      )}
+      {leading ??
+        (back ? (
+          <IconButton icon={ArrowLeft} label="Back" onPress={back} />
+        ) : (
+          <Image source={require('../assets/passcheck.png')} style={{ height: 37, width: 37, borderRadius: 8 }} />
+        ))}
       <T kind="heading" maxFontSizeMultiplier={back ? 1.8 : 1.45} style={{ ...grow, fontSize: 21 }}>
         {title}
       </T>

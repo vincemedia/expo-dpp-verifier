@@ -14,10 +14,10 @@ import { Checking } from './src/Checking'
 import { Home, Manual, Scan, About } from './src/Start'
 import { HistoryPage, PastRow, Report, pruneExports } from './src/Report'
 import { Page, T, Panel, Header, Tap, Fold, Button, useColors, row, grow, fonts } from './src/ui'
-import { InputError, EvidenceError, incomingLink, SAMPLE, type Network } from './src/identity'
+import { InputError, EvidenceError, incomingLink, SIGNED_SAMPLE, type Network } from './src/identity'
 import { connections, SourceError, NotFound } from './src/sources'
 import * as Haptics from 'expo-haptics'
-import { verify, outcome, type Result } from './src/verify'
+import { verify, outcome, type Result, type Preview } from './src/verify'
 import {
   togglePin,
   sameProduct,
@@ -42,6 +42,7 @@ function Reader() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<HistoryFilter>('all')
   const [result, setResult] = useState<Result>(),
+    [preview, setPreview] = useState<Preview>(),
     [saved, setSaved] = useState(false),
     [comparison, setComparison] = useState<Result>(),
     [error, setError] = useState<unknown>(),
@@ -132,6 +133,7 @@ function Reader() {
     const controller = new AbortController()
     active.current = controller
     request.current = { text, network: net, exact, previous }
+    setPreview(undefined)
     step({ label: 'Finding the passport', n: 0, retrying: false })
     show('checking')
     try {
@@ -139,8 +141,10 @@ function Reader() {
         text,
         net,
         controller.signal,
-        (label, n) => {
-          if (!controller.signal.aborted) step({ label, n, retrying: false })
+        (label, n, product) => {
+          if (controller.signal.aborted) return
+          if (product) setPreview(product)
+          step({ label, n, retrying: false })
         },
         connections(net, controller.signal, retrying => {
           if (!controller.signal.aborted) step(current => ({ ...current, retrying }))
@@ -155,7 +159,12 @@ function Reader() {
       ).catch(() => {})
       setResult(r)
       setSaved(false)
-      setComparison(previous)
+      const recent = historyRef.current.find(item => sameProduct(item, r))
+      const continued =
+        recent &&
+        recent.entries.length < r.entries.length &&
+        recent.entries.every((e, i) => e.id === r.entries[i]?.id && e.out === r.entries[i]?.out)
+      setComparison(previous ?? (continued ? recent : undefined))
       if (!previous) from.current = cancelTo.current === 'history' ? 'history' : 'home'
       show('report')
       if (historyRef.current.some(item => keepPrevious(item, r))) return
@@ -218,7 +227,7 @@ function Reader() {
     scanOrigin.current = screen === 'history' ? 'history' : 'home'
     show('scan')
   }
-  const sample = () => check(SAMPLE, 'main')
+  const sample = () => check(SIGNED_SAMPLE, 'main')
   const list = () => {
     setQuery('')
     setFilter('all')
@@ -313,8 +322,25 @@ function Reader() {
           another={home}
         />
       ) : null
-    case 'checking':
-      return <Checking stage={stage} network={request.current.network} cancel={back} />
+    case 'checking': {
+      const { text, network: net, exact, previous } = request.current
+      return (
+        <Checking
+          stage={stage}
+          text={text}
+          network={net}
+          preview={preview}
+          cached={previous ? history.find(item => sameProduct(item, previous)) : savedFor(history, text, net, exact)}
+          openSaved={item => {
+            active.current?.abort()
+            const origin = cancelTo.current === 'report' ? from.current : cancelTo.current
+            open(item)
+            from.current = origin
+          }}
+          cancel={back}
+        />
+      )
+    }
     case 'error': {
       const offline = error instanceof SourceError,
         bad = error instanceof InputError,
