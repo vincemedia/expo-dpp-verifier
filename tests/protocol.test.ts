@@ -259,3 +259,33 @@ test('discard cached outpoints that disagree with the original protocol report',
   const saved = readHistory(JSON.stringify([...bad, wrongTip, r, partial, failed]))
   assert.deepEqual(saved.map(outcome), ['passed', 'partial', 'failed'])
 })
+
+import { keepPrevious, savedFor, searchHistory } from '../src/history'
+import { recheckSummary } from '../src/findings'
+test('a partial check only preserves a stronger result for the very same history', async () => {
+  const r = await run(),
+    partial = await run({ copy: async () => undefined }),
+    failed = await run({ copy: async () => 'deadbeef' })
+  assert.equal(keepPrevious(r, partial), true)
+  assert.equal(keepPrevious(r, failed), false)
+  assert.equal(keepPrevious(failed, r), false)
+  assert.equal(keepPrevious({ ...r, network: 'test' }, partial), false)
+  const shorter = { ...r, entries: r.entries.slice(0, 2) }
+  assert.equal(keepPrevious(shorter, partial), false)
+  assert.match(recheckSummary(shorter, r), /1 new journey entry/)
+  assert.match(recheckSummary(r, partial), /Transaction copies changed from passed to not checked/)
+})
+test('history search combines terms and offline matches respect network, host and exact mode', async () => {
+  const r = await run()
+  for (const q of ['hearth e3d8', '09522156492290', r.entries[1]!.id.slice(0, 17), 'MAINNET'])
+    assert.deepEqual(searchHistory([r], q), [r])
+  assert.deepEqual(searchHistory([r], 'testnet'), [])
+  assert.equal(savedFor([r], SAMPLE + '?private=1', 'main', false), r)
+  assert.equal(savedFor([r], SAMPLE, 'main', true), undefined)
+  assert.equal(savedFor([r], SIGNED_SAMPLE, 'test', true), undefined)
+  assert.equal(savedFor([r], SAMPLE.replace('dpp.bsvblockchain.tech', 'other.example'), 'main', false), undefined)
+  assert.equal(
+    savedFor([r, { ...r, subject: SIGNED_SAMPLE.replace('dpp.bsvb.net', 'id.gs1.org') }], SAMPLE, 'main', false),
+    undefined
+  )
+})

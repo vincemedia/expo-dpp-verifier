@@ -1,11 +1,53 @@
 import { EVIDENCE_CHECK_NAMES } from '@bsv/dpp-protocol'
-import { bindSubject, exactInput, parseInput, SIGNED_SAMPLE } from './identity'
+import { bindSubject, exactInput, identify, parseInput, SIGNED_SAMPLE, type Network } from './identity'
 import { sources } from './sources'
-import type { Result } from './verify'
+import { outcome, type Result } from './verify'
 
 export const historyKey = 'passcheck.history.1'
 // Keep each AsyncStorage value well below Android's cursor window, even for multibyte text.
 const maxLength = 420000
+export function searchHistory(items: Result[], query: string) {
+  const words = query.toLowerCase().trim().split(/\s+/)
+  if (!words[0]) return items
+  return items.filter(r => {
+    const id = identify(r.subject)
+    const values = [r.name, r.subject, r.requested, id.serial, id.gtin, r.network + 'net', ...r.entries.map(e => e.id)]
+    const haystack = values.join(' ').toLowerCase()
+    return words.every(word => haystack.includes(word))
+  })
+}
+
+export function savedFor(items: Result[], text: string, network: Network, exact: boolean) {
+  try {
+    const input = exact ? exactInput(text) : parseInput(text)
+    const sameNetwork = items.filter(r => r.network === network)
+    const signed = sameNetwork.find(r => r.subject === input.exact)
+    if (signed || exact) return signed
+    // A cached alias is only useful when it resolves to one known report.
+    const matches = sameNetwork.filter(r => {
+      try {
+        return bindSubject(input, [r.subject], true) === r.subject
+      } catch {
+        return false
+      }
+    })
+    return matches.length === 1 ? matches[0] : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export function keepPrevious(previous: Result | undefined, next: Result) {
+  return (
+    !!previous &&
+    previous.network === next.network &&
+    previous.subject === next.subject &&
+    previous.entries.length === next.entries.length &&
+    previous.entries.every((e, i) => e.id === next.entries[i]?.id && e.out === next.entries[i]?.out) &&
+    outcome(next) === 'partial' &&
+    outcome(previous) !== 'partial'
+  )
+}
 export function mergeHistory(items: Result[], next: Result) {
   if (JSON.stringify([next]).length > maxLength) throw new RangeError('This report is too large to save.')
   const updated = [next, ...items.filter(r => r.subject !== next.subject || r.network !== next.network)].slice(0, 20)

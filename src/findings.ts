@@ -79,6 +79,30 @@ export const freshness = {
   conflicting: 'The sources disagree about the latest record.'
 }
 export const limit = 'These checks cannot establish physical authenticity, ownership or regulatory compliance.'
+// Only called after verification has established continuity with the previous history.
+export function recheckSummary(previous: Result, current: Result) {
+  const added = current.entries.length - previous.entries.length
+  const updates = [
+    added ? added + (added === 1 ? ' new journey entry.' : ' new journey entries.') : 'No new journey entries.'
+  ]
+  const changes = [...core, 'subjectBinding', 'recordEncoding'] as const
+  for (const id of changes) {
+    const before = statusOf(previous, id),
+      after = statusOf(current, id)
+    if (before !== after)
+      updates.push(
+        descriptions[id][0] +
+          ' changed from ' +
+          labels[before].toLowerCase() +
+          ' to ' +
+          labels[after].toLowerCase() +
+          '.'
+      )
+  }
+  if (previous.report.observations.latestState !== current.report.observations.latestState)
+    updates.push(freshness[current.report.observations.latestState])
+  return updates.join(' ')
+}
 export function exportReport(r: Result, saved: boolean) {
   return {
     application: 'Passcheck',

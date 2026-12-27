@@ -21,7 +21,7 @@ import { Page, T, Panel, Header, Tap, Button, useColors, row, grow, fonts } from
 import { InputError, EvidenceError, incomingLink, SAMPLE, type Network } from './src/identity'
 import { SourceError, NotFound } from './src/sources'
 import { verify, type Result } from './src/verify'
-import { readHistory, mergeHistory, historyKey } from './src/history'
+import { readHistory, mergeHistory, historyKey, savedFor, keepPrevious } from './src/history'
 
 type Route = 'home' | 'scan' | 'manual' | 'about' | 'history' | 'report' | 'checking' | 'error'
 type Request = { text: string; network: Network; exact: boolean; previous?: Result }
@@ -33,8 +33,10 @@ function Reader() {
     [history, setHistory] = useState<Result[]>([]),
     [ready, setReady] = useState(false)
   const [entryRevision, resetEntry] = useState(0)
+  const [query, setQuery] = useState('')
   const [result, setResult] = useState<Result>(),
     [saved, setSaved] = useState(false),
+    [comparison, setComparison] = useState<Result>(),
     [error, setError] = useState<unknown>(),
     [stage, step] = useState({ label: 'Finding the passport', n: 0 })
   const cancelTo = useRef<Route>('home'),
@@ -103,6 +105,7 @@ function Reader() {
       active.current?.abort()
       show(cancelTo.current)
     } else if (screen === 'report') show(from.current)
+    else if (screen === 'error' && request.current.previous) show('report')
     else home()
   }
   useEffect(() => {
@@ -114,7 +117,7 @@ function Reader() {
     return () => subscription.remove()
   }, [screen])
   const check = async (text: string, net: Network, exact = false, previous?: Result) => {
-    cancelTo.current = screen === 'report' || screen === 'manual' ? screen : 'home'
+    if (screen !== 'error') cancelTo.current = screen === 'report' || screen === 'manual' ? screen : 'home'
     Keyboard.dismiss()
     active.current?.abort()
     const controller = new AbortController()
@@ -136,8 +139,10 @@ function Reader() {
       if (controller.signal.aborted) return
       setResult(r)
       setSaved(false)
-      if (screen !== 'report') from.current = 'home'
+      setComparison(previous)
+      if (!previous) from.current = 'home'
       show('report')
+      if (historyRef.current.some(item => keepPrevious(item, r))) return
       try {
         await store(mergeHistory(historyRef.current, r))
       } catch {
@@ -155,6 +160,7 @@ function Reader() {
   }
   const open = (r: Result) => {
     from.current = screen
+    setComparison(undefined)
     setResult(r)
     setSaved(true)
     show('report')
@@ -188,7 +194,10 @@ function Reader() {
     show('manual')
   }
   const scan = () => show('scan')
-  const list = () => show('history')
+  const list = () => {
+    setQuery('')
+    show('history')
+  }
   const args = { back, network, change, check }
   if ((!loaded && !fontError) || !ready) return <ActivityIndicator style={grow} color={c.brand} />
   switch (screen) {
@@ -233,11 +242,13 @@ function Reader() {
     case 'about':
       return <About {...args} />
     case 'history':
-      return <HistoryPage {...{ back, items: history, open, remove }} />
+      return <HistoryPage {...{ back, items: history, open, remove, query, setQuery }} />
     case 'report':
       return result ? (
         <Report
           r={result}
+          previous={comparison}
+          preserved={!saved && !history.includes(result) && history.some(r => keepPrevious(r, result))}
           saved={saved}
           stored={history.includes(result)}
           back={back}
@@ -263,13 +274,17 @@ function Reader() {
               ? 'Check blocked'
               : 'Check interrupted'
       const Icon = offline ? WifiOff : absent ? FileQuestion : CircleAlert
-      const previous = history.find(
-        r => r.network === request.current.network && [r.subject, r.requested].includes(request.current.text.trim())
-      )
+      const { network: net, text, exact } = request.current
+      const previous = request.current.previous
+        ? history.find(r => r.network === net && r.subject === request.current.previous?.subject)
+        : savedFor(history, text, net, exact)
       return (
-        <Page header={<Header title="Check result" back={home} />}>
+        <Page header={<Header title="Check result" back={back} />}>
           <Panel style={{ gap: 15, paddingVertical: 23 }}>
             <Icon size={34} color={blocked ? c.danger : c.warning} />
+            <T kind="tag" color={c.dim}>
+              {net === 'main' ? 'MAINNET' : 'TESTNET'}
+            </T>
             <T kind="title">{title}</T>
             <T color={c.dim}>
               {offline || absent || bad || blocked
@@ -281,14 +296,15 @@ function Reader() {
                 {request.current.text}
               </T>
             )}
-            {previous && (offline || (blocked && request.current.previous)) && (
+            {previous && (offline || absent || request.current.previous) && (
               <>
                 <T kind="label">Last saved report</T>
                 <PastRow
                   r={previous}
                   open={() => {
+                    const origin = from.current
                     open(previous)
-                    from.current = 'home'
+                    from.current = request.current.previous ? origin : 'home'
                   }}
                 />
               </>

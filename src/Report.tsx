@@ -22,12 +22,15 @@ import {
   ShieldCheck,
   PackageOpen,
   Barcode,
+  Search,
   ExternalLink,
   Trash2,
   ArrowRight,
   History
 } from 'lucide-react-native'
 import { identify } from './identity'
+import { searchHistory } from './history'
+import { recheckSummary } from './findings'
 import { transactionUrl } from './sources'
 import { core, outcome, statusOf, type Finding, type Result } from './verify'
 import { descriptions, labels, limit, freshness, exportReport, titles, explanation } from './findings'
@@ -180,33 +183,85 @@ export function PastRow({ r, open, remove }: { r: Result; open: () => void; remo
 }
 export function HistoryPage({
   items,
+  query,
+  setQuery,
   open,
   remove,
   back
 }: {
   items: Result[]
+  query: string
+  setQuery: (value: string) => void
   open: (r: Result) => void
   remove: (r?: Result) => void
   back: () => void
 }) {
   const c = useColors()
+  const visible = searchHistory(items, query)
+  const [focused, focus] = useState(false)
   return (
     <Page header={<Header title="History" back={back} />}>
       {items.length ? (
         <>
-          <T color={c.dim}>Saved on this device. Open a report to check for updates.</T>
-          <Panel>
-            {items.map((r, i) => (
-              <React.Fragment key={r.network + r.subject}>
-                {i > 0 && <Divider />}
-                <PastRow r={r} open={() => open(r)} remove={() => remove(r)} />
-              </React.Fragment>
-            ))}
-          </Panel>
-          <Tap label="Clear history" style={row} onPress={() => remove()}>
-            <Trash2 color={c.danger} size={19} />
-            <T color={c.danger}>Clear history</T>
-          </Tap>
+          <View style={{ gap: 10 }}>
+            <View
+              style={{
+                ...row,
+                backgroundColor: c.card,
+                paddingHorizontal: 14,
+                borderRadius: 15,
+                borderWidth: 1.5,
+                borderColor: focused ? c.brand : c.line
+              }}
+            >
+              <Search size={20} color={focused ? c.brand : c.dim} />
+              <TextInput
+                testID="history-search"
+                accessibilityLabel="Search saved reports"
+                placeholder="Product, serial or GTIN"
+                placeholderTextColor={c.dim}
+                value={query}
+                onChangeText={setQuery}
+                onFocus={() => focus(true)}
+                onBlur={() => focus(false)}
+                returnKeyType="search"
+                autoCorrect={false}
+                autoCapitalize="none"
+                style={{ ...grow, color: c.ink, fontFamily: 'Body', fontSize: 16, minHeight: 52 }}
+              />
+              {!!query && (
+                <Tap label="Clear search" onPress={() => setQuery('')} style={{ width: 44, alignItems: 'center' }}>
+                  <CircleX size={20} color={c.dim} />
+                </Tap>
+              )}
+            </View>
+            <T kind="small" color={c.dim}>
+              {query.trim() ? visible.length + ' of ' : ''}
+              {items.length} {items.length === 1 ? 'report' : 'reports'} saved on this device
+            </T>
+          </View>
+          {visible.length ? (
+            <Panel style={{ paddingVertical: 6 }}>
+              {visible.map((r, i) => (
+                <React.Fragment key={r.network + r.subject}>
+                  {i > 0 && <Divider />}
+                  <PastRow r={r} open={() => open(r)} remove={() => remove(r)} />
+                </React.Fragment>
+              ))}
+            </Panel>
+          ) : (
+            <Panel>
+              <T kind="heading">No matching reports</T>
+              <T color={c.dim}>Try a shorter part of the name, serial number or transaction ID.</T>
+              <Button icon={History} secondary label="Show all reports" onPress={() => setQuery('')} />
+            </Panel>
+          )}
+          {!query.trim() && (
+            <Tap label="Clear history" style={row} onPress={() => remove()}>
+              <Trash2 color={c.danger} size={19} />
+              <T color={c.danger}>Clear history</T>
+            </Tap>
+          )}
         </>
       ) : (
         <Panel style={{ paddingVertical: 28 }}>
@@ -414,6 +469,8 @@ function Journey({ r }: { r: Result }) {
 }
 export function Report({
   r,
+  previous,
+  preserved,
   saved,
   stored,
   back,
@@ -422,6 +479,8 @@ export function Report({
   another
 }: {
   r: Result
+  previous?: Result
+  preserved: boolean
   saved: boolean
   stored: boolean
   back: () => void
@@ -504,6 +563,19 @@ export function Report({
               </T>
             )}
           </Panel>
+          {previous && !saved && (
+            <View style={{ ...row, alignItems: 'flex-start' }}>
+              <History size={18} color={c.dim} />
+              <T kind="small" style={grow} color={c.dim}>
+                {recheckSummary(previous, r)}
+              </T>
+            </View>
+          )}
+          {preserved && (
+            <T kind="small" color={c.warning}>
+              This incomplete check is shown here only. Your earlier report is still in History.
+            </T>
+          )}
           {!saved && outcome(r) === 'partial' && (
             <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
           )}
