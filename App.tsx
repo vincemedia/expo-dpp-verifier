@@ -1,3 +1,4 @@
+import { trustProviders } from './src/mobileTrust'
 import { incomingLink, isQuickScan } from './src/links'
 import React, { useEffect, useRef, useState } from 'react'
 import { useLocales } from 'expo-localization'
@@ -158,7 +159,7 @@ function Reader() {
         connections(net, controller.signal, retrying => {
           if (!controller.signal.aborted) step(current => ({ ...current, retrying }))
         }),
-        { exact, previous }
+        { exact, previous, trustProviders }
       )
       if (controller.signal.aborted) return
       if (outcome(r) === 'passed' && r.entries.at(-1)?.op !== 'RETIRE') void Haptics.selectionAsync().catch(() => {})

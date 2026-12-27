@@ -1,3 +1,4 @@
+import { trustProviders } from './mobileTrust'
 import React, { useEffect, useRef, useState } from 'react'
 import { File, Paths } from 'expo-file-system'
 import { getDocumentAsync } from 'expo-document-picker'
@@ -34,7 +35,7 @@ export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
         }
       }
       if (controller.signal.aborted) return
-      const checked = await replayEvidence(data, controller.signal)
+      const checked = await replayEvidence(data, controller.signal, undefined, trustProviders)
       if (!controller.signal.aborted) setResult(checked)
     } catch {
       if (!controller.signal.aborted) setError(true)

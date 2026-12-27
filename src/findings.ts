@@ -226,6 +226,7 @@ export function exportReport(r: Result, saved: boolean) {
     publisherPolicyVersion: r.policyVersion,
     explorer: 'WhatsOnChain',
     headerSourcesByHeight: r.headers,
+    trustSources: r.trustSources,
     issuerKeyRevoked: r.issuerRevoked,
     verifiedIssuer: statusOf(r, 'issuerAuthority') === 'pass' ? r.issuer : undefined,
     historySummary: titles[outcome(r)],

@@ -136,6 +136,15 @@ function readable(r: Result) {
     bindSubject(input, [subject], input.exact !== subject)
     return (
       (r.pinned == null || typeof r.pinned === 'boolean') &&
+      (r.trustSources == null ||
+        (Array.isArray(r.trustSources) &&
+          r.trustSources.every(
+            s =>
+              isText(s.id) &&
+              ['current', 'cached', 'unavailable'].includes(s.status) &&
+              (s.version == null || Number.isSafeInteger(s.version)) &&
+              (s.expiresAt == null || isText(s.expiresAt))
+          ))) &&
       (r.issuer == null || isText(r.issuer)) &&
       (r.issuerRevoked == null ||
         (r.issuerRevoked === true &&

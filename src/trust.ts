@@ -25,11 +25,12 @@ export function issuerFor(
   network: Network,
   subject: string,
   directory = process.env.EXPO_PUBLIC_ISSUER_DIRECTORY,
-  genesisKey?: string
+  genesisKey?: string,
+  installed: unknown[] = bundled
 ) {
   const extra = directory ? JSON.parse(directory) : []
-  if (!Array.isArray(extra) || !Array.isArray(bundled)) throw Error('Invalid issuer directory')
-  const records = [...bundled, ...extra]
+  if (!Array.isArray(extra) || !Array.isArray(installed)) throw Error('Invalid issuer directory')
+  const records = [...installed, ...extra]
   const invalid = () => {
     throw Error('Invalid issuer directory')
   }

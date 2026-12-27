@@ -11,7 +11,8 @@ import {
   type LatestStateObserver
 } from '@bsv/dpp-protocol'
 import { bindSubject, EvidenceError, parseInput, exactInput, SIGNED_SAMPLE, type Network } from './identity'
-import { issuerFor, validateProduct } from './trust'
+import { resolveIssuer, type TrustProvider, type TrustSource } from './directories'
+import { validateProduct } from './trust'
 import { type Connections, cancelled, connections, NotFound, sources } from './sources'
 
 export type Entry = {
@@ -35,6 +36,7 @@ export type Result = {
   bundle?: EvidenceBundle
   offline?: boolean
   pinned?: boolean
+  trustSources?: TrustSource[]
   issuer?: string
   issuerRevoked?: boolean
   headers?: Record<string, string>
@@ -161,7 +163,12 @@ export async function verify(
   signal: AbortSignal,
   progress: Progress = () => {},
   provider: Connections = connections(network, signal),
-  { exact = false, previous }: { exact?: boolean; previous?: Result } = {}
+  {
+    exact = false,
+    previous,
+    trustProviders = [],
+    offline = false
+  }: { exact?: boolean; previous?: Result; trustProviders?: TrustProvider[]; offline?: boolean } = {}
 ): Promise<Result> {
   const input = exact ? exactInput(text) : parseInput(text)
   cancelled(signal)
@@ -248,7 +255,15 @@ export async function verify(
       return { ...answer, result: tipCopy === 'pass' ? 'unspent' : 'unavailable' }
     }
   }
-  const issuer = issuerFor(network, subject, undefined, findDppOutputs(chain[0]!)[0]!.state.actorIdentityKey)
+  const { issuer, sources: trustSources } = await resolveIssuer(
+    network,
+    subject,
+    findDppOutputs(chain[0]!)[0]!.state.actorIdentityKey,
+    trustProviders,
+    signal,
+    offline
+  )
+  cancelled(signal)
   const report = await verifyPassportEvidence(
     { tokenHistory: chain },
     {
@@ -296,6 +311,7 @@ export async function verify(
     source: provider.used?.lookup ?? sources[network].index,
     policySource: publisherPolicy ? provider.used?.policy : undefined,
     bundle: { format: 'passcheck-1', network, subject, records: found.records, policy: publisherPolicy?.chain },
+    trustSources,
     issuer: issuer?.name,
     ...(issuer?.revoked && { issuerRevoked: true }),
     headers: Object.fromEntries(provider.coverage ?? []),
@@ -305,7 +321,12 @@ export async function verify(
 
 // Replay only the signed material. Never trust a file's findings, operator keys,
 // claimed header roots, external transaction copies, or spend observations.
-export async function replayEvidence(data: unknown, signal: AbortSignal, progress?: Progress) {
+export async function replayEvidence(
+  data: unknown,
+  signal: AbortSignal,
+  progress?: Progress,
+  trustProviders: TrustProvider[] = []
+) {
   const b = data as EvidenceBundle
   if (
     !b ||
@@ -353,7 +374,7 @@ export async function replayEvidence(data: unknown, signal: AbortSignal, progres
       observer: { id: 'offline', kind: 'spend-status', observe: async () => ({ result: 'unavailable' }) },
       copy: async () => undefined
     },
-    { exact: true }
+    { exact: true, trustProviders, offline: true }
   )
   return { ...result, offline: true }
 }

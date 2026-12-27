@@ -172,6 +172,19 @@ function CheckOverview({ r }: { r: Result }) {
       <Divider />
       <Fold icon={Info} title="What can’t this prove?">
         <CheckRow id="issuerAuthority" r={r} />
+        {r.trustSources?.map(source => (
+          <Value
+            key={source.id}
+            label={source.id}
+            value={[
+              source.status,
+              source.version && 'v' + source.version,
+              source.expiresAt && 'Expires ' + source.expiresAt
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          />
+        ))}
         <CheckRow id="schema" r={r} />
         <T kind="small">Anyone can copy a QR code. Even a matching serial number can appear on a fake item.</T>
         <T kind="small" color={c.dim}>
