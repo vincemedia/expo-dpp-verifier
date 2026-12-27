@@ -131,3 +131,38 @@ test('connector can stage and read minimal events only, signed deliveries retry 
     await w.close()
   }
 })
+
+import { stageDrafts } from '../../examples/catalogue.ts'
+test('the catalogue example stages once and never signs without operator review', async () => {
+  const w = await workspace({}, ':memory:')
+  const token = 'local-fixture-'.repeat(3)
+  const { createServer } = await import('node:http')
+  const server = createServer().listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  try {
+    const addr = server.address()
+    assert.ok(addr && typeof addr !== 'string')
+    server.on('request', application(w, 'http://127.0.0.1:' + addr.port, undefined, { DPP_INTEGRATION_TOKEN: token }))
+    const stock = ['0001', '0002'].map(serial => ({
+      serial,
+      reference: '223456789',
+      name: 'Field jacket',
+      category: 'Clothing',
+      material: 'Cotton',
+      careNote: 'Wash cold',
+      cost: 'private'
+    }))
+    for (let i = 0; i < 2; i++) await stageDrafts(token, 'jacket-demo-1', stock, addr.port)
+    const list = await batches(w)
+    assert.equal(list.length, 1)
+    assert.deepEqual(
+      list[0]!.rows.map(r => r.serial),
+      ['0001', '0002']
+    )
+    assert.equal((await w.list()).items.length, 0)
+    assert.doesNotMatch(JSON.stringify(list), /private/)
+  } finally {
+    server.close()
+    await w.close()
+  }
+})

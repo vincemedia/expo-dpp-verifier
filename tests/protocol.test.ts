@@ -837,3 +837,24 @@ test('support links use explicit destinations and never interpolate passport dat
     []
   )
 })
+
+import { inspectDelivery } from '../examples/receiving'
+test('receiving holds a valid history for the wrong label, wrong order or unapproved issuer', async () => {
+  const client = createVerifier({ connect: () => service })
+  const delivery = {
+    network: 'main' as const,
+    scannedLink: SAMPLE,
+    expectedSubject: SIGNED_SAMPLE,
+    printedCode: '792B7797E3D8'
+  }
+  const mismatch = await inspectDelivery(client, { ...delivery, printedCode: '792B7797E3D9' })
+  assert.equal(mismatch.history, 'passed')
+  assert.equal(mismatch.comparison, 'mismatch')
+  assert.equal(mismatch.next, 'hold')
+  const correct = await inspectDelivery(client, delivery)
+  assert.equal(correct.comparison, 'match')
+  assert.equal(correct.next, 'hold')
+  const other = await inspectDelivery(client, { ...delivery, expectedSubject: 'https://example.org/u/other' })
+  assert.equal(other.ordered, false)
+  assert.equal(other.next, 'hold')
+})
