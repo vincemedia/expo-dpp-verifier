@@ -11,6 +11,7 @@ export function photoPassport(codes: readonly { data: string }[]) {
   if (codes.length !== 1)
     throw new InputError('More than one code found. Crop the photo to one product QR code and try again.')
   try {
+    if (codes[0]!.data.startsWith('PCD1:') && codes[0]!.data.length <= 2200) return codes[0]!.data
     return parseInput(codes[0]!.data).requested
   } catch {
     throw new InputError('This QR code isn’t a supported passport link. No data was sent.')

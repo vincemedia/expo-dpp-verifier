@@ -539,6 +539,10 @@ export function Scan({
     held.current = true
     light(false)
     try {
+      if (data.startsWith('PCD1:') && data.length <= 2200) {
+        review(data)
+        return
+      }
       const link = parseInput(data).requested
       void Haptics.selectionAsync().catch(() => {})
       check(link, network)

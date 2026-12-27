@@ -88,10 +88,11 @@ function product(text: string, sample: boolean) {
     ['brandName', 'Brand'],
     ['manufacturerName', 'Manufacturer'],
     ['manufacturer', 'Manufacturer'],
+    ['manufacturerContact', 'Contact'],
     ['modelIdentifier', 'Model'],
     ['made', 'Made'],
     ['recycledContent', 'Recycled content', '%'],
-    ['guarantee', 'Guarantee'],
+    ['guarantee', 'Guarantee', ' months'],
     ['careNote', 'Care'],
     ['repairability', 'Repairability'],
     ['recyclability', 'Recyclability'],
@@ -107,6 +108,13 @@ function product(text: string, sample: boolean) {
     if (facts.some(([k]) => k === field[1])) continue
     if ((typeof v === 'number' && Number.isFinite(v)) || label(v))
       facts.push([field[1], (typeof v === 'number' ? String(v) : label(v)) + (field[2] ?? '')])
+  }
+  if (Array.isArray(data.materials)) {
+    const materials = data.materials
+      .slice(0, 12)
+      .map(m => label(m?.material))
+      .filter(Boolean)
+    if (materials.length) facts.push(['Materials', materials.join(', ')])
   }
   if (sample && data.carbonFootprint != null && label(data.carbonFootprint))
     facts.push(['Carbon footprint', label(data.carbonFootprint) + ' kg CO₂e/kWh'])
@@ -249,7 +257,7 @@ export async function verify(
       time: state.timestamp,
       op: state.op,
       actor: state.actorIdentityKey,
-      note: label(object(state.eventData).note) || undefined,
+      note: label(object(state.eventData).note) || label(object(state.eventData).reason) || undefined,
       block: tx.merklePath?.blockHeight,
       copy
     })

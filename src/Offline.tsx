@@ -71,11 +71,20 @@ export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
           <T raw>{result.name}</T>
           <Value label={result.network === 'test' ? 'Testnet' : 'Mainnet'} value={result.subject} />
           <T kind="small">The file supplied this ID. Compare it with the original label.</T>
-          {([...core, 'subjectBinding', 'recordEncoding', 'schema', 'issuerAuthority'] as const).map(key => (
-            <Value key={key} label={descriptions[key][0]} value={labels[statusOf(result, key)]} />
-          ))}
+          <LocalChecks result={result} />
         </>
       )}
     </Fold>
+  )
+}
+
+export function LocalChecks({ result }: { result: Result }) {
+  return (
+    <>
+      {' '}
+      {([...core, 'subjectBinding', 'recordEncoding', 'schema', 'issuerAuthority'] as const).map(key => (
+        <Value key={key} label={descriptions[key][0]} value={labels[statusOf(result, key)]} />
+      ))}
+    </>
   )
 }

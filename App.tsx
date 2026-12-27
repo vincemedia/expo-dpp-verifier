@@ -9,6 +9,7 @@ import { useFonts } from 'expo-font'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { ArrowRight, Link2, RefreshCw, ScanLine, Keyboard as Keys } from 'lucide-react-native'
 import { EmptyState } from './src/EmptyState'
+import { Draft } from './src/DraftPreview'
 import { Checking } from './src/Checking'
 import { Home, Manual, Scan, About } from './src/Start'
 import { HistoryPage, PastRow, Report, pruneExports } from './src/Report'
@@ -28,7 +29,7 @@ import {
   type HistoryFilter
 } from './src/history'
 
-type Route = 'home' | 'scan' | 'manual' | 'about' | 'history' | 'report' | 'checking' | 'error'
+type Route = 'draft' | 'home' | 'scan' | 'manual' | 'about' | 'history' | 'report' | 'checking' | 'error'
 type Request = { text: string; network: Network; exact: boolean; previous?: Result }
 function Reader() {
   const c = useColors(),
@@ -201,6 +202,11 @@ function Reader() {
       ]
     )
   const manual = (text = '') => {
+    if (text.startsWith('PCD1:')) {
+      request.current = { text, network: 'test', exact: false }
+      show('draft')
+      return
+    }
     request.current = { text, network, exact: false }
     show('manual')
   }
@@ -258,6 +264,8 @@ function Reader() {
           )}
         </Home>
       )
+    case 'draft':
+      return <Draft code={request.current.text} back={home} scan={scan} />
     case 'manual':
       return (
         <Manual
