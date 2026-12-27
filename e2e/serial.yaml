@@ -9,5 +9,7 @@ appId: com.vincemedia.dppverifier
 - assertVisible: "792B7797E3D8"
 - assertVisible: "Serial number in this link"
 - assertNotVisible: "Mainnet"
+- assertNotVisible: "Try the Hearth 10 sample"
 - tapOn: "Clear input"
 - assertNotVisible: "Serial number in this link"
+- assertVisible: "Try the Hearth 10 sample"

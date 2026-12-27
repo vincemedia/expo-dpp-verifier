@@ -4,21 +4,20 @@ appId: com.vincemedia.dppverifier
 - assertVisible: "Check a product"
 - tapOn: "Check Hearth 10 sample.*"
 - extendedWaitUntil:
-    visible: "History checks passed"
+    visible: "History checks passed.*"
     timeout: 60000
 - assertVisible: "Hearth 10"
-- assertVisible: "5 of 5 passed.*"
+- assertVisible: "History checks passed.*5 of 5 passed.*"
 - assertVisible: "A QR code can be copied.*"
 - assertVisible: "Compare serial numbers"
 - tapOn: "Warranty until.*"
 - scrollUntilVisible:
     element: "Copy question for seller"
-    centerElement: true
 - tapOn: "Copy question for seller"
 - assertVisible: "Question copied"
-- scrollUntilVisible:
-    element: "Full evidence report"
-    direction: DOWN
+- tapOn: "Back"
+# Reveal the last row above the fixed footer before tapping it.
+- scroll
 - tapOn: "Full evidence report"
 - assertVisible: "Evidence report"
 - assertVisible: "16 evidence findings"

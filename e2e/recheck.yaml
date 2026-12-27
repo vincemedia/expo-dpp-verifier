@@ -8,6 +8,6 @@ appId: com.vincemedia.dppverifier
 - extendedWaitUntil:
     visible: "Compare serial numbers"
     timeout: 60000
-- assertVisible: "History checks passed"
-- assertVisible: "5 of 5 passed.*"
+- assertVisible: "History checks passed.*"
+- assertVisible: "History checks passed.*5 of 5 passed.*"
 - assertNotVisible: "Saved report · .*"

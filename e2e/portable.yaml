@@ -3,28 +3,23 @@ appId: com.vincemedia.dppverifier
 - launchApp
 - tapOn: "History"
 - tapOn: "Saved report for Hearth 10.*"
-- scrollUntilVisible:
-    element: "Pin to history"
-    centerElement: true
+- tapOn: "Report options"
 - tapOn: "Pin to history"
 - assertVisible: "Unpin from history"
 - tapOn: "Unpin from history"
 - assertVisible: "Pin to history"
-- scrollUntilVisible:
-    element: "Check saved evidence offline"
-    centerElement: true
+- takeScreenshot: options
 - tapOn: "Check saved evidence offline"
 - scrollUntilVisible:
     element: "Run offline check"
-    centerElement: true
 - tapOn: "Run offline check"
 - extendedWaitUntil:
     visible: "Offline check · Limited result"
     timeout: 15000
+- tapOn: "Back"
 - tapOn: "Share report"
 - scrollUntilVisible:
     element: "Share card and QR code"
-    centerElement: true
 - tapOn: "Share card and QR code"
 - scrollUntilVisible:
     element: "Share image"

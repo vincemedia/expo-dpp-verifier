@@ -10,14 +10,13 @@ appId: com.vincemedia.dppverifier
 - assertVisible: "Preview text summary"
 - assertNotVisible: "Share JSON report"
 - tapOn: "Back"
+- assertNotVisible: "Digital signatures.*"
+- tapOn: "History checks passed.*"
 - scrollUntilVisible:
     element: "What can’t this prove.*"
 - tapOn: "What can’t this prove.*"
 - scrollUntilVisible:
     element: "Anyone can copy a QR code.*"
+- tapOn: "Back"
 - assertNotVisible: "Digital signatures.*"
-- tapOn: "What can’t this prove.*"
-- scrollUntilVisible:
-    element: "Product journey.*"
-    direction: UP
 - assertNotVisible: "Copy Transaction ID"

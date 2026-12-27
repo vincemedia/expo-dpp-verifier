@@ -5,12 +5,11 @@ appId: com.vincemedia.dppverifier
 - tapOn: "Saved report for Hearth 10.*"
 - scrollUntilVisible:
     element: "Compare serial numbers"
-    centerElement: true
 - tapOn: "Compare serial numbers"
 - tapOn: "Try a match"
-- assertVisible: "Serial numbers match"
+- assertVisible: "Serial numbers match.*"
 - tapOn: "Try a mismatch"
-- assertVisible: "Serial numbers differ"
+- assertVisible: "Serial numbers differ.*"
 - tapOn:
     id: "label-serial"
 - eraseText: 12
@@ -18,7 +17,9 @@ appId: com.vincemedia.dppverifier
 - scrollUntilVisible:
     element: "Check for a match"
 - tapOn: "Check for a match"
-- assertVisible: "Serial numbers match"
+- assertVisible: "Serial numbers match.*"
+- tapOn: "Done"
+- assertVisible: "Serial numbers match.*"
 - tapOn: "Back"
 - tapOn: "Saved report for Hearth 10.*"
 - scrollUntilVisible:

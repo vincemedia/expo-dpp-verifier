@@ -4,9 +4,9 @@ appId: com.vincemedia.dppverifier
 - tapOn: "History"
 - tapOn: "Saved report for Hearth 10.*"
 - scrollUntilVisible:
-    element: "What did we check.*"
+    element: "History checks passed.*"
 - assertNotVisible: "Digital signatures.*"
-- tapOn: "What did we check.*"
+- tapOn: "History checks passed.*"
 - scrollUntilVisible:
     element: "Digital signatures.*"
 - tapOn: "Digital signatures.*"
@@ -18,6 +18,7 @@ appId: com.vincemedia.dppverifier
 - assertVisible: "Copy Journey entry 1"
 - assertVisible: "Passport output"
 - assertVisible: "Block height"
+- tapOn: "Back"
 - tapOn: "Share report"
 - scrollUntilVisible:
     element: "Share the full report"
@@ -30,6 +31,7 @@ appId: com.vincemedia.dppverifier
 - scrollUntilVisible:
     element: "Preview text summary"
     direction: UP
+- tapOn: "Preview text summary"
 - scrollUntilVisible:
     element: "Copy summary"
 - tapOn: "Copy summary"

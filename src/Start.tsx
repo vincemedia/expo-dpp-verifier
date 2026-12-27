@@ -464,12 +464,14 @@ export function Manual({
         <Divider />
         <Offline />
       </Panel>
-      <Tap onPress={() => check(SIGNED_SAMPLE, 'main')} label="Try the Hearth 10 sample" style={{ ...row, gap: 5 }}>
-        <T color={c.brand} style={{ flexShrink: 1, textAlign: 'center' }}>
-          Try the Hearth 10 sample
-        </T>
-        <ArrowUpRight color={c.brand} size={17} />
-      </Tap>
+      {!preview && !exact && (
+        <Tap onPress={() => check(SIGNED_SAMPLE, 'main')} label="Try the Hearth 10 sample" style={{ ...row, gap: 5 }}>
+          <T color={c.brand} style={{ flexShrink: 1, textAlign: 'center' }}>
+            Try the Hearth 10 sample
+          </T>
+          <ArrowUpRight color={c.brand} size={17} />
+        </Tap>
+      )}
     </Page>
   )
 }

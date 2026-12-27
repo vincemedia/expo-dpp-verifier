@@ -10,10 +10,7 @@ appId: com.vincemedia.dppverifier
 - scrollUntilVisible:
     element: "Copy Serial number"
 - tapOn: "Copy Serial number"
-- scrollUntilVisible:
-    element: "Product details.*"
-    direction: UP
-- tapOn: "Product details.*"
+- tapOn: "Back"
 - scrollUntilVisible:
     element: "Product journey.*"
     direction: UP
@@ -24,6 +21,7 @@ appId: com.vincemedia.dppverifier
 - tapOn: "Passport issued.*"
 - scrollUntilVisible:
     element: "Copy Transaction ID"
+- tapOn: "Back"
 - scrollUntilVisible:
     element: "Full evidence report"
 - tapOn: "Full evidence report"
