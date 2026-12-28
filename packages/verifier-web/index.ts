@@ -21,21 +21,27 @@ import {
   type Result,
   type Comparison
 } from '../verifier-core'
+import { catalogue, trial, snapshots } from '../../src/brc280/catalogue'
+import { sections, historySummary } from '../../src/brc280/details'
+import { adviceFor, type BranchReport } from '../../src/brc280/passport'
+import { EvidenceError } from '../../src/identity'
 import { expo } from '../../app.json'
 import { add } from './ui'
 import { walkthrough } from './tour'
 import { progressView } from './progress'
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
-const client = createVerifier({
-  trustProviders: configuredDirectories({
-    async getItem(key) {
-      return localStorage.getItem(key)
-    },
-    async setItem(key, value) {
-      localStorage.setItem(key, value)
-    }
+const client = catalogue(
+  createVerifier({
+    trustProviders: configuredDirectories({
+      async getItem(key) {
+        return localStorage.getItem(key)
+      },
+      async setItem(key, value) {
+        localStorage.setItem(key, value)
+      }
+    })
   })
-})
+)
 const link = byId<HTMLInputElement>('link'),
   test = byId<HTMLInputElement>('test'),
   report = byId('report'),
@@ -67,7 +73,7 @@ function reset() {
     handoff.hidden = test.checked
   } catch {}
 }
-function show(r: Result) {
+function show(r: Result, offline = false) {
   const id = identify(r.subject)
   let comparison: Comparison = 'unchecked',
     purpose = defaultPurpose()
@@ -78,7 +84,12 @@ function show(r: Result) {
   add(
     findings,
     'small',
-    [r.sample ? 'FICTIONAL SAMPLE' : '', r.network === 'test' ? 'TESTNET' : 'MAINNET', scopeOf(r.subject).toUpperCase()]
+    [
+      offline ? 'OFFLINE FILE' : '',
+      r.sample ? 'FICTIONAL SAMPLE' : '',
+      r.network === 'test' ? 'TESTNET' : 'MAINNET',
+      scopeOf(r.subject).toUpperCase()
+    ]
       .filter(Boolean)
       .join(' · ')
   )
@@ -151,7 +162,7 @@ function show(r: Result) {
   }
   const support = add(findings, 'div')
   function update() {
-    const decision = guidance(r, purpose, comparison)
+    const decision = guidance(r, purpose, comparison, offline)
     context.textContent = policies[purpose].label
     title.textContent = decision.title
     title.className = decision.severity
@@ -183,14 +194,6 @@ function show(r: Result) {
     add(item, 'summary', descriptions[check.name][0] + ' · ' + labels[check.status])
     add(item, 'p', descriptions[check.name][1])
   }
-  function saveFile(data: unknown, filename: string) {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = filename
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
   if (r.bundle) {
     add(
       evidence,
@@ -204,7 +207,7 @@ function show(r: Result) {
   }
   const exportButton = add(findings, 'button', 'Download report')
   exportButton.className = 'secondary'
-  exportButton.onclick = () => saveFile(exportReport(r, false, purpose, comparison), 'passcheck.json')
+  exportButton.onclick = () => saveFile(exportReport(r, offline, purpose, comparison), 'passcheck.json')
   if (r.sample) {
     const build = add(findings, 'a', 'Use this in your own app ↗')
     build.href = 'https://github.com/vincemedia/expo-dpp-verifier#build-your-own-verifier'
@@ -230,28 +233,75 @@ function show(r: Result) {
   }
   report.focus({ preventScroll: true })
 }
-async function run() {
+function saveFile(data: unknown, filename: string) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function showBranch(r: BranchReport) {
+  display('result')
+  const box = add(report, 'div')
+  box.className = 'findings'
+  add(box, 'small', 'BRC-280 · Testnet · Offline snapshot')
+  add(box, 'h2', String(r.product?.name ?? 'Product passport'))
+  const card = add(box, 'div')
+  card.className = 'decision'
+  const [title, advice] = adviceFor(r)
+  add(card, 'h3', title)
+  add(card, 'p', advice)
+  const serial = r.product?.serialNumber
+  if (typeof serial === 'string') add(card, 'strong', 'Serial · ' + serial)
+  add(box, 'p', historySummary(r))
+  for (const group of sections(r)) {
+    const panel = add(box, 'details')
+    add(panel, 'summary', group.title)
+    for (const [name, value] of group.rows) {
+      add(panel, 'small', name)
+      add(panel, 'p', value)
+    }
+  }
+  const proof = snapshots.find(row => row.enrollment.trust.assetId === r.assetId)?.proof
+  if (proof) add(box, 'button', 'Save public proof').onclick = () => saveFile(proof, 'passcheck-public.json')
+  const reportButton = add(box, 'button', 'Download report')
+  reportButton.className = 'secondary'
+  reportButton.onclick = () => saveFile(r, 'passcheck-report.json')
+  report.focus({ preventScroll: true })
+}
+async function run(file?: File) {
   reset()
   const controller = (active = new AbortController())
   progress.start(test.checked)
   display('checking')
   byId('cancel').focus()
   try {
-    const result = await client.verify(link.value, {
-      signal: controller.signal,
-      network: test.checked ? 'test' : 'main',
-      progress: (...args) => {
-        if (active === controller) progress.update(...args)
-      }
-    })
+    if (file && (!file.size || file.size > 6_000_000)) throw new EvidenceError('Choose a proof file under 6 MB.')
+    const result = file
+      ? await client.replay(JSON.parse(await file.text()), controller.signal)
+      : await client.verify(link.value, {
+          signal: controller.signal,
+          network: test.checked ? 'test' : 'main',
+          progress: (...args) => {
+            if (active === controller) progress.update(...args)
+          }
+        })
     if (controller === active) {
-      show(result)
+      if (result.kind === 'brc280') showBranch(result.report)
+      else show(result.report, !!file)
     }
   } catch (error) {
     if (controller === active) {
       display('start')
       const alert = byId('error')
-      alert.textContent = error instanceof Error ? error.message : 'Could not check the passport.'
+      alert.textContent =
+        file && !(error instanceof EvidenceError)
+          ? 'Could not verify this file. Choose a Passcheck public evidence file.'
+          : error instanceof Error
+            ? error.message
+            : 'Could not check the passport.'
       alert.hidden = false
       alert.scrollIntoView({ block: 'nearest' })
     }
@@ -261,6 +311,18 @@ async function run() {
 }
 byId('check').onsubmit = e => {
   e.preventDefault()
+  void run()
+}
+const upload = byId<HTMLInputElement>('proof')
+byId('openProof').onclick = () => upload.click()
+upload.onchange = () => {
+  const file = upload.files?.[0]
+  upload.value = ''
+  if (file) void run(file)
+}
+byId('trial').onclick = () => {
+  link.value = trial.enrollment.trust.passportId
+  test.checked = true
   void run()
 }
 byId('sample').onclick = () => {

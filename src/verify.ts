@@ -141,13 +141,18 @@ function unpack(answer: unknown, limit: number) {
       if (!Array.isArray(bytes) || !bytes.length || bytes.some(b => !Number.isInteger(b) || b < 0 || b > 255))
         throw Error()
       const tx = Transaction.fromBEEF(bytes)
+      if (tx.outputs[0]?.lockingScript.toHex().startsWith('00516d'))
+        throw new EvidenceError(
+          '1Color passport detected. Ask the issuer for an approved origin and public proof. This check cannot use the older format.'
+        )
       const refs = findDppOutputs(tx)
       if (refs.length !== 1 || refs[0]!.outputIndex !== output.outputIndex || ids.has(tx.id('hex'))) throw Error()
       ids.add(tx.id('hex'))
       subjects.push(refs[0]!.state.passportId)
       beef.mergeBeef(bytes)
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof EvidenceError) throw error
     throw new EvidenceError(
       'These entries could not be decoded as distinct passport records. No match can be confirmed.'
     )

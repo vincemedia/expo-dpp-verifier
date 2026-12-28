@@ -1,3 +1,4 @@
+import { trialId } from './brc280/ids'
 import { CheckIllustration } from './CheckIllustration'
 import React, { useState, useRef, useEffect } from 'react'
 import { View, Platform, TextInput, Linking, AppState, useWindowDimensions } from 'react-native'
@@ -464,6 +465,13 @@ export function Manual({
         </Fold>
         <Divider />
         <Offline />
+        <Divider />
+        <Button
+          secondary
+          icon={ShieldCheck}
+          label="Try a BRC-280 transfer hold"
+          onPress={() => check(trialId, 'test', true)}
+        />
       </Panel>
       {!preview && !exact && (
         <Tap onPress={() => check(SIGNED_SAMPLE, 'main')} label="Try the Hearth 10 sample" style={{ ...row, gap: 5 }}>

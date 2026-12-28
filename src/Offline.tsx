@@ -1,3 +1,8 @@
+import { BranchView } from './BranchView'
+import { snapshots } from './brc280/catalogue'
+import { openProof, type BranchReport } from './brc280/passport'
+import { evidenceFormat } from './brc280/registry'
+import { EvidenceError } from './identity'
 import { trustProviders } from './mobileTrust'
 import React, { useEffect, useRef, useState } from 'react'
 import { File, Paths } from 'expo-file-system'
@@ -11,7 +16,8 @@ export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
   const c = useColors()
   const request = useRef<AbortController | null>(null)
   const [result, setResult] = useState<Result>()
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
+  const [branch, setBranch] = useState<BranchReport>()
   const [busy, setBusy] = useState(false)
   useEffect(() => () => request.current?.abort(), [])
   const run = async () => {
@@ -19,7 +25,8 @@ export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
     const controller = new AbortController()
     request.current = controller
     setBusy(true)
-    setError(false)
+    setError('')
+    setBranch(undefined)
     setResult(undefined)
     try {
       let data: unknown = bundle
@@ -35,10 +42,24 @@ export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
         }
       }
       if (controller.signal.aborted) return
+      if (evidenceFormat(data) === 'brc280') {
+        setBranch(
+          openProof(
+            data,
+            snapshots.map(s => s.enrollment)
+          )
+        )
+        return
+      }
       const checked = await replayEvidence(data, controller.signal, undefined, trustProviders)
       if (!controller.signal.aborted) setResult(checked)
-    } catch {
-      if (!controller.signal.aborted) setError(true)
+    } catch (e) {
+      if (!controller.signal.aborted)
+        setError(
+          e instanceof EvidenceError
+            ? e.message
+            : 'Choose a Passcheck evidence file under 6 MB. A summary or report won’t work.'
+        )
     } finally {
       request.current = null
       if (!controller.signal.aborted) setBusy(false)
@@ -57,11 +78,8 @@ export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
         onPress={run}
         label={busy ? 'Checking…' : bundle ? 'Run offline check' : 'Choose evidence file'}
       />
-      {error && (
-        <T color={c.warning}>
-          Couldn’t read this evidence. Choose a Passcheck evidence file under 6 MB. A summary or report won’t work.
-        </T>
-      )}
+      {!!error && <T color={c.warning}>{error}</T>}
+      {branch && <BranchView report={branch} />}
       {result && (
         <>
           <T kind="label" color={c.warning}>

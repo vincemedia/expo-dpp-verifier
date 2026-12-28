@@ -73,6 +73,8 @@ export function verifySpend(tx: Transaction, sources: readonly Source[]): number
     const input = tx.inputs[inputIndex]!
     const unlockingScript = input.unlockingScript
     check(unlockingScript && unlockingScript.chunks.length === 2 &&
+      unlockingScript.chunks.every(c => c.op === c.data?.length) &&
+      unlockingScript.chunks[1]!.op === 33 &&
       unlockingScript.chunks[0]!.data?.at(-1) === 0x41, 'bad-spend')
     try {
       const spend = new Spend({

@@ -1,9 +1,9 @@
+import { shareJson } from './shareJson'
 import React, { useState } from 'react'
 import { AccessibilityInfo, Animated, View, Alert, Share, Modal, TextInput, Keyboard, Linking } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { Sheet, ActionRow } from './Sheet'
 import { File, Paths } from 'expo-file-system'
-import * as Sharing from 'expo-sharing'
 import {
   Wrench,
   Handshake,
@@ -233,18 +233,7 @@ async function shareReport(r: Result, saved: boolean, portable = false, purpose?
       null,
       portable ? undefined : 2
     )
-    if (!(await Sharing.isAvailableAsync())) {
-      await Share.share({ message: contents })
-      return
-    }
-    const file = new File(Paths.cache, 'Passcheck-' + Date.now() + '.json')
-    file.create()
-    file.write(contents)
-    await Sharing.shareAsync(file.uri, {
-      mimeType: 'application/json',
-      UTI: 'public.json',
-      dialogTitle: 'Share verification report'
-    })
+    await shareJson(contents)
   } catch {
     Alert.alert('Could not share the report', 'Try again or check your device’s sharing settings.')
   }

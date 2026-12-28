@@ -54,3 +54,96 @@ for (const c of vectors.cases)
       records.slice(0, c.records).map((e: { recordId: string }) => e.recordId)
     )
   })
+
+import {
+  checkBranch,
+  adviceFor,
+  FUNDED_FORMAT,
+  inventoryHash,
+  publicProof,
+  openProof,
+  type Enrollment
+} from '../src/brc280/passport'
+import { createPassportReader } from '../src/brc280/registry'
+import { trial } from '../src/brc280/catalogue'
+import { createVerifier } from '../src/client'
+import { observationProof, type Statement } from '../src/brc280/observations'
+import { PROTOCOL } from '../src/brc280/reference/record'
+import { ProtoWallet, PrivateKey, Utils } from '@bsv/sdk'
+const funded = vectors.histories.funded.input
+const enrollment: Enrollment = { network: 'test', edition: FUNDED_FORMAT, trust: funded.trust }
+test('Public proofs omit receipts, bind the trusted inventory, and reveal gaps', () => {
+  const proof = publicProof(enrollment, funded)
+  assert.equal('acceptances' in proof.branch, false)
+  const enrolled = { ...enrollment, inventoryDigest: inventoryHash(proof.manifest) }
+  const r = openProof(proof, [enrolled])
+  assert.equal(r.continuity, 'incomplete')
+  assert.equal(r.firstGap?.position, 1)
+  assert.equal(r.status, 'archived')
+  assert.equal(r.lastVerified, undefined)
+  assert.equal(r.lastPublic, vectors.histories.funded.records[4].recordId)
+  assert.equal(r.observedSpends.length, 5)
+  assert.equal(openProof(proof, [enrolled], { acceptances: funded.acceptances }).continuity, 'verified')
+  assert.throws(() => openProof(proof, []))
+  assert.throws(() => openProof(proof, [enrolled, enrolled]))
+  assert.throws(() => openProof({ ...proof, trust: enrollment.trust }, [enrolled]))
+  const cut = publicProof(enrollment, { ...funded, transactions: funded.transactions.slice(0, 2) })
+  assert.throws(() => openProof(cut, [enrolled]))
+  assert.throws(() => checkBranch({ ...enrollment, edition: 'dpp-1color@4' }, funded))
+  assert.throws(() => checkBranch(enrollment, { ...funded, confirmation: '00' }))
+})
+test('Reader dispatch never falls back to another edition or network', async () => {
+  const client = createPassportReader(
+    createVerifier({
+      connect() {
+        throw Error('unexpected network call')
+      }
+    }),
+    [trial]
+  )
+  const id = trial.enrollment.trust.passportId
+  await assert.rejects(client.verify(id), /Testnet/)
+  const check = await client.verify(id, { network: 'test' })
+  assert.equal(check.kind, 'brc280')
+  if (check.kind === 'brc280') assert.equal(adviceFor(check.report)[0], 'Transfer on hold')
+  await assert.rejects(client.replay({ format: 'other' }, new AbortController().signal), /Unsupported/)
+})
+test('An appointed inspector may sign a finding but cannot release a hold', async () => {
+  const r = openProof(trial.proof, [trial.enrollment])
+  const last = r.history.at(-1)!
+  const signer = new ProtoWallet(PrivateKey.fromRandom())
+  const key = (await signer.getPublicKey({ identityKey: true })).publicKey
+  const at = last.body.timestamp
+  const statement: Statement = {
+    format: 'passcheck-observation@1',
+    kind: 'inspection',
+    network: 'test',
+    passportId: r.passportId,
+    subject: r.subject,
+    assetId: r.assetId,
+    recordId: last.recordId,
+    recordDigest: last.recordDigest,
+    observer: key,
+    observedAt: at,
+    signedAt: at,
+    conclusion: 'passed',
+    note: 'Checked brakes'
+  }
+  const { signature } = await signer.createSignature({
+    ...observationProof(r.edition, statement),
+    protocolID: PROTOCOL,
+    counterparty: 'anyone'
+  })
+  const entry = { statement, signature: Utils.toHex(signature) }
+  const config: Enrollment = {
+    ...trial.enrollment,
+    observers: [{ key, kind: 'inspection', validFrom: at, validUntil: '2099-01-01T00:00:00.000Z' }]
+  }
+  const proof = { ...trial.proof.branch, observations: [entry] }
+  const verified = checkBranch(config, proof)
+  assert.equal(verified.observations[0]?.result, 'verified')
+  assert.equal(verified.holds.length, 1)
+  assert.equal(checkBranch(trial.enrollment, proof).observations[0]?.result, 'unknown')
+  statement.note = 'Changed'
+  assert.equal(checkBranch(config, proof).observations[0]?.result, 'failed')
+})

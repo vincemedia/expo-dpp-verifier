@@ -1,3 +1,4 @@
+import { isEnrolled } from './brc280/ids'
 export type Network = 'main' | 'test'
 export const SAMPLE_KEY = '01/09522156492290/21/792B7797E3D8'
 export const SAMPLE = 'https://dpp.bsvblockchain.tech/passport/' + SAMPLE_KEY
@@ -50,6 +51,7 @@ export function parseInput(text: string): Identity {
   }
   if (url.username || url.password || !url.hostname || url.pathname.length + url.origin.length > maxLinkLength)
     throw invalid
+  if (url.protocol === 'https:' && isEnrolled(value)) return { requested: value, exact: value, discover: false }
   const own = resolvers.has(url.host) && url.protocol === 'https:'
   const path = url.pathname.replace(/\/$/, '')
   const requested = bare ? path.slice(1) : url.origin + path

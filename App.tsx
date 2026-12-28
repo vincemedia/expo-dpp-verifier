@@ -1,3 +1,7 @@
+import { catalogue, snapshots } from './src/brc280/catalogue'
+import type { BranchReport } from './src/brc280/passport'
+import { BranchView } from './src/BranchView'
+import { shareJson } from './src/shareJson'
 import { CheckIllustration } from './src/CheckIllustration'
 import { trustProviders } from './src/mobileTrust'
 import { incomingLink, isQuickScan } from './src/links'
@@ -33,10 +37,11 @@ import {
   type HistoryFilter
 } from './src/history'
 
-const verifier = createVerifier({ trustProviders })
-type Route = 'draft' | 'home' | 'scan' | 'manual' | 'about' | 'history' | 'report' | 'checking' | 'error'
+const verifier = catalogue(createVerifier({ trustProviders }))
+type Route = 'branch' | 'draft' | 'home' | 'scan' | 'manual' | 'about' | 'history' | 'report' | 'checking' | 'error'
 type Request = { text: string; network: Network; exact: boolean; previous?: Result }
 function Reader() {
+  const [branch, setBranch] = useState<BranchReport>()
   const c = useColors(),
     [loaded, fontError] = useFonts(fonts)
   const [screen, show] = useState<Route>('home'),
@@ -150,7 +155,7 @@ function Reader() {
     step({ label: 'Finding the passport', n: 0, retrying: false })
     show('checking')
     try {
-      const r = await verifier.verify(text, {
+      const response = await verifier.verify(text, {
         network: net,
         signal: controller.signal,
         progress: (label, n, product) => {
@@ -165,6 +170,12 @@ function Reader() {
         previous
       })
       if (controller.signal.aborted) return
+      if (response.kind === 'brc280') {
+        setBranch(response.report)
+        show('branch')
+        return
+      }
+      const r = response.report
       if (outcome(r) === 'passed' && r.entries.at(-1)?.op !== 'RETIRE') void Haptics.selectionAsync().catch(() => {})
       else
         void Haptics.notificationAsync(
@@ -315,6 +326,30 @@ function Reader() {
       return <Scan key={entryRevision} {...args} paste={() => manual()} review={manual} />
     case 'about':
       return <About {...args} />
+    case 'branch': {
+      if (!branch) return null
+      const proof = snapshots.find(row => row.enrollment.trust.assetId === branch.assetId)?.proof
+      return (
+        <Page
+          header={<Header title="Check result" back={home} />}
+          footer={
+            <>
+              {proof && (
+                <Button
+                  secondary
+                  icon={Link2}
+                  label="Share public proof"
+                  onPress={() => shareJson(JSON.stringify(proof))}
+                />
+              )}
+              <Button icon={ScanLine} label="Check another passport" onPress={home} />
+            </>
+          }
+        >
+          <BranchView report={branch} />
+        </Page>
+      )
+    }
     case 'history':
       return (
         <HistoryPage {...{ back, items: history, scan, sample, open, remove, query, setQuery, filter, setFilter }} />
