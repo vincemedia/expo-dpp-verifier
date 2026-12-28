@@ -1,3 +1,4 @@
+import { practiceSnapshot } from './brc280.mts'
 import { integrations } from './integrations.mts'
 import { batches, proposal, stage } from './batches.mts'
 import express from 'express'
@@ -190,6 +191,7 @@ export function application(
   })
   app.post('/api/reconcile', async (req, res) => res.json(await w.reconcile(req.body.id)))
   app.get('/api/checks', async (_, res) => res.json(await w.records.list('check')))
+  app.post('/api/brc280', async (req, res) => res.json(await practiceSnapshot(w, req.body.id, req.body.tip)))
   app.post('/api/check', async (req, res) => {
     const id = req.body.id
     const record = await w.get(id)

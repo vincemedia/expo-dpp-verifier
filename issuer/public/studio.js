@@ -213,7 +213,8 @@ function detail(item) {
       `<div class="grid"><section class="stack"><div class="card"><h2>Public details</h2>${pairs(info(item.payload))}<div class="actions">${closed ? '<p>This passport is retired. No further updates can be signed.</p>' : pending ? btn('reconcile', 'Check publication status', 'secondary') : btn('update', 'Add update', '', 'plus') + btn('retire', 'Retire passport', 'danger')}</div></div>
  <div class="card"><h2>Product journey</h2><ol class="steps">${events}</ol></div>${btn('pick:' + item.gtin, 'Add another serial', 'secondary', 'plus')}</section>
  <aside class="card label" id="label"><div class="tag">${data.live ? 'Public record' : 'Practice only'}</div><h2>${closed ? 'Retirement record' : pending ? 'Check the last write' : data.live ? 'Customer label' : 'Try on your phone'}</h2><p>${pending ? 'The last transaction has no final response. Check it before retrying.' : data.live ? 'Compare this journal with the records a customer would receive.' : 'Check a signed preview without publishing it. Never attach a draft to a real product.'}</p>
- ${pending ? '' : `<div class="actions">${btn('inspect', data.live ? 'Run public checks' : 'Check draft', 'secondary', 'check')}${btn('file', 'Evidence file', 'plain', 'arrow')}</div>`}<p class="mono">${h(item.id)}</p></aside></div>`
+ ${pending ? '' : `<div class="actions">${btn('inspect', data.live ? 'Run public checks' : 'Check draft', 'secondary', 'check')}${btn('file', 'Evidence file', 'plain', 'arrow')}</div>`}<p class="mono">${h(item.id)}</p>
+ ${data.live || pending || closed ? '' : `<details><summary>BRC-280 practice passport</summary><p>Issue a separate Testnet example from these public details. It starts a new history with simulated funding. Nothing is broadcast.</p><div class="stack">${btn('brc280', 'Save public proof', 'secondary', 'arrow')}${btn('enrol', 'Save setup for your fork', 'plain', 'arrow')}</div><p>Only install setup files made in your own Studio. Both files reuse the same example until this draft changes.</p></details>`}</aside></div>`
   )
 }
 async function inspect() {
@@ -655,6 +656,17 @@ async function action(key) {
         'application/json'
       )
       break
+    case 'brc280':
+    case 'enrol': {
+      const setup = await api('brc280', { id: selected.id, tip: selected.tip })
+      const config = key === 'enrol'
+      download(
+        (config ? 'Setup-' : 'Proof-') + selected.serial + '.json',
+        JSON.stringify(config ? [setup] : setup.proof, null, 2),
+        'application/json'
+      )
+      break
+    }
     case 'file':
       download(
         'Evidence-' + selected.serial + '.json',
