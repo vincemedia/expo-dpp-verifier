@@ -44,7 +44,7 @@ body {
   margin: 0;
 }
 [hidden],
-main:has(.tour:not([hidden])) footer {
+main:has(.tour:not([hidden]), #pending:not([hidden])) footer {
   display: none !important;
 }
 main {
@@ -282,16 +282,45 @@ footer {
   background: #404eb4;
   color: white;
 }
-#pending {
-  padding: clamp(30px, 15vh, 120px) 5%;
+#pending,
+#progress {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
 }
-.spinner {
-  display: inline-block;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: 4px solid var(--line);
-  border-top-color: var(--accent);
+#progress .current {
+  background: var(--accent);
+  opacity: 0.55;
+}
+#progress .scene {
+  padding-block: 1.5rem;
+}
+#progress [role='status'] {
+  min-height: 9rem;
+  display: grid;
+  align-content: center;
+}
+#progress h1 {
+  margin: 0 auto 0.5em;
+}
+#progress p {
+  min-height: 3em;
+  margin-bottom: 0;
+}
+.checking-art {
+  position: relative;
+  width: min(100%, 40svh, 22rem);
+  aspect-ratio: 4/3;
+  margin: 0 auto 1.5rem;
+}
+.checking-art div {
+  position: absolute;
+  inset: 0;
+}
+.checking-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 #error {
   padding: 16px;
@@ -322,7 +351,7 @@ footer {
 .score {
   font-weight: 650;
 }
-main:has(.tour:not([hidden])) {
+main:has(.tour:not([hidden]), #pending:not([hidden])) {
   display: flex;
   flex-direction: column;
   min-height: min(100svh, 58rem);
@@ -351,7 +380,7 @@ main:has(.tour:not([hidden])) {
 .rail .filled {
   background: var(--accent);
 }
-.tour .inline {
+:is(.tour, #progress) .inline {
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--muted);
@@ -540,7 +569,7 @@ mark {
   header {
     margin-bottom: 8px;
   }
-  .tour .inline {
+  :is(.tour, #progress) .inline {
     margin-top: 5px;
   }
   .scene p {
@@ -552,16 +581,19 @@ mark {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .spinner {
-    animation: rotate 0.9s linear infinite;
+  .checking-art .moving {
+    animation: travel 2.4s ease-in-out -0.75s infinite alternate;
   }
   .scene .art {
     animation: arrive 0.4s ease-out;
   }
 }
-@keyframes rotate {
+@keyframes travel {
+  from {
+    transform: translate(calc(-1 * var(--dx)), calc(-1 * var(--dy))) rotate(calc(-1 * var(--tilt)));
+  }
   to {
-    transform: rotate(360deg);
+    transform: translate(var(--dx), var(--dy)) rotate(var(--tilt));
   }
 }
 @keyframes arrive {

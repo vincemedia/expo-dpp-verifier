@@ -24,6 +24,7 @@ import {
 import { expo } from '../../app.json'
 import { add } from './ui'
 import { walkthrough } from './tour'
+import { progressView } from './progress'
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const client = createVerifier({
   trustProviders: configuredDirectories({
@@ -38,7 +39,7 @@ const client = createVerifier({
 const link = byId<HTMLInputElement>('link'),
   test = byId<HTMLInputElement>('test'),
   report = byId('report'),
-  progress = byId('progress'),
+  progress = progressView(byId('progress')),
   handoff = byId<HTMLAnchorElement>('handoff')
 const start = byId('start'),
   pending = byId('pending'),
@@ -58,8 +59,6 @@ function reset() {
   active = undefined
   display('start')
   report.replaceChildren()
-  progress.textContent = ''
-
   handoff.hidden = true
   try {
     const id = parseInput(link.value)
@@ -233,18 +232,18 @@ function show(r: Result) {
 async function run() {
   reset()
   const controller = (active = new AbortController())
+  progress.start(test.checked)
   display('checking')
   byId('cancel').focus()
   try {
     const result = await client.verify(link.value, {
       signal: controller.signal,
       network: test.checked ? 'test' : 'main',
-      progress: (message, _, p) => {
-        if (active === controller) progress.textContent = p ? p.name + ' · Checking history…' : message + '…'
+      progress: (...args) => {
+        if (active === controller) progress.update(...args)
       }
     })
     if (controller === active) {
-      progress.textContent = ''
       show(result)
     }
   } catch (error) {
