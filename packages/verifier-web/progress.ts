@@ -69,6 +69,12 @@ export function progressView(host: HTMLElement) {
   }
   return {
     update,
+    clear() {
+      // WebKit can keep animations alive inside a hidden ancestor.
+      art.replaceChildren()
+      delete art.dataset.scene
+      heading.textContent = description.textContent = ''
+    },
     start(test: boolean) {
       context.textContent = test ? 'Test passport' : 'Public records'
       update(checkSteps[0], 0)

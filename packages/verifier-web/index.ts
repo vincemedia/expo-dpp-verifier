@@ -48,6 +48,7 @@ const start = byId('start'),
 let active: AbortController | undefined
 function display(view: 'start' | 'checking' | 'result') {
   start.hidden = view !== 'start'
+  if (view !== 'checking' && !pending.hidden) progress.clear()
   pending.hidden = view !== 'checking'
   report.hidden = again.hidden = view !== 'result'
   byId('build').hidden = view === 'result'
