@@ -9,7 +9,7 @@ import {
   type RecipientAcceptance,
   type DelegationEvidence,
   type FundingTransactions
-} from './reference'
+} from './reference/index'
 import { digest, FUNDED_FORMAT, processors, type Format } from './reference/record'
 import type { Reading } from './reference/reader'
 import { verifyObservations, type Observation, type Appointment } from './observations'
@@ -90,6 +90,12 @@ export function checkBranch(enrollment: Enrollment, branch: PublicBranch, privat
     }
   }
   const { history, checks, continuity, refusal } = result
+  if (
+    refusal &&
+    ['unsupported-format', 'untrusted-edition', 'wrong-processor', 'format-changed'].includes(refusal) &&
+    !history.length
+  )
+    reject(unsupported)
   const last = history.at(-1)
   const gap = checks.findIndex(c => c.refusal || c.acceptance === 'undisclosed')
   const linked = history.findIndex(s => s.link)

@@ -28,6 +28,9 @@ export function evidenceFormat(data: unknown) {
 // A trusted registry selects exactly one processor before the first lookup.
 // Only explicitly enrolled test IDs reach the trial processor.
 export function createPassportReader(legacy: Verifier, sources: readonly Source[]) {
+  // Retain every observed spend, even if its successor wasn't authorised.
+  // Never let a shorter refresh turn an already consumed unit into a live one.
+  const observed = new Map<string, string[]>()
   const enrollments = sources.map(s => s.enrollment)
   return {
     clearCache: legacy.clearCache,
@@ -50,6 +53,15 @@ export function createPassportReader(legacy: Verifier, sources: readonly Source[
           ? openProof(source.proof, [source.enrollment])
           : checkBranch(source.enrollment, branch!.branch, branch!.privateEvidence)
       cancelled(signal)
+      if ('load' in source) {
+        const previous = observed.get(report.assetId) ?? []
+        const spends = report.observedSpends.map(s => s.transaction!)
+        if (previous.some((tx, i) => spends[i] !== tx))
+          throw new EvidenceError(
+            'This history omits or conflicts with a previously checked spend. Ask the issuer to reconcile it.'
+          )
+        observed.set(report.assetId, spends)
+      }
       return { kind: 'brc280' as const, report }
     },
     async replay(data: unknown, signal: AbortSignal, credentials?: PrivateEvidence) {

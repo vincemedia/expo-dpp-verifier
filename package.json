@@ -9,6 +9,7 @@
     "ios": "expo run:ios",
     "check": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
+    "test:brc280": "tsx --test tests/brc280.test.ts",
     "test:live": "tsx tests/live.ts",
     "format": "prettier --write src tests App.tsx",
     "postinstall": "node scripts/profiles.mjs",

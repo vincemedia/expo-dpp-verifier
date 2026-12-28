@@ -20,3 +20,4 @@ export {
 export * from '../../src/brc280/passport'
 export * from '../../src/brc280/registry'
 export * from '../../src/brc280/observations'
+export * from '../../src/brc280/archive'

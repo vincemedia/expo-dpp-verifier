@@ -61,6 +61,13 @@ export function sections(r: BranchReport) {
   roles('Publisher', r.roles?.publisher)
   roles('Controller', r.roles?.controller)
   roles('Custodian', r.roles?.custodian)
+  const authority = r.history
+    .slice()
+    .reverse()
+    .find(s => s.body.recoveryAuthority)?.body.recoveryAuthority
+  roles('Last recovery authority', authority)
+  for (const key of new Set(r.history.filter(s => s.body.grantDigest).map(s => s.body.actor)))
+    roles('Delegated editor', key)
   for (const o of r.observations)
     if (o.result === 'verified') roles(o.kind === 'inspection' ? 'Inspector' : 'Repairer', o.observer)
   const claims = section('Separate observations')
@@ -86,6 +93,15 @@ export function sections(r: BranchReport) {
   proof('Last accepted public record', r.lastPublic ?? 'None')
   proof('Settlement and spendability', 'Unknown. No live network check.')
   proof('Control', 'Control of a token does not establish legal ownership.')
+  const funding = section('Funding and fees')
+  r.checks.forEach((step, i) => {
+    const fee = step.funding
+    if (fee)
+      funding(
+        'Record ' + (i + 1),
+        fee.inputSatoshis + ' sat in · ' + fee.feeSatoshis + ' sat fee · ' + fee.changeSatoshis + ' sat change'
+      )
+  })
   const spends = section('Observed spends')
   for (const spend of r.observedSpends) spends(spend.outpoint, spend.transaction)
   return groups.filter(g => g.rows.length)

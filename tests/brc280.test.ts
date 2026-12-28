@@ -147,3 +147,152 @@ test('An appointed inspector may sign a finding but cannot release a hold', asyn
   statement.note = 'Changed'
   assert.equal(checkBranch(config, proof).observations[0]?.result, 'failed')
 })
+
+import { encodeStrictCbor } from '@bsv/templates'
+import { candidate, parseTransaction, recordFrom, inputPoint } from '../src/brc280/reference/transaction'
+import {
+  actorProof,
+  publisherProof,
+  recoveryProof,
+  originProof,
+  recipientProof,
+  digest
+} from '../src/brc280/reference/record'
+
+test('Every reviewed input, output, body and role-specific signing message matches the published digests', () => {
+  let count = 0
+  for (const name of Object.keys(vectors.histories)) {
+    const { input, records } = vectors.histories[name]
+    const coins = new Map<string, number>([[input.trust.funding.outpoint, input.trust.funding.satoshis]])
+    const remember = (raw: string) => {
+      const t = parseTransaction(raw)
+      t.outputs.forEach((o, j) => coins.set(t.id('hex') + ':' + j, o.satoshis!))
+      return t
+    }
+    for (const raw of Object.values<string>(input.fundingTransactions ?? {})) remember(raw)
+    for (const [i, raw] of input.transactions.entries()) {
+      const tx = remember(raw)
+      const { body, actorSignature, recoverySignature } = recordFrom(
+        candidate(tx, i ? input.trust.assetId : undefined),
+        !i
+      )
+      const expected = records[i]
+      const review = {
+        version: tx.version,
+        lockTime: tx.lockTime,
+        inputs: tx.inputs.map(o => ({
+          outpoint: inputPoint(o),
+          satoshis: coins.get(inputPoint(o))!,
+          sequence: o.sequence!
+        })),
+        outputs: tx.outputs.map(o => ({ satoshis: o.satoshis!, lockingScript: o.lockingScript.toHex() }))
+      }
+      assert.equal(digest(encodeStrictCbor(body)), expected.bodySHA256)
+      assert.equal(digest(encodeStrictCbor(review)), expected.reviewDigest)
+      const messages: Record<string, string> = {
+        actor: digest(actorProof(body).data),
+        publisher: digest(publisherProof(body, actorSignature, recoverySignature).data)
+      }
+      if (recoverySignature) messages.recovery = digest(recoveryProof(body, actorSignature).data)
+      if (!i && input.confirmation)
+        messages.origin = digest(originProof(body, expected.recordId, expected.recordDigest).data)
+      const acceptance = input.acceptances?.[body.requestId]
+      if (acceptance)
+        messages.recipient = digest(
+          recipientProof(
+            tx,
+            review.inputs.map(x => x.satoshis),
+            body,
+            acceptance.decision
+          ).data
+        )
+      assert.deepEqual(messages, expected.messageSHA256)
+      count++
+    }
+  }
+  assert.equal(count, 54)
+})
+
+import { MerklePath } from '@bsv/sdk'
+import { archiveProof, restoreArchive } from '../src/brc280/archive'
+test('Retention verifies ordered sources and independent BUMP roots without promoting settlement', async () => {
+  const { enrollment: e, proof } = trial
+  const id = e.trust.assetId.slice(0, 64)
+  const path = new MerklePath(900001, [
+    [
+      { offset: 0, hash: 'ab'.repeat(32) },
+      { offset: 1, hash: id, txid: true }
+    ]
+  ])
+  const archive = archiveProof(e, proof, { bump: { [id]: path.toHex() }, artefacts: { [digest([1])]: '01' } })
+  const pin = inventoryHash(archive.manifest)
+  const headers = {
+    currentHeight: async () => 900005,
+    isValidRootForHeight: async (root: string, n: number) => n === 900001 && root === path.computeRoot(id)
+  }
+  const result = await restoreArchive(archive, e, pin, headers)
+  assert.equal(result.inclusion[id], 'verified')
+  assert.equal(result.report.settlement, 'unknown')
+  assert.equal(archive.manifest.records[0]?.sources[0], e.trust.funding.outpoint)
+  assert.equal((await restoreArchive(archive, e, pin)).inclusion[id], 'unknown')
+  assert.equal(
+    (await restoreArchive(archive, e, pin, { ...headers, isValidRootForHeight: async () => false })).inclusion[id],
+    'failed'
+  )
+  await assert.rejects(restoreArchive({ ...archive, files: {} }, e, pin))
+  await assert.rejects(restoreArchive(archive, e, '00'))
+  assert.throws(() => archiveProof(e, proof, { artefacts: { [id]: '01' } }))
+})
+
+test('A provider cannot roll back a spend even when the recipient receipt stays private', async () => {
+  const branch = { ...trial.proof.branch }
+  const reader = createPassportReader(createVerifier(), [
+    { enrollment: trial.enrollment, load: async () => ({ branch }) }
+  ])
+  const read = () => reader.verify(trial.enrollment.trust.passportId, { network: 'test' })
+  await read()
+  branch.transactions = branch.transactions.slice(0, 1)
+  await assert.rejects(read(), /previously checked spend/)
+})
+test('Repair notes are separate from a release and cannot be substituted for an inspection', async () => {
+  const r = openProof(trial.proof, [trial.enrollment])
+  const state = r.history.at(-1)!
+  const signer = new ProtoWallet(PrivateKey.fromRandom())
+  const key = (await signer.getPublicKey({ identityKey: true })).publicKey
+  const at = state.body.timestamp
+  const statement: Statement = {
+    format: 'passcheck-observation@1',
+    kind: 'repair',
+    network: 'test',
+    passportId: r.passportId,
+    subject: r.subject,
+    assetId: r.assetId,
+    recordId: state.recordId,
+    recordDigest: state.recordDigest,
+    observer: key,
+    observedAt: at,
+    signedAt: at,
+    conclusion: 'repaired',
+    note: 'Replaced brake pads'
+  }
+  const { signature } = await signer.createSignature({
+    ...observationProof(r.edition, statement),
+    protocolID: PROTOCOL,
+    counterparty: 'anyone'
+  })
+  const entry = { statement, signature: Utils.toHex(signature) }
+  const config: Enrollment = {
+    ...trial.enrollment,
+    observers: [{ key, kind: 'repair', validFrom: at, validUntil: '2099-01-01T00:00:00.000Z' }]
+  }
+  const branch = { ...trial.proof.branch, observations: [entry] }
+  const verified = checkBranch(config, branch)
+  assert.equal(verified.observations[0]?.result, 'verified')
+  assert.equal(verified.status, 'inactive')
+  statement.kind = 'inspection'
+  statement.conclusion = 'passed'
+  assert.equal(checkBranch(config, branch).observations[0]?.result, 'failed')
+  assert.throws(() =>
+    publicProof(config, { ...branch, observations: [Object.assign({}, entry, { privateReceipt: 'secret' })] })
+  )
+})

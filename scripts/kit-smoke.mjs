@@ -15,7 +15,11 @@ try {
     resolve('dist/packages/passcheck-verifier-core-1.0.0.tgz')
   ])
   for (const name of ['hearth', 'policy']) cpSync('tests/fixtures/' + name + '.json', join(cwd, name + '.json'))
-  const source = `import {createVerifier,receivingPolicy,SAMPLE,parseInput,SIGNED_SAMPLE,outcome} from '@passcheck/verifier-core'
+  cpSync('src/brc280/trial.json', join(cwd, 'trial.json'))
+  const source = `import {openProof,type Enrollment,createVerifier,receivingPolicy,SAMPLE,parseInput,SIGNED_SAMPLE,outcome} from '@passcheck/verifier-core'
+const {default:trial}=await import('./trial.json',{with:{type:'json'}})
+const checked=openProof(trial.proof,[trial.enrollment as Enrollment])
+if(checked.status!=='inactive'||checked.holds.length!==1||checked.continuity!=='incomplete')throw Error('Incorrect hold')
 const client=createVerifier()
 export async function inspect(link:string){
   return receivingPolicy.evaluate(await client.verify(link))
