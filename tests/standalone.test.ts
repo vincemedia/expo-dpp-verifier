@@ -29,6 +29,7 @@ test('no wallet, web browser, transaction submission or NFC integration is linke
   assert.deepEqual(names.filter(n => n.startsWith('@bsv/')).sort(), [
     '@bsv/dpp-profiles',
     '@bsv/dpp-protocol',
-    '@bsv/sdk'
+    '@bsv/sdk',
+    '@bsv/templates'
   ])
 })

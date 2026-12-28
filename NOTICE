@@ -5,3 +5,8 @@ Upstream attribution for the adapted Expo foundation
 
 bsv-browser
 Copyright 2025-2026 BSV Association
+
+General 1Color reader and synthetic DPP fixtures
+Copyright 2026 BSV Association
+Adapted from bsv-blockchain/dpp a62e4ae and BRC-280 draft 38052ea.
+See src/brc280/reference for the upstream licence, patent notice and changes.

@@ -55,7 +55,9 @@ for (const layer of ['core', 'react', 'ui']) {
         types: './types/' + entry + '.d.ts',
         peerDependencies: peers,
         ...(layer === 'core' && {
-          dependencies: Object.fromEntries(['@bsv/sdk', '@bsv/dpp-protocol'].map(key => [key, root.dependencies[key]]))
+          dependencies: Object.fromEntries(
+            ['@bsv/sdk', '@bsv/dpp-protocol', '@bsv/templates'].map(key => [key, root.dependencies[key]])
+          )
         })
       },
       null,
