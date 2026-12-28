@@ -11,6 +11,7 @@ import {
   type PassportEvidence
 } from '@bsv/dpp-protocol'
 import { verify, outcome, statusOf } from '../src/verify'
+import { checkScene, type CheckScene } from '../src/checkArt'
 import { sources, type Connections, NotFound } from '../src/sources'
 import { SAMPLE, SIGNED_SAMPLE, EvidenceError } from '../src/identity'
 const fixture = (file: string) => JSON.parse(readFileSync('tests/fixtures/' + file + '.json', 'utf8'))
@@ -57,6 +58,23 @@ const service: Connections = {
 }
 const run = (options: Partial<Connections> = {}) =>
   verify(SAMPLE, 'main', new AbortController().signal, undefined, { ...service, ...options })
+test('progress art follows lookup and verification without restarting for each copy', async () => {
+  for (const link of [SAMPLE, SIGNED_SAMPLE]) {
+    const scenes: CheckScene[] = []
+    const result = await verify(
+      link,
+      'main',
+      new AbortController().signal,
+      (message, step) => {
+        const scene = checkScene(step, message)
+        if (scene !== scenes.at(-1)) scenes.push(scene)
+      },
+      service
+    )
+    assert.equal(outcome(result), 'passed')
+    assert.deepEqual(scenes, ['find', ...(link === SAMPLE ? ['lookup'] : []), 'history', 'updates', 'compare'])
+  }
+})
 test('on-device decision needs all checks, regardless of record name', async () => {
   const r = await run()
   assert.equal(r.name, 'Hearth 10')

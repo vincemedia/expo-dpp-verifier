@@ -1,5 +1,6 @@
+import { CheckIllustration } from './CheckIllustration'
 import React, { useState, useRef, useEffect } from 'react'
-import { View, Platform, TextInput, Linking, AppState, useWindowDimensions, ActivityIndicator } from 'react-native'
+import { View, Platform, TextInput, Linking, AppState, useWindowDimensions } from 'react-native'
 import * as Haptics from 'expo-haptics'
 import { t } from './locale'
 import { Offline } from './Offline'
@@ -624,11 +625,11 @@ export function Scan({
     >
       {picking ? (
         <Panel style={{ alignItems: 'center', gap: 12 }}>
-          <ActivityIndicator color={c.brand} />
+          <CheckIllustration scene="lookup" />
           <T kind="label">Reading QR code on this device…</T>
         </Panel>
       ) : !permission ? (
-        <ActivityIndicator color={c.brand} />
+        <CheckIllustration scene="find" />
       ) : (
         <>
           <View style={{ aspectRatio: 1, overflow: 'hidden', borderRadius: 24, backgroundColor: '#101224' }}>

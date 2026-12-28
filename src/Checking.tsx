@@ -1,45 +1,13 @@
 import React, { useEffect, useState } from 'react'
-import { Animated, StyleSheet, View } from 'react-native'
-import Svg, { Circle } from 'react-native-svg'
-import { Clock3, ScanLine, X, Info, History, QrCode } from 'lucide-react-native'
+import { View } from 'react-native'
+import { Clock3, X, Info, History, QrCode } from 'lucide-react-native'
 import { t } from './locale'
-import { useMotion } from './EmptyArt'
+import { CheckIllustration } from './CheckIllustration'
+import { checkScene, checkSteps as steps } from './checkArt'
 import { parseInput, SIGNED_SAMPLE, type Network } from './identity'
 import { type Preview, type Result } from './verify'
 import { Button, IconButton, Header, Page, Panel, T, useColors, grow, row, stamp, Divider } from './ui'
 import { ProductHeading } from './ProductArt'
-
-const steps = ['Finding the passport', 'Checking the history', 'Looking for newer updates', 'Comparing public records']
-
-function ReaderMark() {
-  const { beat } = useMotion()
-  const c = useColors()
-  return (
-    <View style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }} accessible={false}>
-      <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          { transform: [{ rotate: beat.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '1080deg'] }) }] }
-        ]}
-      >
-        <Svg width={56} height={56} accessible={false}>
-          <Circle cx={28} cy={28} r={24} stroke={c.brand} opacity={0.15} strokeWidth={4} fill="none" />
-          <Circle
-            cx={28}
-            cy={28}
-            r={24}
-            stroke={c.brand}
-            strokeLinecap="round"
-            strokeWidth={4}
-            strokeDasharray={[46, 110]}
-            fill="none"
-          />
-        </Svg>
-      </Animated.View>
-      <ScanLine size={25} color={c.brand} />
-    </View>
-  )
-}
 
 function Details({ text, network, preview, cached }: Pick<Props, 'text' | 'network' | 'preview' | 'cached'>) {
   const c = useColors()
@@ -137,15 +105,15 @@ export function Checking({ stage, cancel, openSaved, ...props }: Props) {
       }
     >
       <Panel style={{ gap: 16, paddingVertical: 20 }}>
-        <View style={row}>
-          <ReaderMark />
-          <View style={{ ...grow, gap: 3 }} accessible accessibilityLiveRegion="polite">
-            <T kind="tag" color={c.dim}>
-              {props.network === 'test' ? t('TEST PASSPORT') + ' · ' : ''}
-              {t('STEP')} {stage.n + 1} {t('OF')} {steps.length}
-            </T>
-            <T kind="heading">{steps[stage.n]}</T>
-          </View>
+        <CheckIllustration scene={checkScene(stage.n, stage.label)} />
+        <View style={{ alignItems: 'center', gap: 3 }} accessible accessibilityLiveRegion="polite">
+          <T kind="tag" color={c.dim}>
+            {props.network === 'test' ? t('TEST PASSPORT') + ' · ' : ''}
+            {t('STEP')} {stage.n + 1} {t('OF')} {steps.length}
+          </T>
+          <T kind="heading" style={{ textAlign: 'center' }}>
+            {stage.n === 0 ? stage.label : steps[stage.n]}
+          </T>
         </View>
         <View style={{ ...row, gap: 5 }} accessible={false}>
           {steps.map((s, i) => (

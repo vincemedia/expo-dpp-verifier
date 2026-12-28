@@ -1,5 +1,6 @@
+import { CheckIllustration } from './CheckIllustration'
 import React, { useEffect, useState } from 'react'
-import { ActivityIndicator, View } from 'react-native'
+import { View } from 'react-native'
 import { FileCheck2, ScanLine, History, PackageOpen } from 'lucide-react-native'
 import { inspectDraft, draftReference } from './draft'
 import { type Result } from './verify'
@@ -37,7 +38,7 @@ export function Draft({ code, back, scan }: { code: string; back: () => void; sc
         </T>
       </View>
       {item === undefined ? (
-        <ActivityIndicator />
+        <CheckIllustration scene="history" />
       ) : !item ? (
         <Panel>
           <T kind="heading">Couldn’t read this draft</T>

@@ -9,8 +9,8 @@ const center = { alignItems: 'center', justifyContent: 'center' } as const
 const absolute = { position: 'absolute' } as const
 
 // The same two beats as bsv-desktop. Only native opacity and transforms change per frame.
-export function useMotion() {
-  const [motion] = useState(() => ({ beat: new Animated.Value(0.5), drift: new Animated.Value(0.5) }))
+export function useMotion(stillFrame = 0.5) {
+  const [motion] = useState(() => ({ beat: new Animated.Value(stillFrame), drift: new Animated.Value(stillFrame) }))
   useEffect(() => {
     let active = AppState.currentState === 'active'
     let reduced = true
@@ -31,8 +31,8 @@ export function useMotion() {
       beat.stopAnimation()
       drift.stopAnimation()
       const animate = active && !reduced
-      beat.setValue(animate ? 0 : 0.5)
-      drift.setValue(animate ? 0 : 0.5)
+      beat.setValue(animate ? 0 : stillFrame)
+      drift.setValue(animate ? 0 : stillFrame)
       if (animate) {
         loop(beat, 4800).start()
         loop(drift, 6400).start()
@@ -61,13 +61,13 @@ export function useMotion() {
       beat.stopAnimation()
       drift.stopAnimation()
     }
-  }, [motion])
+  }, [motion, stillFrame])
   return motion
 }
 
 type Motion = ReturnType<typeof useMotion>
 // A smooth out-and-back arc, including a gentle turn at each end.
-function sway(value: Animated.Value, from: number, to: number) {
+export function sway(value: Animated.Value, from: number, to: number) {
   const inputRange = Array.from({ length: 33 }, (_, i) => i / 32)
   return value.interpolate({
     inputRange,

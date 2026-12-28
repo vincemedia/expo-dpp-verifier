@@ -1,9 +1,10 @@
+import { CheckIllustration } from './src/CheckIllustration'
 import { trustProviders } from './src/mobileTrust'
 import { incomingLink, isQuickScan } from './src/links'
 import React, { useEffect, useRef, useState } from 'react'
 import { useLocales } from 'expo-localization'
 import { refreshLanguage, t } from './src/locale'
-import { ActivityIndicator, Alert, BackHandler, Keyboard, Linking, View } from 'react-native'
+import { Alert, BackHandler, Keyboard, Linking, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
 import { getLinkingURL, clearInitialURL } from 'expo-linking'
@@ -247,7 +248,12 @@ function Reader() {
     show('history')
   }
   const args = { back, network, change, check }
-  if ((!loaded && !fontError) || !ready) return <ActivityIndicator style={grow} color={c.brand} />
+  if ((!loaded && !fontError) || !ready)
+    return (
+      <View style={{ ...grow, justifyContent: 'center' }}>
+        <CheckIllustration scene="find" />
+      </View>
+    )
   const stored =
     result && history.find(item => sameProduct(result, item) && item.report.checkedAt === result.report.checkedAt)
   switch (screen) {
