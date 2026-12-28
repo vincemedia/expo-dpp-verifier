@@ -15,6 +15,8 @@ npm run issuer
 
 Open [127.0.0.1:4178](http://127.0.0.1:4178) on the same computer. The default workspace is local and unauthenticated. Any process running on this computer could access it. Use fictional information only.
 
+For the [BRC-280 Testnet trial](../docs/brc-280.md#create-a-working-example-for-your-fork), expand **BRC-280 practice passport** on an active local draft. Download its separate proof and setup. This uses fresh identities and simulated funding. It never broadcasts or changes the original history. [Wallet preflight](brc280.mts) and [EPCIS inspection](inspection.mts) are available to Node integrations.
+
 | Operator action | Customer experience |
 | --- | --- |
 | **Try an example** and save the product | Shared product details include model, maker, public contact, materials, care and guarantee. |

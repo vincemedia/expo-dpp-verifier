@@ -32,6 +32,8 @@ The passport passes all five history checks. Does it belong to the item in the b
 
 [Mobile walkthrough](docs/reader-guide.md) · [Tour captions](docs/media/passcheck.vtt)
 
+**Evaluating the BRC-280 draft?** In the [demo](https://vincemedia.github.io/expo-dpp-verifier/), open **Check your own passport → Try a BRC-280 transfer hold**. See why a signed history can still block a handover. [Supported editions, test vectors and Studio setup](docs/brc-280.md).
+
 ## Where does verification help?
 
 Imagine a jacket that gets repaired and sold again. Each person has a different question about the same history.
@@ -62,6 +64,7 @@ Start with one label and one decision. Keep your existing catalogue, ERP, checko
 
 | Your starting point | First step |
 | --- | --- |
+| We are testing 1Color passports | [Issue a practice item and replay its proof in a fork](docs/brc-280.md#create-a-working-example-for-your-fork) |
 | We already publish BSVA passports | [Check one label against its expected signed ID](docs/adoption.md#can-an-operator-use-their-own-labels) |
 | We have a catalogue and no passports | [Create a local draft, record a repair and scan it again](issuer/README.md#try-it-locally) |
 | We have an existing website | [Add a verification link to a product page](examples/README.md#1-add-a-check-to-a-product-page) |
@@ -112,7 +115,9 @@ Choose the [decision policy](docs/integration.md#configure-the-decision) for pur
 
 ## Is it ready for our organisation?
 
-The reader implements the public history path for record versions 1 and 2 of a **working draft**. It ships with no approved issuers. It depends on public providers for live evidence. Studio is a separate, optional issuer project. Public issuance requires a publisher, a funded operator wallet and explicit approval.
+The live reader supports public records v1 and v2 of the BSVA working draft on Mainnet and Testnet. It depends on public providers for live evidence. The separate [BRC-280 trial reader](docs/brc-280.md#choose-the-right-reader) verifies enrolled General 2 Testnet snapshots. It cannot confirm live settlement or whether a token is still unspent.
+
+The starter ships with no approved production issuers. Studio is optional. Public issuance requires a publisher, a funded operator wallet and explicit approval. BRC-280 practice issuance stays local and uses simulated funding.
 
 Before rolling out, test your own labels, choose who can approve issuers, review privacy and plan for unavailable services. [Readiness and costs](docs/operations.md) · [Measured performance](docs/operations.md#measured-performance) · [Pilot exercises](docs/adoption.md).
 
