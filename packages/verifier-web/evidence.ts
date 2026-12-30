@@ -16,6 +16,8 @@ import {
 } from '../verifier-core'
 import { experiments, runExperiment } from '../../src/brc280/demo'
 import { add } from './ui'
+import { timeline, claimPanel } from './claims'
+import type { RelatedReport } from '../verifier-core'
 
 function fold(parent: HTMLElement, label: string) {
   const box = add(parent, 'details')
@@ -89,7 +91,9 @@ export function evidencePanels(
   parent: HTMLElement,
   r: Result,
   save: (data: unknown, name: string) => void,
-  record?: string
+  record?: string,
+  notify?: (report?: RelatedReport) => void,
+  signal?: AbortSignal
 ) {
   const rows = versions(r)
   const summary = evidenceSummary(r)
@@ -112,6 +116,8 @@ export function evidencePanels(
   }
   if (rows.length) fields(scope, r, rows, rows.length - 1)
   const history = fold(parent, 'Product journey')
+  timeline(history, r, rows, record)
+  if (rows.length) claimPanel(parent, r, rows, notify, signal)
   const previous = r.pending?.lastPublishedVersion
   if (previous && rows[previous - 1]) {
     action(parent, 'View earlier version ' + previous, () => {

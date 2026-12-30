@@ -6,7 +6,8 @@ const out = 'dist/web'
 const dir = 'packages/verifier-web'
 rmSync(out, { force: true, recursive: true })
 mkdirSync(out, { recursive: true })
-for (const file of ['index.html', 'reader.css', 'art']) cpSync(dir + '/' + file, out + '/' + file, { recursive: true })
+for (const file of ['index.html', 'embed.html', 'reader.css', 'art'])
+  cpSync(dir + '/' + file, out + '/' + file, { recursive: true })
 cpSync('docs/proofs/passcheck-1.schema.json', out + '/passcheck-1.schema.json')
 const outfit = 'node_modules/@expo-google-fonts/outfit'
 cpSync(outfit + '/700Bold/Outfit_700Bold.ttf', out + '/outfit.ttf')
@@ -38,6 +39,24 @@ await build({
   bundle: true,
   platform: 'browser',
   outfile: out + '/reader.js',
+  target: 'es2022',
+  minify: true,
+  legalComments: 'linked',
+  define: { 'process.env': JSON.stringify(env) }
+})
+
+// Use the same colour tokens and evidence controls inside an isolated shadow root.
+writeFileSync(
+  out + '/widget.css',
+  readFileSync(dir + '/reader.css', 'utf8').replaceAll(':root', ':host') +
+    '\n:host{display:block;color-scheme:light dark;border:1px solid var(--line);border-radius:20px;overflow-wrap:anywhere}main{padding:18px}main>strong,main>label{display:block;margin-bottom:12px}button:disabled{opacity:.55}section:empty,p:empty{display:none}input{min-width:0}code{white-space:pre-wrap;overflow-wrap:anywhere}'
+)
+await build({
+  entryPoints: [dir + '/widget.ts'],
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  outfile: out + '/widget.js',
   target: 'es2022',
   minify: true,
   legalComments: 'linked',

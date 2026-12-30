@@ -1,6 +1,8 @@
 import { evidencePanels, experimentPanel } from './evidence'
 import {
   createVerifier,
+  organisationGaps,
+  type RelatedReport,
   checkProofOnline,
   compareProofLabel,
   journeyTitle,
@@ -77,7 +79,10 @@ function display(view: 'start' | 'checking' | 'result') {
   error.hidden = true
   if (view !== 'start') window.scrollTo(0, 0)
 }
+let session = new AbortController()
 function reset() {
+  session.abort()
+  session = new AbortController()
   active?.abort()
   active = undefined
   display('start')
@@ -109,6 +114,7 @@ function show(r: Result, offline = false, pin?: string) {
   const score = add(findings, 'div', titles[outcome(r)] + ' · ' + passed + '/' + core.length)
   score.className = 'score ' + outcome(r)
   score.hidden = offline || !!r.pending
+  let related: RelatedReport | undefined
   const decisionBox = add(findings, 'div')
   decisionBox.className = 'decision'
   decisionBox.setAttribute('aria-live', 'polite')
@@ -186,9 +192,19 @@ function show(r: Result, offline = false, pin?: string) {
             add(list, 'li', entry.time.slice(0, 10) + ' · ' + journeyTitle(entry))
         }
         add(onlineResult, 'small', 'Checked ' + new Date(current.report.checkedAt).toLocaleString())
-        evidencePanels(onlineResult, current, saveFile)
+        let external: RelatedReport | undefined
+        evidencePanels(
+          onlineResult,
+          current,
+          saveFile,
+          undefined,
+          v => {
+            external = v
+          },
+          session.signal
+        )
         add(onlineResult, 'button', 'Download online report').onclick = () =>
-          saveFile(exportReport(current, false, purpose, comparisonForReport()), 'passcheck-online.json')
+          saveFile(exportReport(current, false, purpose, comparisonForReport(), external), 'passcheck-online.json')
       } catch (e) {
         if (!request.signal.aborted) problem = onlineProblem(e)
       } finally {
@@ -261,6 +277,7 @@ function show(r: Result, offline = false, pin?: string) {
       update()
     }
   }
+  const gaps = add(group, 'div')
   const support = add(group, 'div')
   function update() {
     if (offline) {
@@ -275,11 +292,18 @@ function show(r: Result, offline = false, pin?: string) {
       serialWarning.textContent =
         comparison === 'mismatch' ? 'The printed number doesn’t match. Check the item again.' : ''
     } else {
-      const decision = guidance(r, purpose, comparison, offline)
+      const decision = guidance(r, purpose, comparison, offline, related)
       context.textContent = policies[purpose].label
       title.textContent = decision.title
       title.className = decision.severity
       advice.textContent = decision.advice
+    }
+    gaps.replaceChildren()
+    const needs = organisationGaps(r, comparisonForReport() === 'match', related)
+    if (needs.length) {
+      const block = add(gaps, 'details')
+      add(block, 'summary', 'Still needed · ' + needs.length)
+      for (const gap of needs) add(block, 'p', gap)
     }
     choices.querySelector('summary')!.textContent = 'Checking for · ' + policies[purpose].label
     support.replaceChildren()
@@ -299,7 +323,17 @@ function show(r: Result, offline = false, pin?: string) {
   if (r.issuer && statusOf(r, 'issuerAuthority') === 'pass') add(summary, 'p', 'Issuer · ' + r.issuer)
   for (const s of r.trustSources ?? []) add(summary, 'small', s.id + ' · ' + s.status)
   add(summary, 'small', recency(r) + ' · ' + new Date(r.report.checkedAt).toLocaleString())
-  evidencePanels(group, r, saveFile, pin)
+  evidencePanels(
+    group,
+    r,
+    saveFile,
+    pin,
+    answer => {
+      related = answer
+      update()
+    },
+    session.signal
+  )
   const evidence = details('Full evidence report')
   for (const check of r.report.checks) {
     const item = add(evidence, 'details')
@@ -319,7 +353,8 @@ function show(r: Result, offline = false, pin?: string) {
   }
   const exportButton = add(group, 'button', offline ? 'Download file report' : 'Download report')
   exportButton.className = 'secondary'
-  exportButton.onclick = () => saveFile(exportReport(r, offline, purpose, comparisonForReport()), 'passcheck.json')
+  exportButton.onclick = () =>
+    saveFile(exportReport(r, offline, purpose, comparisonForReport(), related), 'passcheck.json')
   if (r.sample) {
     const build = add(group, 'a', 'Use this in your own app ↗')
     build.href = 'https://github.com/vincemedia/expo-dpp-verifier#build-your-own-verifier'

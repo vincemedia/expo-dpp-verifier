@@ -712,3 +712,22 @@ mark {
 .product-list li small {
   margin: 0;
 }
+.timeline {
+  border-radius: 16px;
+  background: var(--bg);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.timeline strong,
+.timeline small {
+  display: block;
+}
+.timeline input[type='range'] {
+  width: 100%;
+  padding: 0;
+  cursor: pointer;
+  min-height: 44px;
+}
+.timeline p {
+  margin: 4px 0 12px;
+}
