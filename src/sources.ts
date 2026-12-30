@@ -21,6 +21,22 @@ export function transactionUrl(network: Network, id: string) {
 }
 export class SourceError extends Error {}
 export class NotFound extends Error {}
+export class PublicationPending extends Error {}
+export type Pending = {
+  code: 'PUBLICATION_PENDING' | 'BLOCK_PROOF_PENDING'
+  lastPublishedVersion?: number
+  lastPublishedRecord?: string
+}
+export function studioOrigin(subject: string, origin = process.env.EXPO_PUBLIC_STUDIO_ORIGIN) {
+  if (!origin || !origin.startsWith('https://') || !subject.startsWith(origin + '/')) return
+  const url = new URL(subject)
+  if (
+    url.origin === origin &&
+    subject === origin + url.pathname &&
+    /^\/01\/\d{14}\/21\/[A-Za-z0-9._-]{1,20}$/.test(url.pathname)
+  )
+    return origin
+}
 export function cancelled(signal: AbortSignal) {
   if (signal.aborted) throw new SourceError('Check cancelled.')
 }
@@ -236,6 +252,36 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
     coverage,
     blockTimes,
     observer,
+    async publication(subject: string): Promise<Pending | undefined> {
+      if (!studioOrigin(subject)) return
+      try {
+        const response = await read(subject + '/history', signal, undefined, 3500)
+        const data = JSON.parse(response.text)
+        if (data?.subject !== subject || data.network !== network) return
+        if (response.status === 409 && data.code === 'PUBLICATION_PENDING') return { code: data.code }
+        if (
+          response.ok &&
+          data.code === 'BLOCK_PROOF_PENDING' &&
+          Number.isSafeInteger(data.version) &&
+          data.version === data.latestVersion &&
+          Number.isSafeInteger(data.lastPublishedVersion) &&
+          data.lastPublishedVersion >= 0 &&
+          data.lastPublishedVersion < data.version
+        ) {
+          const row = data.entries?.[data.lastPublishedVersion - 1]
+          if (
+            row?.version === data.lastPublishedVersion &&
+            row.proofPublished === true &&
+            typeof row.record === 'string' &&
+            /^[a-f0-9]{64}:[0-9]{1,10}$/.test(row.record)
+          )
+            return { code: data.code, lastPublishedVersion: data.lastPublishedVersion, lastPublishedRecord: row.record }
+          return { code: data.code }
+        }
+      } catch {
+        cancelled(signal)
+      }
+    },
     async lookup(query: { passportId: string } | { gs1Key: string }): Promise<unknown> {
       const r = await indexRead('lookup', JSON.stringify({ service: 'ls_dpp', query }))
       if (!r.ok) throw new SourceError('The passport service couldn’t find the records right now. Try again later.')
@@ -296,5 +342,5 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
   }
 }
 type PublicSources = ReturnType<typeof connections>
-export type Connections = Omit<PublicSources, 'blockTimes' | 'coverage' | 'copies' | 'used'> &
-  Partial<Pick<PublicSources, 'blockTimes' | 'coverage' | 'copies' | 'used'>>
+export type Connections = Omit<PublicSources, 'publication' | 'blockTimes' | 'coverage' | 'copies' | 'used'> &
+  Partial<Pick<PublicSources, 'publication' | 'blockTimes' | 'coverage' | 'copies' | 'used'>>

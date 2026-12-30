@@ -1,0 +1,10 @@
+{
+  "*": [
+    { "label": "Manufacturer", "fields": ["manufacturer", "manufacturerName"] },
+    { "label": "Model or name", "fields": ["model", "modelIdentifier", "modelName", "productName", "name"] },
+    { "label": "Serial number", "fields": ["serial", "serialNumber"] },
+    { "label": "Materials", "fields": ["materials"] },
+    { "label": "Repair instructions", "fields": ["repairInstructions", "repairGuide"] },
+    { "label": "Recycling guidance", "fields": ["recyclingInstructions", "endOfLifeTreatment", "endUserCollection"] }
+  ]
+}

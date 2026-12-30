@@ -28,7 +28,7 @@ if (origin) {
 }
 const env = Object.fromEntries(
   Object.entries(process.env).filter(([key]) =>
-    /^EXPO_PUBLIC_(DPP_(MAIN|TEST)_(INDEX|BACKUP)|TRUST_SOURCES|ISSUER_DIRECTORY|VERIFICATION_POLICY|PRODUCT_ACTIONS)$/.test(
+    /^EXPO_PUBLIC_(DPP_(MAIN|TEST)_(INDEX|BACKUP)|STUDIO_ORIGIN|TRUST_SOURCES|ISSUER_DIRECTORY|VERIFICATION_POLICY|PRODUCT_ACTIONS)$/.test(
       key
     )
   )

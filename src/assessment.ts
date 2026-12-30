@@ -24,6 +24,11 @@ export function assess(r: Result, comparison: Comparison = 'unchecked') {
   if (mismatch) return issue('Check the label again', 'This passport may belong to another item.', 'failed')
   if (retired) return issue('Passport retired', 'Ask the seller for a current passport.')
   if (history === 'review') return issue('Review needed', 'Ask the seller for a current passport.')
+  if (r.pending)
+    return issue(
+      'Update awaiting publication',
+      'The issuer reports a pending update. Check again before relying on this record.'
+    )
   if (history === 'partial') return issue('Checks incomplete', 'Try again when you’re online.')
   if (r.report.observations.latestState !== 'observed')
     return issue('Latest update unknown', 'Check again before relying on this record.')

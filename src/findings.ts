@@ -1,3 +1,4 @@
+import { productInformation } from './productInfo'
 import { evidenceSummary, fieldEvidence, versions } from './evidence'
 import { scopeOf } from './identity'
 import type { Comparison } from './assessment'
@@ -102,6 +103,7 @@ export function explanation(r: Result) {
         return 'The history matches the public records we found. Check which products this passport covers.'
       return 'The history matches the public records we found. Now compare the serial number with the label.'
     case 'partial':
+      if (r.pending) return 'Publication is still pending. The records shown may be incomplete.'
       return 'We couldn’t check everything. Try again later. An incomplete check doesn’t mean the item is fake.'
     case 'failed':
       return 'Something in the record didn’t match. Don’t rely on this passport. Ask the seller to explain the failed check.'
@@ -111,6 +113,7 @@ export function explanation(r: Result) {
 }
 export function recency(r: Result) {
   if (r.entries.at(-1)?.op === 'RETIRE') return 'Passport retired'
+  if (r.pending && r.report.observations.latestState === 'observed') return 'Publication pending'
   return {
     observed: 'No newer entry found',
     unknown: 'Latest update unknown',
@@ -218,6 +221,7 @@ export function recheckSummary(previous: Result, current: Result) {
   return updates.join(' ')
 }
 export function exportReport(r: Result, saved: boolean, purpose?: Purpose, comparison: Comparison = 'unchecked') {
+  const rows = versions(r)
   return {
     application: 'Passcheck',
     localGuidance: purpose ? { purpose, comparison, ...guidance(r, purpose, comparison, saved) } : undefined,
@@ -225,17 +229,19 @@ export function exportReport(r: Result, saved: boolean, purpose?: Purpose, compa
     network: r.network,
     view: r.offline ? 'offline' : saved ? 'saved' : 'live',
     verificationScope: evidenceSummary(r),
-    publicFields: fieldEvidence(versions(r)),
+    publicationNotice: r.pending,
+    productInformation: productInformation(rows.at(-1)),
+    publicFields: fieldEvidence(rows),
     checkedAt: r.report.checkedAt,
     requested: r.requested,
     subject: r.subject,
     scope: scopeOf(r.subject),
     productAsRecorded: r.name,
     sample: r.sample,
-    index: r.source,
+    index: r.offline ? undefined : r.source,
     policySource: r.policySource,
     publisherPolicyVersion: r.policyVersion,
-    explorer: 'WhatsOnChain',
+    explorer: r.offline ? undefined : 'WhatsOnChain',
     headerSourcesByHeight: r.headers,
     reusedHistoricalCopies: r.reusedCopies,
     trustSources: r.trustSources,

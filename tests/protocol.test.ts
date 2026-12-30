@@ -879,3 +879,110 @@ test('receiving holds a valid history for the wrong label, wrong order or unappr
   assert.equal(other.ordered, false)
   assert.equal(other.next, 'hold')
 })
+
+import { checkProofOnline, compareProofLabel, fileRelation } from '../src/proofCheck'
+import { productInformation } from '../src/productInfo'
+import { createVerifier as proofClient } from '../src/client'
+import { PublicationPending } from '../src/sources'
+import { publication as publicationText } from '../src/evidence'
+import { assess as proofAssessment } from '../src/assessment'
+
+test('evidence can be paired to recognised labels offline and pinned to the same history online', async () => {
+  const signal = new AbortController().signal
+  const full = JSON.parse(readFileSync('docs/proofs/valid.json', 'utf8'))
+  const earlier = JSON.parse(readFileSync('docs/proofs/earlier.json', 'utf8'))
+  let calls = 0
+  const client = proofClient({
+    connect: network => {
+      calls++
+      assert.equal(network, 'main')
+      return {
+        ...service,
+        lookup: async query => {
+          assert.deepEqual(query, { passportId: SIGNED_SAMPLE })
+          return hearth
+        }
+      }
+    }
+  })
+  const file = await client.replay(earlier, signal)
+  const latest = await client.replay(full, signal)
+  assert.equal(compareProofLabel(file, SAMPLE), 'match')
+  assert.equal(compareProofLabel(file, SIGNED_SAMPLE + 'X'), 'mismatch')
+  assert.equal(compareProofLabel(file, SIGNED_SAMPLE.replace('dpp.bsvb.net', 'unknown.example')), 'mismatch')
+  assert.equal(compareProofLabel(file, 'hello'), 'unknown')
+  assert.equal(
+    compareProofLabel(
+      { ...file, subject: 'https://example.com/01/09522156492290' },
+      'https://example.com/01/09522156492290'
+    ),
+    'limited'
+  )
+  assert.equal(fileRelation(file, latest), 'earlier')
+  assert.equal(fileRelation(file, { ...latest, network: 'test' }), 'unknown')
+  assert.equal(fileRelation(file, { ...latest, entries: latest.entries.slice().reverse() }), 'conflict')
+  await assert.rejects(checkProofOnline(client, { ...full, report: {} }, signal), { code: 'INVALID_FILE' })
+  assert.equal(calls, 0)
+  const checked = await checkProofOnline(client, full, signal)
+  assert.equal(checked.state, 'matches')
+  assert.equal((await checkProofOnline(client, earlier, signal)).state, 'earlier')
+  assert.equal(calls, 2)
+  const altered = structuredClone(earlier)
+  const tx = Transaction.fromBEEF(Array.from(Buffer.from(altered.records[0].beef, 'base64')))
+  tx.merklePath!.blockHeight++
+  altered.records[0].beef = Buffer.from(tx.toBEEF()).toString('base64')
+  await assert.rejects(checkProofOnline(client, altered, signal), { code: 'HISTORY_MISMATCH' })
+  const prefix = {
+    outputs: earlier.records.map((r: any) => ({
+      beef: Array.from(Buffer.from(r.beef, 'base64')),
+      outputIndex: r.outputIndex
+    }))
+  }
+  const stale = proofClient({ connect: () => ({ ...service, lookup: async () => prefix }) })
+  await assert.rejects(checkProofOnline(stale, full, signal), { code: 'HISTORY_MISMATCH' })
+  await assert.rejects(checkProofOnline(stale, earlier, signal, latest), { code: 'HISTORY_MISMATCH' })
+  const missing = proofClient({ connect: () => ({ ...service, copy: async () => undefined }) })
+  assert.equal((await checkProofOnline(missing, full, signal)).state, 'unknown')
+  assert.equal(file.offline, true)
+})
+
+test('pending notices can only lower confidence and never mask failures or retirements', async () => {
+  const publication = async () => ({ code: 'BLOCK_PROOF_PENDING' as const, lastPublishedVersion: 1 })
+  const direct = (options: Partial<Connections>) =>
+    verify(SIGNED_SAMPLE, 'main', new AbortController().signal, undefined, { ...service, publication, ...options })
+  const r = await direct({})
+  assert.equal(outcome(r), 'partial')
+  assert.match(publicationText(r), /pending/)
+  assert.equal(r.pending?.lastPublishedVersion, undefined)
+  const first = r.entries[0]!
+  const bound = await direct({
+    publication: async () => ({ ...(await publication()), lastPublishedRecord: first.id + ':' + first.out })
+  })
+  assert.equal(bound.pending?.lastPublishedVersion, 1)
+  assert.match(proofAssessment(r).title, /awaiting/)
+  assert.equal(outcome(await direct({ copy: async () => '00' })), 'failed')
+  assert.equal(
+    proofAssessment({ ...r, entries: r.entries.map(e => ({ ...e, op: 'RETIRE' })) }).title,
+    'Passport retired'
+  )
+  await assert.rejects(direct({ lookup: async () => ({ outputs: [] }) }), PublicationPending)
+  await assert.rejects(direct({ publication: async () => undefined, lookup: async () => ({ outputs: [] }) }), NotFound)
+})
+
+test('product information checks only meaningful public values and respects the selected profile', () => {
+  const row = {
+    entry: 'x',
+    record: { beef: 'x', outputIndex: 0 },
+    fields: { profile: 'tools', profile_version: 2, zero: 0, negative: false, empty: [{ a: '  ' }], nullable: null },
+    ownerHash: 'digest'
+  }
+  const rules = {
+    'tools@2': ['zero', 'negative', 'empty', 'nullable', 'missing'].map(k => ({ label: k, fields: [k] }))
+  }
+  const items = productInformation(row, rules)
+  assert.deepEqual(
+    items.map(i => i.status),
+    ['Provided', 'Provided', 'Not listed', 'Not listed', 'Not listed', 'Restricted · fingerprint only']
+  )
+  assert.deepEqual(productInformation(undefined), [])
+})

@@ -42,6 +42,7 @@ export function definePolicy(rule: Rule) {
         r.trustSources?.some(s => s.status !== 'current' || !s.expiresAt || !(Date.parse(s.expiresAt) > Date.now()))
       )
         missing.push('freshEvidence')
+      if (r.pending) missing.push('publication')
       if (r.entries.at(-1)?.op === 'RETIRE') missing.push('activePassport')
       if (!rule.scopes.includes(scope)) missing.push('scope')
       if (identify(r.subject).validDigit === false) missing.push('checkDigit')

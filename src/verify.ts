@@ -14,7 +14,15 @@ import {
 import { bindSubject, EvidenceError, parseInput, exactInput, SIGNED_SAMPLE, type Network } from './identity'
 import { resolveIssuer, type TrustProvider, type TrustSource } from './directories'
 import { validateProduct } from './trust'
-import { type Connections, cancelled, connections, NotFound, sources } from './sources'
+import {
+  type Connections,
+  cancelled,
+  connections,
+  NotFound,
+  PublicationPending,
+  type Pending,
+  sources
+} from './sources'
 
 export type Entry = {
   id: string
@@ -37,6 +45,7 @@ export type EvidenceBundle = {
 export type Result = {
   bundle?: EvidenceBundle
   offline?: boolean
+  pending?: Pending
   pinned?: boolean
   reusedCopies?: number
   trustSources?: TrustSource[]
@@ -71,6 +80,7 @@ export function outcome(r: Result) {
   if (r.report.checks.some(c => c.status === 'fail') || statusOf(r, 'copies') === 'fail') return 'failed'
   if (r.report.observations.latestState === 'superseded' || r.report.observations.latestState === 'conflicting')
     return 'review'
+  if (r.pending) return 'partial'
   if (!statuses.every(k => statusOf(r, k) === 'pass')) return 'partial'
   return 'passed'
 }
@@ -199,6 +209,7 @@ export async function verify(
   // Handle rejection even when lookup terminates before we need the policy.
   const policy = provider.policy().catch(() => undefined)
   const target = previous?.subject ?? input.exact
+  const publication = target && !offline ? provider.publication?.(target).catch(() => undefined) : undefined
   let byKey = !target
   let found = unpack(await provider.lookup(target ? { passportId: target } : { gs1Key: input.key! }), maxEntries)
   cancelled(signal)
@@ -207,6 +218,10 @@ export async function verify(
     byKey = true
     found = unpack(await provider.lookup({ gs1Key: input.key }), maxEntries)
     cancelled(signal)
+  }
+  if (!found.subjects.length && (await publication)) {
+    cancelled(signal)
+    throw new PublicationPending('The issuer reports a pending update. Check again before relying on this passport.')
   }
   if (!found.subjects.length)
     throw new NotFound(
@@ -238,6 +253,32 @@ export async function verify(
       'The new history omits or changes an earlier entry. Your previous report is unchanged.',
       'HISTORY_MISMATCH'
     )
+  // The transaction ID pins the signed record, but does not commit to its block proof.
+  // Never silently replace a submitted inclusion path with a different one from the index.
+  if (previous?.offline && previous.bundle) {
+    const currentById = new Map(chain.map(tx => [tx.id('hex'), tx]))
+    for (const row of previous.bundle.records) {
+      const submitted = Transaction.fromBEEF(Utils.toArray(row.beef, 'base64'))
+      if (!submitted.merklePath) continue
+      const id = submitted.id('hex')
+      const path = currentById.get(id)?.merklePath
+      if (!path)
+        throw new EvidenceError('The public index is missing this block proof. Try again later.', 'PROOF_INCOMPLETE')
+      try {
+        if (
+          path.blockHeight === submitted.merklePath.blockHeight &&
+          path.computeRoot(id) === submitted.merklePath.computeRoot(id)
+        )
+          continue
+      } catch {
+        /* Missing or inconsistent path nodes are never a match. */
+      }
+      throw new EvidenceError(
+        'The file and public record disagree about the block proof. Ask for an updated file.',
+        'HISTORY_MISMATCH'
+      )
+    }
+  }
   const genesis = previous?.entries[0]
   cancelled(signal)
   const tip = chain[chain.length - 1]!
@@ -338,6 +379,13 @@ export async function verify(
     })
   }
   cancelled(signal)
+  let pending = subject === target ? await publication : undefined
+  if (pending?.lastPublishedVersion) {
+    const row = entries[pending.lastPublishedVersion - 1]
+    if (!row || pending.lastPublishedRecord !== row.id + ':' + row.out || report.checks.some(c => c.status === 'fail'))
+      pending = { code: pending.code }
+  }
+  cancelled(signal)
   if (cache && !offline && !report.checks.some(c => c.status === 'fail') && entries.every(e => e.copy === 'pass')) {
     for (const tx of chain.slice(0, -1)) {
       const id = tx.id('hex')
@@ -345,6 +393,7 @@ export async function verify(
     }
   }
   return {
+    ...(pending && { pending }),
     reusedCopies: reused.size,
     network,
     exact,

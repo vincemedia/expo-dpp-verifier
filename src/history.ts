@@ -65,6 +65,7 @@ export function keepPrevious(previous: Result | undefined, next: Result) {
     previous.subject === next.subject &&
     previous.entries.length === next.entries.length &&
     previous.entries.every((e, i) => e.id === next.entries[i]?.id && e.out === next.entries[i]?.out) &&
+    !next.pending &&
     outcome(next) === 'partial' &&
     outcome(previous) !== 'partial'
   )
@@ -157,6 +158,17 @@ function readable(r: Result) {
             ([height, source]) =>
               /^\d+$/.test(height) && ['both', 'WhatsOnChain', 'Chaintracks', 'conflict'].includes(source)
           ))) &&
+      (r.pending === undefined ||
+        (r.pending &&
+          ['PUBLICATION_PENDING', 'BLOCK_PROOF_PENDING'].includes(r.pending.code) &&
+          (r.pending.lastPublishedVersion === undefined ||
+            (Number.isSafeInteger(r.pending.lastPublishedVersion) &&
+              r.pending.lastPublishedVersion > 0 &&
+              r.pending.lastPublishedVersion <= entries.length &&
+              r.pending.lastPublishedRecord ===
+                entries[r.pending.lastPublishedVersion - 1]!.id +
+                  ':' +
+                  entries[r.pending.lastPublishedVersion - 1]!.out)))) &&
       !r.offline &&
       (r.bundle == null ||
         (r.bundle.format === 'passcheck-1' &&

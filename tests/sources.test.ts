@@ -188,3 +188,43 @@ test('block timestamps require the same header and valid time at both services',
     mock.mock.restore()
   }
 })
+
+test('issuer pending states require explicit configuration, subject, network and a recognised code', async t => {
+  const before = process.env.EXPO_PUBLIC_STUDIO_ORIGIN
+  const origin = 'https://studio.example'
+  process.env.EXPO_PUBLIC_STUDIO_ORIGIN = origin
+  t.after(() => {
+    if (before === undefined) delete process.env.EXPO_PUBLIC_STUDIO_ORIGIN
+    else process.env.EXPO_PUBLIC_STUDIO_ORIGIN = before
+  })
+  const subject = origin + '/01/09522156492290/21/PRODUCT'
+  const api = connections('main', new AbortController().signal)
+  let reply = { subject, network: 'main', code: 'PUBLICATION_PENDING' }
+  let status = 409
+  const mock = t.mock.method(globalThis, 'fetch', async () => Response.json(reply, { status }))
+  for (const id of [
+    subject + '?url=extra',
+    subject.replace('studio.example', 'studio.example.invalid'),
+    subject + '/history'
+  ])
+    assert.equal(await api.publication(id), undefined)
+  assert.equal(mock.mock.callCount(), 0)
+  assert.deepEqual(await api.publication(subject), { code: 'PUBLICATION_PENDING' })
+  for (const delta of [{ network: 'test' }, { subject: subject + 'abc' }, { code: 'unrelated' }]) {
+    const original = reply
+    reply = { ...reply, ...delta }
+    assert.equal(await api.publication(subject), undefined)
+    reply = original
+  }
+  status = 503
+  assert.equal(await api.publication(subject), undefined)
+  status = 200
+  reply = Object.assign({}, reply, {
+    code: 'BLOCK_PROOF_PENDING',
+    version: 3,
+    latestVersion: 3,
+    lastPublishedVersion: 2,
+    entries: [{}, { version: 2, proofPublished: true, record: 'a'.repeat(64) + ':0' }]
+  })
+  assert.equal((await api.publication(subject))?.lastPublishedVersion, 2)
+})

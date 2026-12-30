@@ -10,6 +10,10 @@ export function publication(r: Result) {
   const state = r.report.observations.latestState
   if (state === 'conflicting') return 'Conflicting updates found'
   if (state === 'superseded') return 'Newer activity found'
+  if (r.pending)
+    return r.pending.code === 'PUBLICATION_PENDING'
+      ? 'Issuer reports publication pending'
+      : 'Issuer reports block proof pending'
   if (statusOf(r, 'inclusion') === 'pass')
     return state === 'observed' ? 'Included in a block' : 'Included · latest version unknown'
   return r.report.checks.find(c => c.name === 'inclusion')?.reasonCode === 'proof-absent'
