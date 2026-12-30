@@ -1,3 +1,4 @@
+import { evidenceSummary, fieldEvidence, versions } from './evidence'
 import { scopeOf } from './identity'
 import type { Comparison } from './assessment'
 import { guidance, policies, type Purpose } from './policies'
@@ -222,7 +223,9 @@ export function exportReport(r: Result, saved: boolean, purpose?: Purpose, compa
     localGuidance: purpose ? { purpose, comparison, ...guidance(r, purpose, comparison, saved) } : undefined,
     protocol: '@bsv/dpp-protocol 0.3.0-beta.14',
     network: r.network,
-    view: saved ? 'saved' : 'live',
+    view: r.offline ? 'offline' : saved ? 'saved' : 'live',
+    verificationScope: evidenceSummary(r),
+    publicFields: fieldEvidence(versions(r)),
     checkedAt: r.report.checkedAt,
     requested: r.requested,
     subject: r.subject,
