@@ -78,6 +78,7 @@ test('operator APIs stay on loopback, public pages escape maker content, preview
     const publicHeaders = { Host: w.host }
     assert.equal((await call('/api/workspace', undefined, publicHeaders)).status, 403)
     assert.equal((await call(path, undefined, publicHeaders)).status, 409)
+    assert.equal((await call(path + '/proof', undefined, publicHeaders)).status, 409)
     record.states[0]!.network = 'accepted'
     const page = await call(path, undefined, publicHeaders)
     assert.equal(page.status, 200)
@@ -86,6 +87,24 @@ test('operator APIs stay on loopback, public pages escape maker content, preview
     assert.match(page.text, /Testnet rehearsal/)
     assert.ok(page.text.includes('https://verify.example/#link=' + encodeURIComponent(id) + '&amp;network=test'))
     assert.match(page.text, /Verify in this browser/)
+    const getPublic = (suffix: string) => call(path + suffix, undefined, publicHeaders)
+    assert.equal((await getPublic('/proof')).status, 409)
+    assert.equal((await getPublic('/history?version=1&version=2')).status, 400)
+    assert.equal((await getPublic('/proof?version=2')).status, 404)
+    const ld = JSON.parse((await call(path, undefined, { ...publicHeaders, Accept: 'application/ld+json' })).text)
+    assert.equal(ld['@id'], id)
+    assert.equal(ld.subjectOf.version, 1)
+    assert.equal(ld.subjectOf.encoding, undefined)
+    record.states[0]!.proofPushed = true
+    record.states[0]!.proof = { blockHeight: 5, merklePath: 'mock' }
+    record.states[0]!.walletReference = 'private-wallet-reference'
+    const history = await getPublic('/history')
+    assert.equal(JSON.parse(history.text).entries[0].proofPublished, true)
+    assert.doesNotMatch(history.text, /walletReference|ownerTier|private-wallet-reference|beef|acceptance/)
+    const proof = await getPublic('/proof?version=1')
+    assert.deepEqual(JSON.parse(proof.text), evidence)
+    assert.doesNotMatch(proof.text, /walletReference|ownerTier|private-wallet-reference|acceptance/)
+    assert.match((await getPublic('')).text, /Download public proof/)
     await assert.rejects(inspectDraft('PCD1:AAAA', new AbortController().signal))
   } finally {
     server.close()

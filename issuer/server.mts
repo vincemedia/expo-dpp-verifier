@@ -1,3 +1,4 @@
+import { publicationView } from './publication.mts'
 import { practiceSnapshot } from './brc280.mts'
 import { integrations } from './integrations.mts'
 import { batches, proposal, stage } from './batches.mts'
@@ -22,7 +23,8 @@ const esc = (x: any) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
-const publicPage = (item: any, network: string, reader?: string) => {
+const publicPage = (view: ReturnType<typeof publicationView>, network: string, reader?: string) => {
+  const item = view.selected
   const state = item.states.at(-1)
   if (!state || item.states.some((s: any) => s.network !== 'accepted'))
     throw new Problem('This item is awaiting publication.', 409)
@@ -43,6 +45,14 @@ const publicPage = (item: any, network: string, reader?: string) => {
     (item.status === 'retired'
       ? '<p class="danger">This passport has been retired. Ask the maker for a current one.</p>'
       : '') +
+    '<p>Version ' +
+    view.version +
+    ' of ' +
+    view.latest +
+    ' · ' +
+    (view.ready ? 'Block proof available' : 'Block proof pending') +
+    '</p>' +
+    (view.version < view.latest ? '<a href="' + esc(item.passportId) + '">View the latest version</a>' : '') +
     '<dl>' +
     rows
       .filter(([, v]) => v != null)
@@ -51,8 +61,12 @@ const publicPage = (item: any, network: string, reader?: string) => {
     '</dl><h2>Product journey</h2><ol>' +
     item.states
       .map(
-        (entry: any) =>
-          '<li>' +
+        (entry: any, i: number) =>
+          '<li><a href="?version=' +
+          (i + 1) +
+          '">v' +
+          (i + 1) +
+          '</a> · ' +
           esc(entry.timestamp.slice(0, 10)) +
           ' · ' +
           esc(({ ISSUE: 'Issued', UPDATE: 'Updated', RETIRE: 'Retired' } as Record<string, string>)[entry.op]) +
@@ -64,14 +78,27 @@ const publicPage = (item: any, network: string, reader?: string) => {
     '</ol><h2>Check for yourself</h2><p>These details come from the maker. Compare the serial on your item. Use Passcheck to verify the signed history independently.</p>' +
     (reader
       ? '<a class="button" href="' +
-        esc(reader + '/#link=' + encodeURIComponent(item.passportId) + '&network=' + network) +
+        esc(
+          reader +
+            '/#link=' +
+            encodeURIComponent(item.passportId) +
+            '&network=' +
+            network +
+            '&record=' +
+            state.txid +
+            ':' +
+            state.outputIndex
+        ) +
         '">Verify in this browser</a>'
       : '') +
-    (network === 'main'
-      ? '<a class="button" href="passcheck://check?link=' +
-        encodeURIComponent(item.passportId) +
-        '">Open in Passcheck ↗</a>'
-      : '<p>Choose Testnet in Passcheck, then paste this link.</p>') +
+    (view.ready ? '<p><a download href="' + esc(view.proof) + '">Download public proof</a></p>' : '') +
+    (view.version < view.latest
+      ? ''
+      : network === 'main'
+        ? '<a class="button" href="passcheck://check?link=' +
+          encodeURIComponent(item.passportId) +
+          '">Open in Passcheck ↗</a>'
+        : '<p>Choose Testnet in Passcheck, then paste this link.</p>') +
     '<p class="mono">' +
     esc(item.passportId) +
     '</p></main></html>'
@@ -109,11 +136,23 @@ export function application(
       return next()
     res.sendStatus(403)
   })
-  app.get('/01/:gtin/21/:serial', async (req, res) => {
+  app.get(['/01/:gtin/21/:serial', '/01/:gtin/21/:serial/proof', '/01/:gtin/21/:serial/history'], async (req, res) => {
     if (!w.live) throw new Problem('Local drafts have no public product page.', 404)
-    const id = 'https://' + w.host + req.path
-    if (!/^\/01\/\d{14}\/21\/[a-zA-Z0-9._-]{1,20}$/.test(req.path)) throw new Problem('Unknown label.', 404)
-    res.type('html').send(publicPage(await w.get(id), w.network, reader))
+    const match = /^(\/01\/\d{14}\/21\/[a-zA-Z0-9._-]{1,20})(?:\/(history|proof))?$/.exec(req.path)
+    if (!match) throw new Problem('Unknown label.', 404)
+    const id = 'https://' + w.host + match[1]
+    const item = await w.get(id)
+    if (item.passportId !== id) throw new Problem('Unknown label.', 404)
+    const view = publicationView(item, w.network, req.query.version)
+    if (match[2] === 'history') return res.json(view.history)
+    if (match[2] === 'proof') {
+      const data = view.download()
+      return res.attachment('passport-v' + view.version + '.json').json(data)
+    }
+    res.vary('Accept')
+    if (req.accepts(['html', 'application/ld+json']) === 'application/ld+json')
+      return res.type('application/ld+json').send(JSON.stringify(view.jsonLd))
+    return res.type('html').send(publicPage(view, w.network, reader))
   })
   const connector = integrations(w, env, secret)
   app.use('/integrations/v1', connector.router)
