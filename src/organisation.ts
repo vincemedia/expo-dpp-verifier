@@ -6,6 +6,8 @@ import { scopeOf } from './identity'
 
 export type Organisation = {
   name?: string
+  network?: 'main' | 'test'
+  purpose?: string
   profiles?: Profiles
   evidence?: EvidenceService
   policy?: {
@@ -25,7 +27,9 @@ export function validateOrganisation(org: Organisation) {
   function keys(o: object, allowed: string[]) {
     if (!o || typeof o !== 'object' || Array.isArray(o) || Object.keys(o).some(k => !allowed.includes(k))) invalid()
   }
-  keys(org, ['name', 'profiles', 'evidence', 'policy'])
+  keys(org, ['name', 'profiles', 'evidence', 'policy', 'network', 'purpose'])
+  if (org.network !== undefined && org.network !== 'main' && org.network !== 'test') invalid()
+  if (org.purpose !== undefined && (!org.purpose || typeof org.purpose !== 'string')) invalid()
   if (org.name !== undefined && (!org.name || typeof org.name !== 'string' || org.name.length > 80)) invalid()
   const { policy: p, evidence: s, profiles } = org
   if (profiles !== undefined) {

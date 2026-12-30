@@ -1,3 +1,4 @@
+import { expo } from '../app.json'
 import { trialId } from './brc280/ids'
 import { CheckIllustration } from './CheckIllustration'
 import React, { useState, useRef, useEffect } from 'react'
@@ -163,7 +164,7 @@ export function Home({
       }
       header={
         <Header
-          title="Passcheck"
+          title={expo.name}
           right={
             <>
               <IconButton icon={History} label="History" onPress={actions.history} />

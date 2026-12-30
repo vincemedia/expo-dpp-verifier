@@ -1,3 +1,4 @@
+import { organisation } from './src/organisation'
 import { catalogue, snapshots } from './src/brc280/catalogue'
 import type { BranchReport } from './src/brc280/passport'
 import { BranchView } from './src/BranchView'
@@ -45,7 +46,7 @@ function Reader() {
   const c = useColors(),
     [loaded, fontError] = useFonts(fonts)
   const [screen, show] = useState<Route>('home'),
-    [network, change] = useState<Network>('main'),
+    [network, change] = useState<Network>(organisation.network ?? 'main'),
     [history, setHistory] = useState<Result[]>([]),
     [ready, setReady] = useState(false)
   const [entryRevision, resetEntry] = useState(0)

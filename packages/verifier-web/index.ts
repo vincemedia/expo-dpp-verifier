@@ -1,6 +1,7 @@
 import { evidencePanels, experimentPanel } from './evidence'
 import {
   createVerifier,
+  organisation,
   organisationGaps,
   type RelatedReport,
   checkProofOnline,
@@ -65,6 +66,7 @@ const link = byId<HTMLInputElement>('link'),
   report = byId('report'),
   progress = progressView(byId('progress')),
   handoff = byId<HTMLAnchorElement>('handoff')
+test.checked = organisation.network === 'test'
 const start = byId('start'),
   pending = byId('pending'),
   again = byId('again'),
@@ -498,7 +500,7 @@ byId('cancel').onclick = () => {
 }
 again.onclick = () => {
   link.value = ''
-  test.checked = false
+  test.checked = organisation.network === 'test'
   linked = undefined
   history.replaceState(null, '', location.pathname)
   reset()

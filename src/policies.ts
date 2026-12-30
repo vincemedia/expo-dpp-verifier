@@ -1,4 +1,4 @@
-import { organisationGaps } from './organisation'
+import { organisation, organisationGaps } from './organisation'
 import type { RelatedReport } from './related'
 import { assess, type Comparison } from './assessment'
 import { identify, scopeOf } from './identity'
@@ -132,7 +132,7 @@ export const policies = {
 export type Purpose = keyof typeof policies
 export const purposes = Object.keys(policies) as Purpose[]
 export function defaultPurpose(): Purpose {
-  const value = process.env.EXPO_PUBLIC_VERIFICATION_POLICY
+  const value = process.env.EXPO_PUBLIC_VERIFICATION_POLICY || organisation.purpose
   if (!value) return 'purchase'
   if (!Object.hasOwn(policies, value)) throw Error('Unknown verification policy')
   return value as Purpose

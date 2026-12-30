@@ -1,0 +1,19 @@
+{
+  "name": "Harbour Goods",
+  "purpose": "receiving",
+  "network": "test",
+  "profiles": {
+    "*": [
+      { "field": "manufacturer", "label": "Maker", "kind": "text" },
+      { "field": "serialNumber", "label": "Serial number", "kind": "serial" },
+      { "field": "recycledContent", "label": "Recycled content", "kind": "number", "min": 0, "max": 100, "optional": true },
+      { "field": "repairGuide", "label": "Repair guide", "kind": "url", "optional": true }
+    ]
+  },
+  "policy": {
+    "requireProfile": true,
+    "itemOnly": true,
+    "requireLabel": true,
+    "maxMinutes": 3
+  }
+}
