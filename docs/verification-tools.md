@@ -15,6 +15,27 @@ A manufacturer says a bag is made of canvas. Passcheck can show when that value 
 
 Open the [demo](https://vincemedia.github.io/expo-dpp-verifier/), check the sample and choose **View full report**. **What was verified?** separates the recorded values, issuer status and block evidence. **Product journey** includes a link for each live version. The link carries the exact transaction ID and output in a URL fragment. The recipient chooses **Check history**. If the requested output is missing, the check stops. When later entries exist the link opens the requested entry and labels the full report.
 
+## Check a shared file
+
+Use the [four example files, expected results and integration guide](proofs/README.md) to test an import. The phone compares an imported file with recent history for the same passport and network. A matching QR, a matching file and a current public record answer separate questions.
+
+In **Product journey → Record and author**, the author supplies the event time. Passcheck displays the approximate block timestamp only when inclusion passes and both header sources agree on height, root, block hash and timestamp. The device supplies the check time. A block timestamp cannot establish when a physical event took place.
+
+## Choose which product details matter
+
+Expand **Product information** in Product details on a phone or under What was verified on the web. Edit [product-information.json](../src/product-information.json) in a fork, or pass your own profile map to the core helper. The default list uses `*`. An exact profile and version replace that list.
+
+```ts
+const checklist = productInformation(versions(result).at(-1), {
+  'general@2': [
+    { label: 'Maker', fields: ['manufacturer', 'manufacturerName'] },
+    { label: 'Repair guide', fields: ['repairInstructions'] }
+  ]
+})
+```
+
+Fields in a row are alternatives. Empty values count as missing, while zero and false count as supplied. A restricted file fingerprint says nothing about its contents. This checklist has no effect on issuer trust, schema validation or the verification decision.
+
 ## See what tampering looks like
 
 On a phone open **Enter link**. On web open **Check your own passport**. Choose **Try a BRC-280 transfer hold → Try changing the evidence**. Both experiments operate on a copy of the bundled Testnet bicycle.
@@ -68,9 +89,15 @@ Append `?version=1` to select the first version. Without a version the service u
 
 Drafts do not get public pages. An unfinished write or pending proof returns HTTP 409 for the proof request. Malformed versions return 400, unknown versions 404, oversized downloads 413. The reader accepts up to 100 entries and 6 MB by default. Offline checks cannot refresh publisher permissions, network confirmation, public transaction copies or spend status. See the [trust model](verification.md#trust-model).
 
+### Distinguish pending publication from a failed check
+
+Set `EXPO_PUBLIC_STUDIO_ORIGIN=https://passports.example.com` at build time to enable issuer notices for matching Studio item URLs. For a separate web host, configure Studio’s `PUBLIC_VERIFIER_ORIGIN` to the reader’s HTTPS origin. Leave the first variable unset for independent public verification without any issuer requests.
+
+An unfinished write returns `PUBLICATION_PENDING`. An accepted record awaiting its complete proof returns `BLOCK_PROOF_PENDING` from history. Both pending proof downloads return 409 with a 60-second retry hint. When the prefix is ready, history reports `PROOF_AVAILABLE`. The reader exposes the earlier published version only if its transaction and output match the checked history. A publication notice can lower confidence. The reader still requires independent checks for a positive result. An outage alone never means an update is pending.
+
 ## Repeat the checks
 
-After `npm ci`, run `npm test` and [Studio’s tests](../issuer/README.md#try-it-locally). The optional browser tests require Python with Playwright, Chromium and WebKit installed. They intercept requests locally and fail on unexpected network access.
+After `npm ci`, run `npm test` and [Studio’s tests](../issuer/README.md#try-it-locally). CI runs the browser tests before publishing the demo and on pull requests. To repeat them locally, install Python, Playwright 1.58.0, Chromium and WebKit. They intercept requests locally and fail on unexpected network access.
 
 ```sh
 npm run build:web -- --pages

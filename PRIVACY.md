@@ -36,7 +36,7 @@ The phone app keeps up to 20 results on the device, including saved identifiers,
 
 ### Offline and sharing
 
-Replaying saved evidence does not contact the verification services. Your document picker may retrieve a file from a cloud provider you select. Imported evidence is not added to History. Shared text includes the recorded product name. A card may include a QR code with a serial number and link. Reports and evidence files contain public identifiers and may contain information about people. Check the preview and destination first.
+Opening a proof or comparing its label runs locally. Choosing **Check this proof online** sends the public passport ID and record references to the verification services. The original file and the scanned comparison stay on your device. If the distributor configured a Studio origin, live checks for matching labels also request publication status from that issuer’s public history endpoint. Your document picker may retrieve a file from a cloud provider you select. Imported evidence is not added to History. Shared text includes the recorded product name. A card may include a QR code with a serial number and link. Reports and evidence files contain public identifiers and may contain information about people. Check the preview and destination first.
 
 The app keeps temporary exports in cache for handoff, clears them on report deletion and removes exports older than a day on the next launch. Other apps or recipients can keep their copies.
 
