@@ -29,82 +29,91 @@ const publicPage = (view: ReturnType<typeof publicationView>, network: string, r
   if (!state || item.states.some((s: any) => s.network !== 'accepted'))
     throw new Problem('This item is awaiting publication.', 409)
   const payload = JSON.parse(state.payloadPublic)
-  const rows = [
-    ['Serial', payload.serialNumber],
-    ['Made by', payload.manufacturer],
-    ['Public contact', payload.manufacturerContact],
-    ['Material', payload.materials?.[0]?.material],
-    ['Care', payload.careNote],
-    ['Guarantee (months)', payload.guarantee]
-  ]
-  return (
-    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Product passport</title><link rel="stylesheet" href="/studio.css"><main class="landing card"><span class="pill">Manufacturer record</span><h1>' +
-    esc(payload.name) +
-    '</h1>' +
-    (network === 'test' ? '<p class="notice">Testnet rehearsal · Not for sale</p>' : '') +
-    (item.status === 'retired'
-      ? '<p class="danger">This passport has been retired. Ask the maker for a current one.</p>'
-      : '') +
-    '<p>Version ' +
-    view.version +
-    ' of ' +
-    view.latest +
-    ' · ' +
-    (view.ready ? 'Block proof available' : 'Block proof pending') +
-    '</p>' +
-    (!view.ready
-      ? '<p>The issuer has not published the full block proof yet. Check again before relying on this version.</p><a href="?version=' +
-        view.version +
-        '">Check again</a>' +
-        (view.history.lastPublishedVersion
-          ? '<p><a href="?version=' +
-            view.history.lastPublishedVersion +
-            '">View last published proof · v' +
-            view.history.lastPublishedVersion +
-            '</a></p>'
-          : '')
-      : '') +
-    (view.version < view.latest ? '<a href="' + esc(item.passportId) + '">View the latest version</a>' : '') +
-    '<dl>' +
+  const details = (rows: unknown[][]) =>
     rows
       .filter(([, v]) => v != null)
       .map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>')
-      .join('') +
-    '</dl><h2>Product journey</h2><ol>' +
-    item.states
-      .map(
-        (entry: any, i: number) =>
-          '<li><a href="?version=' +
-          (i + 1) +
-          '">v' +
-          (i + 1) +
-          '</a> · ' +
-          esc(entry.timestamp.slice(0, 10)) +
-          ' · ' +
-          esc(({ ISSUE: 'Issued', UPDATE: 'Updated', RETIRE: 'Retired' } as Record<string, string>)[entry.op]) +
-          ' ' +
-          esc(eventNote(entry)) +
-          '</li>'
-      )
-      .join('') +
-    '</ol><h2>Check for yourself</h2><p>These details come from the maker. Compare the serial on your item. Use Passcheck to verify the signed history independently.</p>' +
-    (reader
-      ? '<a class="button" href="' +
-        esc(
-          reader +
-            '/#link=' +
-            encodeURIComponent(item.passportId) +
-            '&network=' +
-            network +
-            '&record=' +
-            state.txid +
-            ':' +
-            state.outputIndex
-        ) +
-        '">Verify in this browser</a>'
+      .join('')
+  const identity = details([
+    ['Serial number', payload.serialNumber],
+    ['Made by', payload.manufacturer]
+  ])
+  const extra = details([
+    ['Contact', payload.manufacturerContact],
+    ['Material', payload.materials?.[0]?.material],
+    ['Care', payload.careNote],
+    ['Guarantee (months)', payload.guarantee]
+  ])
+  const previous = view.history.lastPublishedVersion
+  const older = view.version < view.latest
+  const checkLink =
+    reader &&
+    esc(
+      reader +
+        '/#link=' +
+        encodeURIComponent(item.passportId) +
+        '&network=' +
+        network +
+        '&record=' +
+        state.txid +
+        ':' +
+        state.outputIndex
+    )
+  const verify = checkLink ? '<a class="button" href="' + checkLink + '">Verify in this browser</a>' : ''
+  const journey = item.states
+    .map(
+      (entry, i) =>
+        '<li><a href="?version=' +
+        (i + 1) +
+        '">Version ' +
+        (i + 1) +
+        '</a> · ' +
+        esc(entry.timestamp.slice(0, 10)) +
+        ' · ' +
+        esc(({ ISSUE: 'Issued', UPDATE: 'Updated', RETIRE: 'Retired' } as Record<string, string>)[entry.op]) +
+        ' ' +
+        esc(eventNote(entry)) +
+        '</li>'
+    )
+    .join('')
+  return (
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Product passport</title><link rel="stylesheet" href="/studio.css"><main class="landing card"><span class="pill">From the maker · Version ' +
+    view.version +
+    ' of ' +
+    view.latest +
+    '</span><h1>' +
+    esc(payload.name) +
+    '</h1>' +
+    (network === 'test' ? '<p class="notice">Test passport · Not for sale</p>' : '') +
+    (item.status === 'retired'
+      ? '<p class="danger">This passport is no longer in use. Ask the maker for a current one.</p>'
       : '') +
+    '<dl>' +
+    identity +
+    '</dl>' +
+    (older
+      ? '<p class="notice">This is an older version. It may be missing updates.</p><a class="button" href="' +
+        esc(item.passportId) +
+        '">View the latest version</a>'
+      : '') +
+    (!view.ready
+      ? '<p>The full history isn’t ready to check yet. Try again in a minute.</p><a ' +
+        (older ? '' : 'class="button" ') +
+        'href="?version=' +
+        view.version +
+        '">Check again</a>' +
+        (previous ? '<p><a href="?version=' + previous + '">View earlier version ' + previous + '</a></p>' : '')
+      : !older
+        ? '<p>Compare the serial number on the item. Then check if anyone changed the signed history.</p>' + verify
+        : '') +
+    (extra ? '<details><summary>Product details</summary><dl>' + extra + '</dl></details>' : '') +
+    '<details><summary>Product journey</summary><ol>' +
+    journey +
+    '</ol></details>' +
+    '<details><summary>More ways to check</summary>' +
+    (!view.ready || older ? verify : '') +
     (view.ready ? '<p><a download href="' + esc(view.proof) + '">Download public proof</a></p>' : '') +
-    (view.version < view.latest
+    (older
       ? ''
       : network === 'main'
         ? '<a class="button" href="passcheck://check?link=' +
@@ -113,7 +122,7 @@ const publicPage = (view: ReturnType<typeof publicationView>, network: string, r
         : '<p>Choose Testnet in Passcheck, then paste this link.</p>') +
     '<p class="mono">' +
     esc(item.passportId) +
-    '</p></main></html>'
+    '</p></details></main></html>'
   )
 }
 export function application(
@@ -162,9 +171,9 @@ export function application(
         return res
           .type('html')
           .send(
-            '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Publication pending</title><link rel="stylesheet" href="/studio.css"><main class="landing card"><h1>Publication pending</h1><p>The issuer has not published the complete record yet.</p><a class="button" href="' +
+            '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Passport not ready</title><link rel="stylesheet" href="/studio.css"><main class="landing card"><h1>This passport isn’t ready yet</h1><p>The maker is still sharing the record. Try again in a minute.</p><a class="button" href="' +
               esc(id) +
-              '">Check again</a></main>'
+              '">Check again</a></main></html>'
           )
       return res.json({ code: 'PUBLICATION_PENDING', subject: id, network: w.network, error: 'Awaiting publication.' })
     }

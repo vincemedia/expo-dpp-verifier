@@ -918,3 +918,29 @@ h1 {
 .mapping .row {flex-wrap:wrap;gap:.5rem}
 .mapping label {min-height:44px}
 dialog pre {white-space:pre-wrap;overflow-wrap:anywhere}
+
+.landing {
+  overflow-wrap: anywhere;
+}
+.landing details {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+.landing summary {
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.4;
+  padding-block: 16px;
+}
+.landing details[open] summary {
+  color: var(--brand);
+}
+.landing a:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.landing :focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 3px;
+}
