@@ -7,7 +7,7 @@ import { type Result } from './verify'
 import { Button, Header, T, Page, Panel, useColors, Divider, Value, Fold, row, grow } from './ui'
 import { ProductArt } from './ProductArt'
 import { identify } from './identity'
-import { LocalChecks, LocalJourney } from './Offline'
+import { LocalChecks, LocalJourney } from './FileDetails'
 
 export function Draft({ code, back, scan }: { code: string; back: () => void; scan: () => void }) {
   const c = useColors()

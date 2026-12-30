@@ -1,7 +1,7 @@
 import React, { type ReactNode } from 'react'
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { X, ChevronRight, type LucideIcon } from 'lucide-react-native'
+import { ArrowLeft, Info, X, ChevronRight, type LucideIcon } from 'lucide-react-native'
 import { grow, IconButton, row, T, Tap, useColors } from './ui'
 import { t } from './locale'
 
@@ -11,11 +11,15 @@ export function Sheet({
   title,
   close,
   children,
+  back,
+  info,
   footer
 }: {
   title: string
   close: () => void
   children: ReactNode
+  info?: { label: string; open: () => void }
+  back?: () => void
   footer?: ReactNode
 }) {
   const c = useColors()
@@ -27,7 +31,7 @@ export function Sheet({
       transparent
       animationType="fade"
       visible
-      onRequestClose={close}
+      onRequestClose={back ?? close}
       statusBarTranslucent
       navigationBarTranslucent
     >
@@ -49,7 +53,7 @@ export function Sheet({
           />
           <View
             accessibilityViewIsModal
-            onAccessibilityEscape={close}
+            onAccessibilityEscape={back ?? close}
             style={{
               width: '100%',
               maxWidth: 620,
@@ -62,12 +66,15 @@ export function Sheet({
             }}
           >
             <View style={{ ...row, paddingTop: 12, paddingBottom: 6, paddingLeft: 22, paddingRight: 14 }}>
+              {back && <IconButton icon={ArrowLeft} label="Go back" onPress={back} />}
               <T kind="heading" style={grow} maxFontSizeMultiplier={1.5}>
                 {title}
               </T>
-              <IconButton icon={X} label="Back" onPress={close} />
+              {info && <IconButton icon={Info} label={info.label} onPress={info.open} />}
+              <IconButton icon={X} label={back ? 'Close' : 'Back'} onPress={close} />
             </View>
             <ScrollView
+              key={title}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
               contentInsetAdjustmentBehavior="never"

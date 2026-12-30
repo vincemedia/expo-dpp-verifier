@@ -13,4 +13,4 @@ appId: com.vincemedia.dppverifier
 - scrollUntilVisible:
     element: "Verify version 1"
 - tapOn: "Verify version 1"
-- assertVisible: "Author signatures and links match.*"
+- assertVisible: "The signed entries match.*"

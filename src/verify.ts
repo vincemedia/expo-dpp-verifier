@@ -221,7 +221,7 @@ export async function verify(
   }
   if (!found.subjects.length && (await publication)) {
     cancelled(signal)
-    throw new PublicationPending('The issuer reports a pending update. Check again before relying on this passport.')
+    throw new PublicationPending('The maker is still sharing the record. Wait a minute and try again.')
   }
   if (!found.subjects.length)
     throw new NotFound(

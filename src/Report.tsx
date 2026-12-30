@@ -671,9 +671,9 @@ function PassportActions({
   const notes = productNotes(r, language(), comparison, saved)
   const warranty = notes?.warranty
   const links = saved ? [] : productActions(r, comparison)
-  const [active, setActive] = useState<'purpose' | 'links' | 'warranty' | 'service' | 'journey' | 'product' | null>(
-    null
-  )
+  const [active, setActive] = useState<
+    'purpose' | 'links' | 'warranty' | 'service' | 'journey' | 'product' | 'productHelp' | null
+  >(null)
   const close = () => setActive(null)
   const count = r.entries.length
   return (
@@ -795,29 +795,54 @@ function PassportActions({
           <Journey r={r} previous={previous} />
         </Sheet>
       )}
-      {active === 'product' && (
-        <Sheet title="Product details" close={close}>
-          <T kind="small" color={c.dim}>
-            {r.sample
-              ? 'Hearth 10 is a made-up battery with a real public record. The example uses an older product format.'
-              : 'Compare these recorded details with the product and its label.'}
-          </T>
-          {id.gtin && <Value label="Product code (GTIN)" value={id.gtin} copy />}
-          {id.gtin && (
-            <T color={id.validDigit ? c.dim : c.warning} kind="small">
-              {id.validDigit
-                ? 'The last digit fits the rest of the code.'
-                : 'The last digit doesn’t fit the rest of the code. Check it against the label.'}
-            </T>
+      {(active === 'product' || active === 'productHelp') && (
+        <Sheet
+          title={active === 'product' ? 'Product details' : 'About these details'}
+          close={close}
+          back={active === 'productHelp' ? () => setActive('product') : undefined}
+          info={
+            active === 'product'
+              ? { label: 'Where do these details come from?', open: () => setActive('productHelp') }
+              : undefined
+          }
+        >
+          {active === 'productHelp' ? (
+            <>
+              <Scope r={r} />
+              <T>These details come from the passport. Passcheck can’t inspect the item itself.</T>
+              <T>The product code identifies the model. The serial number identifies one item.</T>
+              <Value label="Passport ID" value={r.subject} copy />
+              {r.requested !== r.subject && <Value label="Link you checked" value={r.requested} copy />}
+            </>
+          ) : (
+            <>
+              <ProductHeading product={r} tag={r.network === 'main' ? 'PRODUCT' : 'TEST PASSPORT'} />
+              {id.validDigit === false && (
+                <T color={c.warning}>The product code looks wrong. Check it against the label.</T>
+              )}
+              {outcome(r) === 'failed' && <T color={c.danger}>A check failed. Don’t rely on these details.</T>}
+              <Divider />
+              {r.facts.slice(0, 3).map(([key, v]) => (
+                <Value label={key} value={v} key={key} />
+              ))}
+              <View>
+                <ProductScope r={r} />
+                <Fold icon={Barcode} title="Product codes">
+                  {id.gtin && <Value label="Product code (GTIN)" value={id.gtin} copy />}
+                  {id.lot && <Value label="Batch" value={id.lot} copy />}
+                  {id.serial && <Value label="Serial number" value={id.serial} copy />}
+                  <Value label="Passport ID" value={r.subject} copy />
+                </Fold>
+                {r.facts.length > 3 && (
+                  <Fold title="More details" icon={PackageOpen}>
+                    {r.facts.slice(3).map(([key, v]) => (
+                      <Value key={key} label={key} value={v} />
+                    ))}
+                  </Fold>
+                )}
+              </View>
+            </>
           )}
-          {id.lot && <Value label="Batch" value={id.lot} copy />}
-          {id.serial && <Value label="Serial number" value={id.serial} copy />}
-          <ProductScope r={r} />
-          {r.facts.map(([key, v]) => (
-            <Value label={key} value={v} key={key} />
-          ))}
-          <Value label="Signed passport ID" value={r.subject} copy />
-          {r.requested !== r.subject && <Value label="Requested identifier" value={r.requested} copy />}
         </Sheet>
       )}
       {active === 'service' && notes && (
@@ -965,19 +990,27 @@ function Journey({ r, previous }: { r: Result; previous?: Result }) {
             </T>
             <RecordTools r={r} rows={rows} index={i} />
             <Fold icon={Database} title="Record and author">
-              <Value label="Recorded by author" value={stamp(e.time)} />
-              <Value label="Block timestamp" value={e.blockTime ? stamp(e.blockTime) : 'Not independently confirmed'} />
+              <Value label="Time the author gave" value={stamp(e.time)} />
+              <Value
+                label="Time on the blockchain"
+                value={e.blockTime ? stamp(e.blockTime) : 'Couldn’t confirm the time'}
+              />
               <Value label="Checked on this device" value={stamp(r.report.checkedAt)} />
-              <Value label="Operation" value={e.op} />
-              {e.note && e.op !== 'UPDATE' && <Value label="Recorded note" value={e.note} />}
-              {e.block != null && <Value label="Block height" value={String(e.block)} />}
-              <Value label="Transaction ID" value={e.id} copy />
-              <Value label="Passport output" value={String(e.out)} />
-              <Value label="Author key" value={e.actor} copy />
               <T kind="small" color={c.dim}>
-                Transaction copy · {labels[e.copy]}
+                The block time is approximate. It doesn’t tell us when the event happened.
               </T>
-              <TransactionLink network={r.network} id={e.id} />
+              <Fold icon={Database} title="Technical details">
+                <Value label="Operation" value={e.op} />
+                {e.note && e.op !== 'UPDATE' && <Value label="Recorded note" value={e.note} />}
+                {e.block != null && <Value label="Block height" value={String(e.block)} />}
+                <Value label="Transaction ID" value={e.id} copy />
+                <Value label="Passport output" value={String(e.out)} />
+                <Value label="Author key" value={e.actor} copy />
+                <T kind="small" color={c.dim}>
+                  Transaction copy · {labels[e.copy]}
+                </T>
+                <TransactionLink network={r.network} id={e.id} />
+              </Fold>
             </Fold>
           </Fold>
         </View>
@@ -1022,7 +1055,9 @@ export function Report({
   const [purpose, setPurpose] = useState<Purpose>(defaultPurpose)
   const { title, severity, advice } = guidance(r, purpose, comparison, saved),
     { Icon, color, bg } = verdict(severity, c),
-    [detail, setDetail] = useState<'evidence' | 'sharing' | 'label' | 'options' | 'checks' | null>(null)
+    [detail, setDetail] = useState<'evidence' | 'sharing' | 'label' | 'options' | 'checks' | 'file' | 'help' | null>(
+      null
+    )
   const close = () => setDetail(null)
   const full = detail !== null
   const passed = core.filter(id => statusOf(r, id) === 'pass').length
@@ -1030,7 +1065,7 @@ export function Report({
   const state = r.report.observations.latestState
   const retired = r.entries.at(-1)?.op === 'RETIRE'
   const passedHistory = outcome(r) === 'passed'
-  const showScore = passed !== core.length || passedHistory
+  const showScore = !r.pending && (passed !== core.length || passedHistory)
   const share = () => shareReport(r, saved, false, purpose, comparison)
   const summaryText = shareSummary(r, saved, comparison, purpose)
   const summary = async () => {
@@ -1147,13 +1182,13 @@ export function Report({
                   {advice}
                 </T>
               </View>
+              <IconButton icon={Info} label="Explain this result" onPress={() => setDetail('help')} />
             </View>
             {statusOf(r, 'issuerAuthority') === 'pass' && r.issuer && (
               <T raw kind="small">
                 {t('Verified issuer')} · {r.issuer}
               </T>
             )}
-            {!passedHistory && <T kind="small">{explanation(r)}</T>}
             {state !== 'observed' && !retired && (
               <T kind="small" color={c.warning}>
                 {recency(r)}
@@ -1166,10 +1201,11 @@ export function Report({
                   : 'This history covers the whole model. Check the product code on the label.'}
               </T>
             )}
+            {r.pending && !saved && <Button icon={RefreshCw} label="Check again" onPress={recheck} />}
             {serial && (
               <Button
                 icon={comparison === 'unchecked' ? Barcode : comparison === 'match' ? CircleCheck : CircleX}
-                secondary={comparison !== 'unchecked'}
+                secondary={comparison !== 'unchecked' || !!r.pending || severity === 'failed'}
                 label={
                   comparison === 'unchecked'
                     ? batch
@@ -1186,13 +1222,15 @@ export function Report({
                 onPress={() => setDetail('label')}
               />
             )}
-            <T kind="small" color={c.dim}>
-              A QR code can be copied. This check can’t prove the item is genuine.
-            </T>
+            {!r.pending && (
+              <T kind="small" color={c.dim}>
+                A copied QR code can still match.
+              </T>
+            )}
             <Divider />
             <ActionRow
               icon={ShieldCheck}
-              title={title === titles[outcome(r)] ? 'What did we check?' : titles[outcome(r)]}
+              title={r.pending || title === titles[outcome(r)] ? 'What did we check?' : titles[outcome(r)]}
               value={showScore ? passed + ' / ' + core.length : undefined}
               spokenValue={showScore ? t(passed + ' of ' + core.length + ' passed') : undefined}
               onPress={() => setDetail('checks')}
@@ -1230,13 +1268,13 @@ export function Report({
           )}
           {!!r.bundle && !!r.pending?.lastPublishedVersion && r.pending.lastPublishedVersion <= r.entries.length && (
             <Panel>
-              <Fold icon={Database} title={'Last published proof · v' + r.pending.lastPublishedVersion}>
-                <T kind="small">The issuer reports this earlier proof is available. It may omit later changes.</T>
+              <Fold icon={Database} title={'Earlier version · ' + r.pending.lastPublishedVersion}>
+                <T kind="small">This older copy may be missing updates.</T>
                 <RecordTools r={r} rows={versions(r)} index={r.pending.lastPublishedVersion - 1} />
               </Fold>
             </Panel>
           )}
-          {!saved && outcome(r) === 'partial' && (
+          {!saved && !r.pending && outcome(r) === 'partial' && (
             <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
           )}
           {retired && title !== 'Passport retired' && (
@@ -1275,6 +1313,19 @@ export function Report({
           onConfirm={setConfirmed}
         />
       )}
+      {detail === 'help' && (
+        <Sheet title="About this result" close={close}>
+          <T kind="label">{title}</T>
+          <T>{explanation(r)}</T>
+          <T kind="label">Who made the passport?</T>
+          <T>
+            We check who signed the first record against a list of trusted issuers. If we can’t confirm the signer, ask
+            the maker directly.
+          </T>
+          <T kind="label">Is the item genuine?</T>
+          <T>A copied label can lead to a real passport. Check the serial number on the item and ask for a receipt.</T>
+        </Sheet>
+      )}
       {detail === 'checks' && (
         <Sheet title="What did we check?" close={close}>
           <CheckOverview r={r} />
@@ -1293,6 +1344,7 @@ export function Report({
           {sharing}
         </Sheet>
       )}
+      {detail === 'file' && r.bundle && <Offline bundle={r.bundle} close={close} />}
       {detail === 'options' && (
         <Sheet title="Report options" close={close}>
           <View>
@@ -1306,7 +1358,9 @@ export function Report({
                 <Divider />
               </>
             )}
-            {r.bundle && <Offline bundle={r.bundle} />}
+            {r.bundle && (
+              <ActionRow icon={FileText} title="Check saved evidence offline" onPress={() => setDetail('file')} />
+            )}
             {stored && (
               <>
                 <Divider />

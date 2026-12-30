@@ -10,11 +10,8 @@ appId: com.vincemedia.dppverifier
 - assertVisible: "Pin to history"
 - takeScreenshot: options
 - tapOn: "Check saved evidence offline"
-- scrollUntilVisible:
-    element: "Run offline check"
-- tapOn: "Run offline check"
 - extendedWaitUntil:
-    visible: "Offline check · Limited result"
+    visible: "File checked on this device"
     timeout: 15000
 - tapOn: "Back"
 - tapOn: "Share report"

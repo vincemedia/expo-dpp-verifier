@@ -4,6 +4,17 @@ export const languageFor = (code: string | null | undefined): Language =>
   languages.find(l => l === code?.toLowerCase().split(/[-_]/)[0]) ?? 'en'
 // App copy only. Never pass identifiers, signed records or supplied names through this catalogue.
 const rows = `
+We can’t confirm who issued this|We weten niet wie dit paspoort heeft uitgegeven|Wir können den Aussteller nicht bestätigen|Nous ne pouvons pas confirmer qui a créé ce passeport|No podemos confirmar quién emitió este pasaporte
+Ask the seller for the maker’s name and compare the label.|Vraag de verkoper wie het heeft gemaakt en vergelijk het etiket.|Frag den Verkäufer nach dem Hersteller und vergleiche das Etikett.|Demandez au vendeur le nom du fabricant et comparez l’étiquette.|Pregunta al vendedor quién lo fabricó y compara la etiqueta.
+An update is on the way|Er komt een update aan|Eine Aktualisierung steht an|Une mise à jour est en cours|Hay una actualización en curso
+The new record isn’t ready yet. Check again before you use this passport.|De nieuwe gegevens zijn nog niet klaar. Controleer het paspoort opnieuw voor gebruik.|Der neue Eintrag ist noch nicht fertig. Prüfe den Pass vor der Nutzung erneut.|La nouvelle entrée n’est pas encore prête. Vérifiez à nouveau le passeport avant de l’utiliser.|La nueva entrada aún no está lista. Vuelve a comprobar el pasaporte antes de usarlo.
+Explain this result|Leg dit resultaat uit|Ergebnis erklären|Expliquer ce résultat|Explicar este resultado
+Check for updates|Zoek naar updates|Nach Updates suchen|Chercher des mises à jour|Buscar actualizaciones
+Inside the file|In dit bestand|Dateiinhalt|Dans le fichier|Contenido del archivo
+Compare codes|Codes vergelijken|Codes vergleichen|Comparer les codes|Comparar códigos
+The codes match|De codes komen overeen|Die Codes stimmen überein|Les codes correspondent|Los códigos coinciden
+The codes don’t match|De codes verschillen|Die Codes stimmen nicht überein|Les codes sont différents|Los códigos no coinciden
+Back to file|Terug naar bestand|Zurück zur Datei|Retour au fichier|Volver al archivo
 Done|Klaar|Fertig|Terminé|Listo
 Report options|Rapportopties|Berichtsoptionen|Options du rapport|Opciones del informe
 Repair & resale|Reparatie en doorverkoop|Reparatur und Weiterverkauf|Réparation et revente|Reparación y reventa

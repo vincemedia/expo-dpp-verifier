@@ -3,6 +3,9 @@ import { View } from 'react-native'
 import { File, Paths } from 'expo-file-system'
 import { getDocumentAsync } from 'expo-document-picker'
 import {
+  CircleCheck,
+  CircleMinus,
+  LockKeyhole,
   FileCheck2,
   ArrowLeft,
   ArrowRight,
@@ -100,9 +103,7 @@ function PrivateFile({ r, index }: { r: Result; index: number }) {
   }
   return (
     <Fold title="Restricted file" icon={FileLock2}>
-      <T kind="small">
-        Only its fingerprint is public. If you have the encrypted file, compare it here. It stays on this device.
-      </T>
+      <T kind="small">Have the private file? Check if it belongs to this version. The file stays on this device.</T>
       <Button secondary disabled={busy} icon={FileCheck2} label="Check encrypted file" onPress={check} />
       {!!result && <T kind="label">{result}</T>}
     </Fold>
@@ -117,7 +118,7 @@ export function PublicFields({ r, index, rows }: { r: Result; index: number; row
     <>
       <Fold icon={FileCheck2} title="Public fields" subtitle={fields.length + ' fields · version ' + (index + 1)}>
         <T kind="small" color={c.dim}>
-          Each value shows when it last changed. Check the author and date in Product journey.
+          The version next to each detail shows when it last changed.
         </T>
         {fields.slice(0, limit).map(f => (
           <Value key={f.field} label={f.label + ' · v' + f.since} value={f.value} />
@@ -131,16 +132,33 @@ export function PublicFields({ r, index, rows }: { r: Result; index: number; row
   )
 }
 export function ProductScope({ r }: { r: Result }) {
+  const c = useColors()
   const rows = useMemo(() => versions(r), [r])
+  const checklist = productInformation(rows.at(-1))
+  const missing = checklist.filter(i => i.status === 'Not listed').length
   return (
     <>
-      <Scope r={r} />
-      {!!rows.length && (
-        <Fold icon={FileCheck2} title="Product information">
-          <T kind="small">What’s in the public record. A listed detail may still be incorrect.</T>
-          {productInformation(rows.at(-1)).map(item => (
-            <Value key={item.label} label={item.label} value={item.status} />
-          ))}
+      {!!checklist.length && (
+        <Fold icon={FileCheck2} title="Product information" subtitle={missing ? missing + ' missing' : 'What’s listed'}>
+          <T kind="small" color={c.dim}>
+            A listed detail can still be wrong. Ask the maker about anything missing.
+          </T>
+          {checklist.map(({ label, status }) => {
+            const present = status === 'Provided',
+              absent = status === 'Not listed'
+            const Icon = present ? CircleCheck : absent ? CircleMinus : LockKeyhole
+            return (
+              <View style={row} key={label}>
+                <Icon size={18} color={present ? c.brand : c.dim} />
+                <T kind="small" style={{ flex: 1 }}>
+                  {label}
+                </T>
+                <T kind="small" color={c.dim} style={{ flexShrink: 1 }}>
+                  {present ? 'Listed' : absent ? 'Missing' : 'Private'}
+                </T>
+              </View>
+            )
+          })}
         </Fold>
       )}
       <PublicFields r={r} rows={rows} index={rows.length - 1} />
@@ -213,7 +231,7 @@ export function RecordTools({ r, rows, index }: { r: Result; rows: Version[]; in
       <Button
         secondary
         icon={Share2}
-        label="Share proof through this version"
+        label="Share history up to this version"
         onPress={() => shareJson(JSON.stringify(versionProof(r, index)))}
       />
     </>

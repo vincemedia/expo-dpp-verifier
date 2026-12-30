@@ -3,13 +3,10 @@ import { outcome, statusOf, type Progress, type Result } from './verify'
 import type { Verifier } from './client'
 import { cancelled } from './sources'
 
-export const labelMessages = {
-  match: 'Item IDs match. A copied label can still match.',
-  mismatch: 'Different passport ID. Check the original label.',
-  limited: 'This ID does not identify an individual item.',
-  unknown: 'Unable to compare. Use the complete product QR link.',
-  failed: 'File checks failed. Ask for the original proof.'
-}
+import { labelCopy, onlineCopy } from './proofWords'
+export const labelMessages = Object.fromEntries(
+  Object.entries(labelCopy).map(([k, v]) => [k, v.title + '. ' + v.body])
+) as Record<keyof typeof labelCopy, string>
 function signed(r: Result) {
   return (
     outcome(r) !== 'failed' &&
@@ -45,7 +42,7 @@ export function fileRelation(file: Result, known: Result) {
       ? 'same'
       : 'unknown'
 }
-export const proofPrivacy = 'Sends the public ID and record references to verification services. Your file stays here.'
+export const proofPrivacy = 'We send the passport ID and record IDs. Your file stays here.'
 export function canCheckOnline(file: Result) {
   return signed(file) && !!file.bundle && !file.subject.startsWith('https://draft.passcheck.invalid/')
 }
@@ -68,7 +65,7 @@ export async function checkProofOnline(
   cancelled(signal)
   const relation = fileRelation(file, current)
   const latest = current.report.observations.latestState
-  const state =
+  const state: keyof typeof onlineCopy =
     outcome(current) === 'failed' || current.issuerRevoked
       ? 'failed'
       : current.entries.at(-1)?.op === 'RETIRE'
@@ -82,14 +79,6 @@ export async function checkProofOnline(
               : relation === 'same' && outcome(current) === 'passed' && latest === 'observed'
                 ? 'matches'
                 : 'unknown'
-  const message = {
-    failed: 'Public checks failed. Do not rely on this file.',
-    retired: 'Passport retired. Ask for a current passport.',
-    conflict: 'Records disagree. Ask the issuer to review this passport.',
-    earlier: 'This file is out of date. Newer activity was found.',
-    pending: 'The issuer reports an update awaiting publication.',
-    matches: 'The signed records match the latest history found. This does not prove the item is genuine.',
-    unknown: 'Could not confirm the latest history. Try again later.'
-  }[state]
+  const message = onlineCopy[state].title + '. ' + onlineCopy[state].body
   return { state, message, current, relation }
 }

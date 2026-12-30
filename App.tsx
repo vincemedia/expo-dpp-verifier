@@ -405,7 +405,7 @@ function Reader() {
         blocked = error instanceof EvidenceError
       const pending = error instanceof PublicationPending
       const title = pending
-        ? 'Update awaiting publication'
+        ? 'This passport isn’t ready yet'
         : offline
           ? 'Can’t reach the records'
           : bad

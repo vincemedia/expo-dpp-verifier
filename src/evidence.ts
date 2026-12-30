@@ -30,8 +30,8 @@ export function evidenceSummary(r: Result) {
     publicData: failed
       ? 'A check failed · do not rely on these details'
       : signed
-        ? 'Public details covered by author signatures'
-        : 'Author or record checks incomplete',
+        ? 'The signed details haven’t changed'
+        : 'We couldn’t check all the signatures',
     issuer: r.issuerRevoked
       ? 'Issuer key revoked'
       : authority === 'pass'
@@ -40,7 +40,7 @@ export function evidenceSummary(r: Result) {
           ? 'Issuer check failed'
           : 'Issuer unconfirmed',
     publication: publication(r),
-    limits: 'A signature can show that a statement is unchanged. It cannot prove the statement is true.'
+    limits: 'A signature can’t tell you if the details are true.'
   }
 }
 
@@ -180,13 +180,13 @@ export function versionResult(r: Result, index: number, checked: Result) {
     outcome(checked) === 'failed'
       ? 'Offline check failed'
       : ok
-        ? 'Author signatures and links match'
+        ? 'The signed entries match'
         : 'Signature or history check incomplete'
   return (
     title +
     '. ' +
-    (index + 1 < r.entries.length ? 'Later entries exist. ' : '') +
-    'Offline replay cannot confirm publication or current status.'
+    (index + 1 < r.entries.length ? 'There are newer entries. ' : '') +
+    'This check only covers the saved entries.'
   )
 }
 export const ownerFileLimit = 6_000_000
@@ -199,4 +199,4 @@ export function ownerFileMatch(r: Result, index: number, bytes: Uint8Array) {
 export const fileMatchMessage = (matches: boolean) =>
   matches
     ? 'File matches the recorded fingerprint. Contents and permissions were not checked.'
-    : 'File differs from the recorded fingerprint. Ask for the file for this version.'
+    : 'File differs. Ask the owner for the file that goes with this version.'

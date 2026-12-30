@@ -25,15 +25,13 @@ export function assess(r: Result, comparison: Comparison = 'unchecked') {
   if (retired) return issue('Passport retired', 'Ask the seller for a current passport.')
   if (history === 'review') return issue('Review needed', 'Ask the seller for a current passport.')
   if (r.pending)
-    return issue(
-      'Update awaiting publication',
-      'The issuer reports a pending update. Check again before relying on this record.'
-    )
+    return issue('An update is on the way', 'The new record isn’t ready yet. Check again before you use this passport.')
   if (history === 'partial') return issue('Checks incomplete', 'Try again when you’re online.')
   if (r.report.observations.latestState !== 'observed')
     return issue('Latest update unknown', 'Check again before relying on this record.')
   if (r.network === 'test') return issue('Test passport', 'For practice only.')
-  if (issuer !== 'pass' || !r.issuer) return issue('Issuer unconfirmed', 'Ask the seller who issued this passport.')
+  if (issuer !== 'pass' || !r.issuer)
+    return issue('We can’t confirm who issued this', 'Ask the seller for the maker’s name and compare the label.')
   if (statusOf(r, 'schema') !== 'pass') return issue('Product format unchecked', 'Confirm the details with the issuer.')
   const { serial, lot, gtin } = identify(r.subject)
   if (!serial && lot)

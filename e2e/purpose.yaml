@@ -15,7 +15,7 @@ appId: com.vincemedia.dppverifier
 - swipe:
     direction: DOWN
 - assertVisible: "Hold this delivery.*"
-- assertVisible: "Issuer unconfirmed"
+- assertVisible: "We can’t confirm who issued this"
 - tapOn: "Compare serial numbers"
 - tapOn: "Try a mismatch"
 - tapOn: "Done"

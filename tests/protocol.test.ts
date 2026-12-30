@@ -664,7 +664,7 @@ import { assess } from '../src/assessment'
 test('a label mismatch changes guidance and sharing without changing the saved evidence', async () => {
   const r = await run()
   const original = JSON.stringify(r)
-  assert.equal(assess(r).title, 'Issuer unconfirmed')
+  assert.equal(assess(r).title, 'We can’t confirm who issued this')
   assert.equal(assess(r, 'match').severity, 'review')
   assert.equal(assess(r, 'mismatch').severity, 'failed')
   assert.match(shareSummary(r, false, 'mismatch'), /Serial numbers differ/)
@@ -691,7 +691,7 @@ test('repair and resale help is scoped to the item and never silently shares con
   const notes = productNotes(r, 'en', 'unchecked', true)!
   assert.match(notes.repair, /792B7797E3D8/)
   assert.match(notes.resale, /Saved report/)
-  assert.match(notes.resale, /Issuer unconfirmed/)
+  assert.match(notes.resale, /We can’t confirm who issued this/)
   assert.doesNotMatch(notes.resale, /792B7797E3D8/)
   assert.doesNotMatch(notes.repair + notes.resale, /private.invalid/)
   assert.equal(productNotes(r, 'en', 'mismatch', false), undefined)
@@ -959,7 +959,7 @@ test('pending notices can only lower confidence and never mask failures or retir
     publication: async () => ({ ...(await publication()), lastPublishedRecord: first.id + ':' + first.out })
   })
   assert.equal(bound.pending?.lastPublishedVersion, 1)
-  assert.match(proofAssessment(r).title, /awaiting/)
+  assert.match(proofAssessment(r).title, /update is on the way/)
   assert.equal(outcome(await direct({ copy: async () => '00' })), 'failed')
   assert.equal(
     proofAssessment({ ...r, entries: r.entries.map(e => ({ ...e, op: 'RETIRE' })) }).title,
