@@ -1,5 +1,8 @@
 import { ProductScope, RecordTools, Scope, TamperDemo } from './RecordTools'
 import { versions } from './evidence'
+import { ClaimSheet, Timeline } from './ClaimViews'
+import { organisation, organisationGaps, currentEvidence } from './organisation'
+import type { RelatedReport } from './related'
 import { shareJson } from './shareJson'
 import React, { useState } from 'react'
 import { AccessibilityInfo, Animated, View, Alert, Share, Modal, TextInput, Keyboard, Linking } from 'react-native'
@@ -229,10 +232,17 @@ export function pruneExports(all = false) {
     // The OS may already have evicted a temporary file.
   }
 }
-async function shareReport(r: Result, saved: boolean, portable = false, purpose?: Purpose, comparison?: Comparison) {
+async function shareReport(
+  r: Result,
+  saved: boolean,
+  portable = false,
+  purpose?: Purpose,
+  comparison?: Comparison,
+  related?: RelatedReport
+) {
   try {
     const contents = JSON.stringify(
-      portable ? r.bundle : exportReport(r, saved, purpose, comparison),
+      portable ? r.bundle : exportReport(r, saved, purpose, comparison, related),
       null,
       portable ? undefined : 2
     )
@@ -656,6 +666,8 @@ function PassportActions({
   saved,
   purpose,
   setPurpose,
+  related,
+  setRelated,
   showEvidence
 }: {
   r: Result
@@ -663,6 +675,8 @@ function PassportActions({
   comparison: Comparison
   saved: boolean
   purpose: Purpose
+  related?: RelatedReport
+  setRelated: (result?: RelatedReport) => void
   setPurpose: (purpose: Purpose) => void
   showEvidence: () => void
 }) {
@@ -672,10 +686,11 @@ function PassportActions({
   const warranty = notes?.warranty
   const links = saved ? [] : productActions(r, comparison)
   const [active, setActive] = useState<
-    'purpose' | 'links' | 'warranty' | 'service' | 'journey' | 'product' | 'productHelp' | null
+    'purpose' | 'links' | 'warranty' | 'service' | 'journey' | 'product' | 'productHelp' | 'claims' | null
   >(null)
   const close = () => setActive(null)
   const count = r.entries.length
+  const gaps = organisationGaps(r, comparison === 'match', related)
   return (
     <>
       <Panel style={{ gap: 0, paddingVertical: 4 }}>
@@ -698,6 +713,17 @@ function PassportActions({
         />
         <Divider />
         <ActionRow icon={PackageOpen} title="Product details" onPress={() => setActive('product')} />
+        {(r.bundle || organisation.policy) && (
+          <>
+            <Divider />
+            <ActionRow
+              icon={ShieldCheck}
+              title="Product claims"
+              value={gaps.length ? gaps.length + ' to review' : undefined}
+              onPress={() => setActive('claims')}
+            />
+          </>
+        )}
         {notes && (
           <>
             <Divider />
@@ -720,6 +746,16 @@ function PassportActions({
         <Divider />
         <ActionRow icon={FileText} title="Full evidence report" onPress={showEvidence} />
       </Panel>
+      {active === 'claims' && (
+        <ClaimSheet
+          r={r}
+          close={close}
+          saved={saved}
+          match={comparison === 'match'}
+          report={related}
+          update={setRelated}
+        />
+      )}
       {active === 'purpose' && (
         <Sheet title="What are you checking?" close={close}>
           <T kind="small" color={c.dim}>
@@ -921,6 +957,7 @@ function Journey({ r, previous }: { r: Result; previous?: Result }) {
   const c = useColors()
   return (
     <View>
+      <Timeline r={r} rows={rows} />
       {r.entries.slice(0, shown).map((e, i) => (
         <View
           key={e.id}
@@ -1053,7 +1090,21 @@ export function Report({
   const serial = identity.serial ?? identity.lot
   const comparison: Comparison = confirmed === undefined ? 'unchecked' : confirmed === serial ? 'match' : 'mismatch'
   const [purpose, setPurpose] = useState<Purpose>(defaultPurpose)
-  const { title, severity, advice } = guidance(r, purpose, comparison, saved),
+  const [external, setRelated] = useState<RelatedReport>()
+  const related = saved ? undefined : currentEvidence(r, external)
+  React.useEffect(() => {
+    setRelated(undefined)
+  }, [r])
+  React.useEffect(() => {
+    if (!related) return
+    const end = Math.min(
+      related.checkedAt + Math.min(5, organisation.policy?.maxMinutes ?? 5) * 60000,
+      ...related.checks.map(v => v.expires ?? Infinity)
+    )
+    const timer = setTimeout(() => setRelated(undefined), Math.max(1, end - Date.now()))
+    return () => clearTimeout(timer)
+  }, [related])
+  const { title, severity, advice } = guidance(r, purpose, comparison, saved, related),
     { Icon, color, bg } = verdict(severity, c),
     [detail, setDetail] = useState<'evidence' | 'sharing' | 'label' | 'options' | 'checks' | 'file' | 'help' | null>(
       null
@@ -1066,8 +1117,8 @@ export function Report({
   const retired = r.entries.at(-1)?.op === 'RETIRE'
   const passedHistory = outcome(r) === 'passed'
   const showScore = !r.pending && (passed !== core.length || passedHistory)
-  const share = () => shareReport(r, saved, false, purpose, comparison)
-  const summaryText = shareSummary(r, saved, comparison, purpose)
+  const share = () => shareReport(r, saved, false, purpose, comparison, related)
+  const summaryText = shareSummary(r, saved, comparison, purpose, related)
   const summary = async () => {
     try {
       await Share.share({ message: summaryText })
@@ -1288,6 +1339,8 @@ export function Report({
             </Panel>
           )}
           <PassportActions
+            related={related}
+            setRelated={setRelated}
             purpose={purpose}
             setPurpose={setPurpose}
             r={r}

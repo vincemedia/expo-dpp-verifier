@@ -196,12 +196,13 @@ export function Button({
     </Tap>
   )
 }
-export function IconButton({ icon: Icon, label, onPress }: { icon: LucideIcon } & Action) {
+export function IconButton({ icon: Icon, label, onPress, disabled }: { icon: LucideIcon } & Action) {
   const c = useColors()
   return (
     <Tap
       label={label}
       onPress={onPress}
+      disabled={disabled}
       style={{ width: 46, alignItems: 'center', backgroundColor: c.card, borderRadius: 23 }}
     >
       <Icon color={c.ink} size={21} strokeWidth={1.85} />
