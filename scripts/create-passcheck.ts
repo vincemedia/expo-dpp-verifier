@@ -92,6 +92,7 @@ try {
     )
   }
   for (const file of files) {
+    if (file === 'scripts/create-passcheck.ts' || file === 'scripts/test-generator.mjs') continue
     const path = join(target, file)
     if (!lstatSync(file).isFile()) throw Error('Expected an ordinary file.')
     mkdirSync(dirname(path), { recursive: true })
@@ -110,6 +111,8 @@ try {
   const pkg = load('package.json'),
     lock = load('package-lock.json')
   pkg.name = lock.name = lock.packages[''].name = slug
+  delete pkg.scripts.create
+  delete pkg.scripts['test:generator']
   write('app.json', app)
   write('package.json', pkg)
   write('package-lock.json', lock)

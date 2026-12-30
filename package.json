@@ -23,7 +23,8 @@
     "build:web": "node scripts/web.mjs",
     "check:label": "tsx scripts/check-label.ts",
     "example": "tsx examples/run.ts",
-    "create": "tsx scripts/create-passcheck.ts"
+    "create": "tsx scripts/create-passcheck.ts",
+    "test:generator": "node scripts/test-generator.mjs"
   },
   "dependencies": {
     "@bsv/dpp-profiles": "0.3.0-beta.14",

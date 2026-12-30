@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      - run: npm run test:generator
       - run: npm run test:packages
       - run: npm run build:web -- --pages
       - name: Check proof imports and tamper warnings in Chromium and WebKit
