@@ -60,7 +60,7 @@ Tap **Try the Hearth 10 sample** to check the reference passport using its signe
 https://dpp.bsvblockchain.tech/passport/01/09522156492290/21/792B7797E3D8
 ```
 
-Expect **History checks passed · 5 / 5** alongside **Issuer unconfirmed**. The starter has no approved issuer for this item. Tap the score to [inspect the five checks](screenshots/history-checks.png). Choose **Compare serial numbers → Try a mismatch** to see how the advice changes while the evidence stays the same.
+Expect **History checks passed · 5 / 5** alongside **We can’t confirm who issued this**. The starter has no approved issuer for this item. Tap the score to [inspect the five checks](screenshots/history-checks.png). Choose **Compare serial numbers → Try a mismatch** to see how the advice changes while the evidence stays the same.
 
 <details>
 <summary>Updating an existing checkout or maintaining native projects</summary>

@@ -8,6 +8,7 @@ Start with one question your team needs to answer. For example, would you accept
 
 For a product owner or engineer deciding whether independent verification adds value.
 
+- [Screen review](ux-review.md) rates 49 states and explains which warnings and actions to keep visible when you customise Passcheck.
 - [When to use Passcheck](fit.md) compares a product page, a private database and a verifiable history. It covers costs, vendor dependencies and limits.
 - [Evidence and trust](verification.md) explains the five history checks, the 16 protocol findings, freshness, issuer authority and offline replay.
 - [Check a claim, a file or an earlier version](verification-tools.md) includes the tampering demo, TypeScript examples and public proof API.

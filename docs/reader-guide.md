@@ -62,7 +62,7 @@ Choose **Checking for** to switch between buying, buying second-hand, receiving 
 
 **Already have Passcheck?** Tap **Try the Hearth 10 sample** on the home screen. On the same phone, you can also save the [sample QR](hearth-10.png), select **Use photo**, review the link and tap **Check passport**.
 
-1. The sample says **Issuer unconfirmed** and **History checks passed**. All five history checks passed, but Passcheck can’t confirm the company behind the record.
+1. The sample says **We can’t confirm who issued this** and **History checks passed**. All five history checks passed, but Passcheck can’t confirm the company behind the record.
 2. Tap **Compare serial numbers**. Use **Try a mismatch** to [see exactly where the numbers differ](screenshots/serial-mismatch.png). Use **Scan serial**, choose **Use photo** inside the comparison, or type the serial. [Review the reading](screenshots/serial-photo.png) for letters and leading zeros before tapping **Check for a match**. A mismatch changes the headline and pauses warranty, repair and resale actions. If it still differs after a second look, ask the seller for the right passport.
 3. Choose **Try a match**, then **Done**. Open **Warranty until**. Review the date and tap **Copy question for seller** to ask about coverage. The question includes the product name and serial. You choose where to paste it. A reported date alone cannot confirm coverage.
 4. Open **Product journey** to see when the battery was installed and what changed later. Tap the firmware update for its public record.
@@ -95,7 +95,7 @@ Hearth 10 contains fictional product details in a real public record. The figure
 
 | Result | What happened | What to do next |
 | --- | --- | --- |
-| **Issuer unconfirmed** | The app has no independent confirmation of the issuer. | Ask the seller who issued the passport and check with that company. |
+| **We can’t confirm who issued this** | The app has no independent confirmation of the issuer. | Ask the seller who issued the passport and check with that company. |
 | **Check the label again** | The number you entered differs from the passport. | Check for typos. If it still differs, ask for the correct passport. |
 | **Passport retired** | The last recorded event ended the passport. | Ask for a current passport. |
 | **History checks passed** | All five checks passed, the record format was valid and the passport ID matched. | Compare the serial number and open the product journey. |
@@ -206,8 +206,8 @@ Open the **…** menu on a result and choose **Pin to history**. You can pin up 
 ### Repeat a check offline
 
 1. Open a saved result and choose **… → Check saved evidence offline**. If the file was shared with you, choose **Enter link → Open an evidence file** and pick the evidence JSON under 6 MB.
-2. Compare the ID shown with the original label. The file supplies its own ID. Passcheck derives the findings again using the installed rules and public operator keys.
-3. Go online to check block inclusion, public copies, newer activity and current policy. An offline replay leaves History unchanged.
+2. Choose **Compare with product**. Scan the label or paste its link. A copied label can match, so check the printed serial number too.
+3. Choose **Check for updates** to check the public records. If there are new entries, choose **See what changed**. **Inside the file** shows the original copy. Opening a file leaves History unchanged.
 
 Older reports and large records may lack replay data. Storage favours keeping the dated report over its attached evidence. A live recheck can obtain another copy.
 

@@ -14,8 +14,8 @@ Use [expected.json](expected.json) for automated tests. The sample contains a fi
 ## Compare a label, then check online
 
 1. Open the earlier file. Select **Compare with product**. Scan the original QR on a phone or paste `01/09522156492290/21/792B7797E3D8`. Change the final digit to 9 and compare again. Both comparisons run locally. A match establishes only that the identifiers agree. Someone could copy a QR code.
-2. Select **Check this proof online**. The reader sends the public ID and record references to the configured services. It keeps the original file on the device. It checks the signed transaction and output at each position and compares any supplied block proofs with the public history. An omitted or changed record stops the check.
-3. Inspect the result. A later update or retirement takes precedence over a successful signature check. Confirm the issuer and any product claims separately.
+2. Select **Check for updates**. The reader sends the public ID and record references to the configured services. It keeps the original file on the device. It checks the signed transaction and output at each position and compares any supplied block proofs with the public history. An omitted or changed record stops the check.
+3. If the file is older, choose **See what changed** to read the new entries. **Inside the file** always shows the original version. A later update or retirement takes precedence over a successful signature check. Confirm the issuer and any product claims separately.
 
 ## Integrate the reader
 

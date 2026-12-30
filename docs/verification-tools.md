@@ -7,7 +7,7 @@ A manufacturer says a bag is made of canvas. Passcheck can show when that value 
 1. Check Hearth 10. Open **Product details** and expand **Public fields**. A value marked **v1** has stayed the same since the first record in the supplied history. Its source is the corresponding entry in **Product journey**.
 2. Open **Product journey → Passport issued → Verify version 1**. Passcheck checks the signed history up to that entry on this device. The result warns about later entries. The main report still covers the full history.
 3. Expand a later entry. The arrows let you compare it against any earlier entry. A repair can add a new event without changing any public product fields.
-4. Choose **Record and author** for the public key and transaction reference. **Share proof through this version** exports that part of the history. Tell the recipient which version you sent. A file alone cannot establish that it is the newest version.
+4. Choose **Record and author → Technical details** for the public key and transaction reference. **Share history up to this version** exports that part of the history. Tell the recipient which version you sent. A file alone cannot establish that it is the newest version.
 
 <img src="screenshots/verify-version.png" width="270" alt="The first record’s signatures and links match, and Passcheck warns that later entries exist.">
 
