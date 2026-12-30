@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { View, ScrollView, TextInput } from 'react-native'
+import { View, ScrollView, TextInput, Keyboard } from 'react-native'
 import { ArrowLeft, ArrowRight, Globe, ShieldCheck, FileText, History, X } from 'lucide-react-native'
 import { Button, Divider, Fold, IconButton, T, Tap, Value, row, stamp, useColors } from './ui'
 import { Sheet } from './Sheet'
@@ -291,6 +291,9 @@ export function ClaimSheet({
                   key={f.field}
                   icon={f.signed ? ShieldCheck : FileText}
                   title={f.label}
+                  onToggle={open => {
+                    if (open) Keyboard.dismiss()
+                  }}
                   rawTitle
                   subtitle={'Version ' + f.since + (matches.length ? ' · Also in a credential' : '')}
                 >
@@ -301,8 +304,10 @@ export function ClaimSheet({
                   {matches.map((m, i) => (
                     <Value key={i} label="Same value in credential" value={m.id!} />
                   ))}
-                  <Value label="Signed with this key" value={f.actor} copy />
-                  <Value label="Record ID" value={f.source} copy />
+                  <Fold icon={FileText} title="Technical details">
+                    <Value label={f.signed ? 'Signed with this key' : 'Recorded key'} value={f.actor} copy />
+                    <Value label="Record ID" value={f.source} copy />
+                  </Fold>
                 </Fold>
               )
             })}

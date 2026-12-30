@@ -111,10 +111,11 @@ export function claimPanel(
           (f.signed ? 'Signed entry' : 'Signature not confirmed') + ' · ' + new Date(f.time).toLocaleString()
         )
         for (const c of matches) add(item, 'p', 'Same value in credential · ' + c.id)
-        add(item, 'small', 'Signed with this key')
-        add(item, 'code', f.actor)
-        add(item, 'small', 'Record ID')
-        add(item, 'code', f.source)
+        const tech = fold(item, 'Technical details')
+        add(tech, 'small', f.signed ? 'Signed with this key' : 'Recorded key')
+        add(tech, 'code', f.actor)
+        add(tech, 'small', 'Record ID')
+        add(tech, 'code', f.source)
       }
     }
   }

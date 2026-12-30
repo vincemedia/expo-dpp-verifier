@@ -100,6 +100,7 @@ def run(engine):
     search = page.get_by_label("Find a claim")
     search.fill("manufacturer")
     page.locator("#report summary").filter(has_text="Manufacturer · Version").first.click()
+    page.get_by_text("Technical details",exact=True).first.click()
     page.get_by_text("Signed with this key", exact=True).first.wait_for()
     tap("Product claims")
     tap("Product journey")
