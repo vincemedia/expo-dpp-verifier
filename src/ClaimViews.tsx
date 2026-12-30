@@ -14,13 +14,14 @@ import { CheckIllustration } from './CheckIllustration'
 export function Timeline({ r, rows }: { r: Result; rows: Version[] }) {
   const [index, select] = useState(rows.length - 1)
   const scroll = useRef<ScrollView>(null)
+  const [width, measure] = useState(0)
   const c = useColors()
   const data = React.useMemo(() => snapshot(rows, index), [rows, index])
   if (!data || rows.length < 2) return null
   const entry = r.entries[index]!
   const jump = (i: number) => {
     select(i)
-    scroll.current?.scrollTo({ x: Math.max(0, i * 68 - 100), animated: false })
+    scroll.current?.scrollTo({ x: i * 68, animated: false })
   }
   const first = data.fields.filter(f =>
     ['name', 'productName', 'modelName', 'manufacturerName', 'manufacturer', 'brandName'].includes(f.field)
@@ -45,7 +46,17 @@ export function Timeline({ r, rows }: { r: Result; rows: Version[] }) {
         horizontal
         ref={scroll}
         showsHorizontalScrollIndicator={false}
-        onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
+        onLayout={e => measure(e.nativeEvent.layout.width)}
+        contentContainerStyle={{ paddingHorizontal: Math.max(0, (width - 68) / 2) }}
+        snapToInterval={68}
+        decelerationRate="fast"
+        onContentSizeChange={() => scroll.current?.scrollTo({ x: index * 68, animated: false })}
+        onMomentumScrollEnd={e =>
+          select(Math.max(0, Math.min(rows.length - 1, Math.round(e.nativeEvent.contentOffset.x / 68))))
+        }
+        onScrollEndDrag={e =>
+          select(Math.max(0, Math.min(rows.length - 1, Math.round(e.nativeEvent.contentOffset.x / 68))))
+        }
       >
         {rows.map((item, i) => (
           <Tap
@@ -183,7 +194,7 @@ export function ClaimSheet({
       ) : (
         <>
           <View style={{ gap: 5, padding: 14, backgroundColor: c.ice, borderRadius: 16 }}>
-            <T kind="label">{signerLevel(r)}</T>
+            <T kind="label">{signerLevel(r, checked)}</T>
             {r.issuer && signerLevel(r) === 'Approved issuer' && <T raw>{r.issuer}</T>}
             <T kind="small">A signature links a record to a key. It can’t prove a claim is true.</T>
           </View>

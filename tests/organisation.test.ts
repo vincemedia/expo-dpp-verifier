@@ -158,6 +158,8 @@ test('opt-in EECC request sends only the credential, leaves history untouched, e
   assert.equal(calls.length, 0)
   const answer = await checkRelated(r, service, signal)
   assert.equal(calls.length, 3)
+  assert.match(signerLevel(r, answer), /signing domain/)
+  assert.equal(signerLevel({ ...r, issuerRevoked: true }, answer), 'Signing key cancelled')
   assert.equal(JSON.stringify(r), original)
   assert.deepEqual(organisationGaps(r, true, answer, org), [])
   assert.equal(currentEvidence({ ...r, entries: r.entries.slice(0, 1) }, answer, org), undefined)

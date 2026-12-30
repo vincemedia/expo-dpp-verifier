@@ -39,7 +39,7 @@ export class PasscheckVerifier extends HTMLElement {
     sheet.href = new URL('./widget.css', import.meta.url).href
     const host = document.createElement('main')
     this.root.replaceChildren(sheet, host)
-    const network = this.getAttribute('network') ?? 'main'
+    const network = this.getAttribute('network') ?? organisation.network ?? 'main'
     add(host, 'strong', organisation.name ?? 'Passcheck')
     if (network !== 'main' && network !== 'test') {
       add(host, 'p', 'Choose main or test as the network.')
@@ -160,9 +160,9 @@ export class PasscheckVerifier extends HTMLElement {
         add(
           card,
           'small',
-          'History checks passed · ' + core.filter(k => statusOf(r, k) === 'pass').length + ' of ' + core.length
+          'History checks that passed · ' + core.filter(k => statusOf(r, k) === 'pass').length + ' of ' + core.length
         )
-      add(card, 'small', signerLevel(r))
+      add(card, 'small', signerLevel(r, related))
       const gaps = organisationGaps(r, false, related)
       if (gaps.length) add(card, 'p', gaps[0])
     }

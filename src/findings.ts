@@ -235,7 +235,7 @@ export function exportReport(
   return {
     application: 'Passcheck',
     localGuidance: purpose ? { purpose, comparison, ...guidance(r, purpose, comparison, saved, related) } : undefined,
-    signer: signerLevel(r),
+    signer: signerLevel(r, saved ? undefined : currentEvidence(r, related)),
     organisation: organisation.name,
     organisationGaps: organisationGaps(r, comparison === 'match', saved ? undefined : related),
     fieldChecks: checkFields(rows.at(-1), r.subject, organisation.profiles ?? {}),

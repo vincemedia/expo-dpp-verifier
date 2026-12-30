@@ -81,7 +81,7 @@ export function claimPanel(
   const box = fold(parent, 'Product claims')
   let report: RelatedReport | undefined
   const signer = signerLevel(r)
-  add(box, 'strong', signer)
+  const level = add(box, 'strong', signer)
   if (signer === 'Approved issuer') add(box, 'p', r.issuer)
   add(box, 'p', 'A signature links a record to a key. It can’t prove a claim is true.')
   const rules = checkFields(rows.at(-1), r.subject, organisation.profiles ?? {})
@@ -95,6 +95,7 @@ export function claimPanel(
   search.type = 'search'
   const list = add(box, 'div')
   function render() {
+    level.textContent = signerLevel(r, report)
     list.replaceChildren()
     const filtered = all.filter(f => f.label.toLowerCase().includes(search.value.trim().toLowerCase()))
     if (!filtered.length) add(list, 'p', 'No matching claims.')

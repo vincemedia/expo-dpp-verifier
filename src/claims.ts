@@ -78,11 +78,25 @@ export function checkFields(row: Version | undefined, subject: string, profiles:
   })
 }
 
-export function signerLevel(r: Result) {
+export function signerLevel(r: Result, evidence?: import('./related').RelatedReport) {
   if (r.issuerRevoked) return 'Signing key cancelled'
   if (statusOf(r, 'issuerAuthority') === 'fail') return 'Issuer check failed'
   if (outcome(r) === 'failed' || statusOf(r, 'actorSignatures') !== 'pass') return 'Signer not confirmed'
   if (r.issuer && statusOf(r, 'issuerAuthority') === 'pass') return 'Approved issuer'
+  const tip = r.entries.at(-1)
+  if (
+    !r.offline &&
+    tip &&
+    evidence?.subject === r.subject &&
+    evidence.network === r.network &&
+    evidence.entry === tip.id + ':' + tip.out &&
+    evidence.checkedAt <= Date.now() &&
+    Date.now() - evidence.checkedAt < 300000 &&
+    evidence.checks.some(
+      c => c.domain && c.state === 'checked' && c.status === 'active' && (!c.expires || c.expires > Date.now())
+    )
+  )
+    return 'Linked to a signing domain · issuer not approved'
   return 'Signed · issuer unknown'
 }
 export function claims(r: Result, rows: Version[], index = rows.length - 1) {

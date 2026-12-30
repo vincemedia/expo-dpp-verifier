@@ -145,14 +145,22 @@ export function interpretCredential(
   const gs1 = format(vc)
   const product = identify(r.subject)
   const gtin = product.gtin
-  if (!issuer || !id || id.length > 1024 || issuer.length > 512 || !vc.proof) return check
+  if (
+    !issuer ||
+    !id ||
+    id.length > 1024 ||
+    issuer.length > 512 ||
+    !vc.proof ||
+    /[\s\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(issuer + id)
+  )
+    return check
   check.id = id
   check.issuer = issuer
   const model = gtin && product.validDigit === true ? 'https://id.gs1.org/01/' + gtin : undefined
   if (subject.id !== r.subject && !(gs1 && model && subject.id === model)) return { ...check, state: 'wrongItem' }
   if (gs1 && (!model || !(subject.id === model || subject.id === r.subject))) return check
-  const start = date(vc.validFrom ?? vc.issuanceDate, -Infinity)
-  const end = date(vc.validUntil ?? vc.expirationDate, Infinity)
+  const start = Math.max(date(vc.validFrom, -Infinity), date(vc.issuanceDate, -Infinity))
+  const end = Math.min(date(vc.validUntil, Infinity), date(vc.expirationDate, Infinity))
   if (!(start <= now && now < end)) return { ...check, state: 'expired' }
   if (Number.isFinite(end)) check.expires = end
   const result = Array.isArray(response) && response.length === 1 ? response[0] : undefined
@@ -171,6 +179,7 @@ export function interpretCredential(
     (!verifiedChain(result.gs1Result) ||
       !object(result.gs1Result) ||
       result.gs1Result.credentialId !== id ||
+      !['ProductDataCredential', 'KeyCredential'].includes(String(result.gs1Result.credentialName)) ||
       !vc.type.includes(result.gs1Result.credentialName))
   )
     return check
