@@ -34,6 +34,8 @@ The passport passes all five history checks. Does it belong to the item in the b
 
 **Evaluating the BRC-280 draft?** In the [demo](https://vincemedia.github.io/expo-dpp-verifier/), open **Check your own passport → Try a BRC-280 transfer hold**. See why a signed history can still block a handover. [Supported editions, test vectors and Studio setup](docs/brc-280.md).
 
+[Trace a product claim to its signed version](docs/verification-tools.md) · [Try changing the evidence](docs/verification-tools.md#see-what-tampering-looks-like) · [Read the public proof API](docs/verification-tools.md#read-studios-public-endpoints)
+
 ## Where does verification help?
 
 Imagine a jacket that gets repaired and sold again. Each person has a different question about the same history.

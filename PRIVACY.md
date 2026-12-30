@@ -14,6 +14,10 @@ The camera reads a QR code on your phone. A supported camera scan starts a publi
 
 The built-in transfer-hold example and approved snapshot files are checked locally. They do not enter the phone’s recent history. A shared proof contains public identifiers, signed records, funding data and any public observations. A report can reveal product details and public keys. Review it before sharing. Studio saves practice snapshots in its local workspace. Any enrolments packaged into a mobile or web build are public to its users.
 
+### Product fields and restricted files
+
+The device or browser checks the selected encrypted file locally against the recorded fingerprint. Passcheck does not decrypt, upload or add the file to history or reports. Mobile file selection may create a temporary cache copy which the app removes after comparison. Reports include public field summaries and transaction references. A link to an earlier version contains a public product identifier and transaction reference. Review these before sharing.
+
 ### Public checks
 
 A check sends a passport identifier or product and serial numbers to the selected BSV Association index at [Mainnet](https://dpp-overlay.bsvb.net) or [Testnet](https://dpp-overlay-testnet.bsvb.net). A distributor can replace the index or configure a backup. A backup can receive the same query when the primary service is unavailable. The evidence report lists the service used. Exact ID mode sends the full public ID. Avoid entering private information. The sample also makes live requests.

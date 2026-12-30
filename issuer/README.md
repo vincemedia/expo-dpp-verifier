@@ -2,6 +2,8 @@
 
 Studio gives a single business a catalogue and a signing workflow for individual items. The customer uses [Passcheck](../README.md), which has no access to the operator wallet. The two sides can run on different devices and networks.
 
+[Public history and proof endpoints](../docs/verification-tools.md#read-studios-public-endpoints) let another application read a specific published version without operator credentials.
+
 ## Try it locally
 
 Use Node 24 and npm at the repository root.

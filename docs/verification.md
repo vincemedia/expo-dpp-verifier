@@ -31,6 +31,8 @@ Adapt [productNotes()](../src/productUse.ts) to your service process. A repair e
 
 The mobile reader does not retrieve separate credential, claim, anchor or private acceptance packages. [BSVA conformance requirements](https://github.com/bsv-blockchain/dpp/blob/515820c7ea9a5cbe7df51093d33e77bc351826b2/spec/conformance.md) cover more than this integration. Select and test the requirements applicable to your deployment.
 
+[Check a claim or replay an earlier version](verification-tools.md) for field provenance, encrypted file comparison and proof export.
+
 ## Trust model
 
 - **Reader.** Users rely on the installed app or the JavaScript served by the site, the configured sources, operator keys and issuer directory. The reader has no signing keys, wallet grants or payment path. It never submits transactions or decides payment finality.

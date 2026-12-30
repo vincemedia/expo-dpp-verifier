@@ -10,6 +10,8 @@ For a product owner or engineer deciding whether independent verification adds v
 
 - [When to use Passcheck](fit.md) compares a product page, a private database and a verifiable history. It covers costs, vendor dependencies and limits.
 - [Evidence and trust](verification.md) explains the five history checks, the 16 protocol findings, freshness, issuer authority and offline replay.
+- [Check a claim, a file or an earlier version](verification-tools.md) includes the tampering demo, TypeScript examples and public proof API.
+
 - [BRC-280 compatibility](brc-280.md) covers the separate 1Color Testnet reader, practice issuance, handover restrictions, independent inspections and proof replay.
 - [Readiness and measured performance](operations.md) separates tested behaviour from the work each organisation must do.
 
