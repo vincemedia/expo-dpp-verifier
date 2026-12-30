@@ -98,15 +98,23 @@ export function evidencePanels(
   add(scope, 'p', summary.issuer + ' · ' + summary.publication)
   add(scope, 'small', summary.limits)
   if (rows.length) {
-    const info = fold(scope, 'Product information')
-    add(info, 'small', 'What’s in the public record. A listed detail may still be incorrect.')
-    for (const field of productInformation(rows.at(-1))) add(info, 'p', field.label + ' · ' + field.status)
+    const items = productInformation(rows.at(-1))
+    const missing = items.filter(field => field.status === 'Not listed').length
+    const info = fold(scope, 'Product information' + (missing ? ' · ' + missing + ' missing' : ''))
+    add(info, 'small', 'A listed detail can still be wrong. Ask the maker about anything missing.')
+    const list = add(info, 'ul')
+    list.className = 'product-list'
+    for (const field of items) {
+      const row = add(list, 'li')
+      add(row, 'span', field.label)
+      add(row, 'small', field.status === 'Provided' ? 'Listed' : field.status === 'Not listed' ? 'Missing' : 'Private')
+    }
   }
   if (rows.length) fields(scope, r, rows, rows.length - 1)
   const history = fold(parent, 'Product journey')
   const previous = r.pending?.lastPublishedVersion
   if (previous && rows[previous - 1]) {
-    action(parent, 'View last published proof · v' + previous, () => {
+    action(parent, 'View earlier version ' + previous, () => {
       history.open = true
       const box = history.querySelectorAll(':scope > details')[previous - 1] as HTMLDetailsElement
       box.open = true
@@ -123,7 +131,7 @@ export function evidencePanels(
         : position + 1 < rows.length
           ? 'You requested version ' +
             (position + 1) +
-            '. Later entries exist. The summary covers all ' +
+            '. There are newer entries. The summary covers all ' +
             rows.length +
             ' entries.'
           : 'The requested version matches the last entry in this history.'
@@ -179,17 +187,19 @@ export function evidencePanels(
       fields(box, r, rows, index)
       const source = fold(box, 'Record and author')
       for (const [label, time] of [
-        ['Recorded by author', entry.time],
-        ['Block timestamp', entry.blockTime],
+        ['Time given by the author', entry.time],
+        ['Added to a block', entry.blockTime],
         ['Checked on this device', r.report.checkedAt]
       ] as const) {
         add(source, 'small', label)
-        add(source, 'p', time ? new Date(time).toLocaleString() : 'Not independently confirmed')
+        add(source, 'p', time ? new Date(time).toLocaleString() : 'Time not confirmed')
       }
-      add(source, 'small', 'Passport output')
-      add(source, 'p', current!.entry)
-      add(source, 'small', 'Author key')
-      add(source, 'p', entry.actor)
+      add(source, 'small', 'The block time is approximate. It doesn’t tell us when the event happened.')
+      const ids = fold(source, 'Technical details')
+      add(ids, 'small', 'Record ID')
+      add(ids, 'p', current!.entry)
+      add(ids, 'small', 'Author’s public key')
+      add(ids, 'p', entry.actor)
       action(box, 'Download proof through this version', () =>
         save(versionProof(r, index), 'passcheck-v' + (index + 1) + '.json')
       )

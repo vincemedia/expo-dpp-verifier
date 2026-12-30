@@ -3,11 +3,10 @@ import {
   createVerifier,
   checkProofOnline,
   compareProofLabel,
+  journeyTitle,
   canCheckOnline,
-  labelMessages,
   proofPrivacy,
   PublicationPending,
-  evidenceSummary,
   configuredDirectories,
   parseInput,
   identify,
@@ -34,7 +33,17 @@ import { sections, historySummary } from '../../src/brc280/details'
 import { adviceFor, type BranchReport } from '../../src/brc280/passport'
 import { EvidenceError } from '../../src/identity'
 import { expo } from '../../app.json'
-import { add } from './ui'
+import { add, explain } from './ui'
+import {
+  fileNotice,
+  fileProblem,
+  onlineProblem,
+  issuerNote,
+  labelCopy,
+  type LabelResult,
+  type OnlineAnswer
+} from '../../src/filePresentation'
+import { type Notice } from '../../src/proofWords'
 import { walkthrough } from './tour'
 import { progressView } from './progress'
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -91,12 +100,7 @@ function show(r: Result, offline = false, pin?: string) {
   add(
     findings,
     'small',
-    [
-      offline ? 'OFFLINE FILE' : '',
-      r.sample ? 'FICTIONAL SAMPLE' : '',
-      r.network === 'test' ? 'TESTNET' : 'MAINNET',
-      scopeOf(r.subject).toUpperCase()
-    ]
+    [r.sample ? 'FICTIONAL SAMPLE' : '', r.network === 'test' ? 'TESTNET' : 'MAINNET', scopeOf(r.subject).toUpperCase()]
       .filter(Boolean)
       .join(' · ')
   )
@@ -104,82 +108,103 @@ function show(r: Result, offline = false, pin?: string) {
   const passed = core.filter(k => statusOf(r, k) === 'pass').length
   const score = add(findings, 'div', titles[outcome(r)] + ' · ' + passed + '/' + core.length)
   score.className = 'score ' + outcome(r)
+  score.hidden = offline || !!r.pending
   const decisionBox = add(findings, 'div')
   decisionBox.className = 'decision'
   decisionBox.setAttribute('aria-live', 'polite')
   const context = add(decisionBox, 'small')
   const title = add(decisionBox, 'h3'),
     advice = add(decisionBox, 'p')
+  let group: HTMLElement = findings
   const details = (name: string) => {
-    const box = add(findings, 'details')
+    const box = add(group, 'details')
     add(box, 'summary', name)
     return box
   }
-  let labelMismatch = false
+  let labelCheck: LabelResult | undefined, live: OnlineAnswer | undefined, problem: Notice | undefined
+  const comparisonForReport = () => (labelCheck === 'mismatch' ? 'mismatch' : comparison)
+  const issuer = add(decisionBox, 'small')
+  const message = add(decisionBox, 'p')
+  const serialWarning = add(decisionBox, 'p')
+  serialWarning.className = 'danger'
+  explain(decisionBox, offline)
+  const onlineResult = add(findings, 'details')
+  onlineResult.hidden = true
   if (offline && canCheckOnline(r)) {
     const compareBox = details('Compare with product')
     const field = add(add(compareBox, 'label', 'Paste the product QR link'), 'input')
     field.autocomplete = 'off'
     field.autocapitalize = 'off'
-    const compare = add(compareBox, 'button', 'Compare IDs')
-    const message = add(compareBox, 'p')
-    message.setAttribute('role', 'status')
+    field.inputMode = 'url'
+    const compare = add(compareBox, 'button', 'Compare codes')
     field.oninput = () => {
-      message.textContent = ''
-      labelMismatch = false
+      labelCheck = undefined
       update()
     }
     compare.onclick = () => {
-      const result = compareProofLabel(r, field.value)
-      labelMismatch = result === 'mismatch'
-      message.textContent = labelMessages[result]
+      labelCheck = compareProofLabel(r, field.value)
       update()
+      if (labelCheck !== 'unknown') {
+        compareBox.open = false
+        compareBox.querySelector('summary')!.focus()
+      }
     }
     field.onkeydown = e => {
       if (e.key === 'Enter') compare.click()
     }
-    const live = add(findings, 'div')
-    add(live, 'small', proofPrivacy)
-    const online = add(live, 'button', 'Check this proof online')
-    const status = add(live, 'div')
-    status.setAttribute('role', 'status')
+    const actions = add(findings, 'div')
+    const privacy = add(actions, 'small', proofPrivacy)
+    const online = add(actions, 'button', 'Check for updates')
     online.onclick = async () => {
-      if (active) {
-        active.abort()
-        return
-      }
+      if (active) return
       const request = (active = new AbortController())
-      online.textContent = 'Cancel check'
-      status.textContent = 'Checking the signed history…'
+      progress.start(r.network === 'test')
+      display('checking')
+      const cancel = byId('cancel')
+      const previousCancel = cancel.onclick
+      cancel.onclick = () => request.abort()
+      cancel.focus()
       try {
-        const answer = await checkProofOnline(verifier, r.bundle, request.signal, undefined, label => {
-          status.textContent = label + '…'
+        const answer = await checkProofOnline(verifier, r.bundle, request.signal, undefined, (...args) => {
+          if (active === request && !request.signal.aborted) progress.update(...args)
         })
-        if (active !== request) return
+        if (active !== request || request.signal.aborted) return
+        live = answer
+        problem = undefined
         const current = answer.current
-        status.replaceChildren()
-        add(status, 'strong', answer.message)
-        const summary = evidenceSummary(current)
-        add(status, 'p', summary.issuer + ' · ' + summary.publication)
+        onlineResult.replaceChildren()
+        onlineResult.hidden = false
+        const newer = answer.state === 'earlier' && current.entries.length > r.entries.length
         add(
-          status,
-          'small',
-          'File v' + r.entries.length + ' · Public v' + current.entries.length + ' · ' + current.report.checkedAt
+          onlineResult,
+          'summary',
+          (newer ? 'See what changed' : 'Online result') + ' · Version ' + current.entries.length
         )
-        add(status, 'button', 'Download online report').onclick = () =>
-          saveFile(
-            exportReport(current, false, purpose, labelMismatch ? 'mismatch' : comparison),
-            'passcheck-online.json'
-          )
+        if (newer) {
+          const list = add(onlineResult, 'ul')
+          for (const entry of current.entries.slice(r.entries.length))
+            add(list, 'li', entry.time.slice(0, 10) + ' · ' + journeyTitle(entry))
+        }
+        add(onlineResult, 'small', 'Checked ' + new Date(current.report.checkedAt).toLocaleString())
+        evidencePanels(onlineResult, current, saveFile)
+        add(onlineResult, 'button', 'Download online report').onclick = () =>
+          saveFile(exportReport(current, false, purpose, comparisonForReport()), 'passcheck-online.json')
       } catch (e) {
-        status.textContent = request.signal.aborted
-          ? 'Check cancelled.'
-          : e instanceof Error
-            ? e.message
-            : 'Could not check the public records.'
+        if (!request.signal.aborted) problem = onlineProblem(e)
       } finally {
-        if (active === request) active = undefined
-        online.textContent = 'Check online again'
+        cancel.onclick = previousCancel
+        if (active === request) {
+          active = undefined
+          display('result')
+          if (live || problem) {
+            privacy.hidden = !!live
+            online.textContent = problem ? 'Try again online' : 'Check again online'
+            online.className = problem ? '' : 'secondary'
+          }
+          if (problem) onlineResult.hidden = true
+          update()
+          report.focus({ preventScroll: true })
+        }
       }
     }
   }
@@ -220,6 +245,7 @@ function show(r: Result, offline = false, pin?: string) {
       update()
     }
   }
+  if (offline) group = details('Inside the file · Version ' + r.entries.length)
   const choices = details('Checking for')
   const radios = new Map<string, HTMLInputElement>()
   for (const key of purposes) {
@@ -235,16 +261,29 @@ function show(r: Result, offline = false, pin?: string) {
       update()
     }
   }
-  const support = add(findings, 'div')
+  const support = add(group, 'div')
   function update() {
-    const decision = guidance(r, purpose, labelMismatch ? 'mismatch' : comparison, offline)
-    context.textContent = policies[purpose].label
-    title.textContent = decision.title
-    title.className = decision.severity
-    advice.textContent = decision.advice
+    if (offline) {
+      const result = problem ?? fileNotice(r, live)
+      context.textContent = live && !problem ? 'Checked online' : 'File · Version ' + r.entries.length
+      title.textContent = result.title
+      title.className = result.tone
+      advice.textContent = result.body
+      issuer.textContent = live && !problem ? issuerNote(live.current) : ''
+      message.textContent = labelCheck ? labelCopy[labelCheck].title + '. ' + labelCopy[labelCheck].body : ''
+      message.className = labelCheck ? labelCopy[labelCheck].tone : ''
+      serialWarning.textContent =
+        comparison === 'mismatch' ? 'The printed number doesn’t match. Check the item again.' : ''
+    } else {
+      const decision = guidance(r, purpose, comparison, offline)
+      context.textContent = policies[purpose].label
+      title.textContent = decision.title
+      title.className = decision.severity
+      advice.textContent = decision.advice
+    }
     choices.querySelector('summary')!.textContent = 'Checking for · ' + policies[purpose].label
     support.replaceChildren()
-    for (const action of productActions(r, comparison)) {
+    for (const action of productActions(r, comparisonForReport())) {
       const a = add(support, 'a', action.label + ' · ' + action.host + ' ↗')
       a.href = action.url
       a.rel = 'noreferrer noopener'
@@ -259,8 +298,8 @@ function show(r: Result, offline = false, pin?: string) {
   if (r.issuerRevoked) add(summary, 'p', 'Issuer key revoked')
   if (r.issuer && statusOf(r, 'issuerAuthority') === 'pass') add(summary, 'p', 'Issuer · ' + r.issuer)
   for (const s of r.trustSources ?? []) add(summary, 'small', s.id + ' · ' + s.status)
-  add(summary, 'small', recency(r) + ' · ' + r.report.checkedAt)
-  evidencePanels(findings, r, saveFile, pin)
+  add(summary, 'small', recency(r) + ' · ' + new Date(r.report.checkedAt).toLocaleString())
+  evidencePanels(group, r, saveFile, pin)
   const evidence = details('Full evidence report')
   for (const check of r.report.checks) {
     const item = add(evidence, 'details')
@@ -276,14 +315,13 @@ function show(r: Result, offline = false, pin?: string) {
     add(evidence, 'button', 'Download evidence file').onclick = () => saveFile(r.bundle, 'passcheck-evidence.json')
   }
   if (!offline && outcome(r) === 'partial') {
-    add(decisionBox, 'button', 'Retry live check').onclick = () => void run()
+    add(decisionBox, 'button', 'Check again').onclick = () => void run()
   }
-  const exportButton = add(findings, 'button', 'Download report')
+  const exportButton = add(group, 'button', offline ? 'Download file report' : 'Download report')
   exportButton.className = 'secondary'
-  exportButton.onclick = () =>
-    saveFile(exportReport(r, offline, purpose, labelMismatch ? 'mismatch' : comparison), 'passcheck.json')
+  exportButton.onclick = () => saveFile(exportReport(r, offline, purpose, comparisonForReport()), 'passcheck.json')
   if (r.sample) {
-    const build = add(findings, 'a', 'Use this in your own app ↗')
+    const build = add(group, 'a', 'Use this in your own app ↗')
     build.href = 'https://github.com/vincemedia/expo-dpp-verifier#build-your-own-verifier'
   }
   // The illustration shows a simulated label ending in 9. Only offer this
@@ -355,7 +393,7 @@ async function run(file?: File) {
   display('checking')
   byId('cancel').focus()
   try {
-    if (file && (!file.size || file.size > 6_000_000)) throw new EvidenceError('Choose a proof file under 6 MB.')
+    if (file && (!file.size || file.size > 6_000_000)) throw new Error('Choose a proof file under 6 MB.')
     const result = file
       ? await client.replay(JSON.parse(await file.text()), controller.signal)
       : await client.verify(link.value, {
@@ -377,14 +415,20 @@ async function run(file?: File) {
     if (controller === active) {
       display('start')
       const alert = byId('error')
-      alert.textContent =
-        file && !(error instanceof EvidenceError)
-          ? 'Could not verify this file. Choose a Passcheck public evidence file.'
-          : error instanceof Error
-            ? error.message
-            : 'Could not check the passport.'
+      if (file || error instanceof PublicationPending) {
+        start.hidden = byId('build').hidden = true
+        again.hidden = false
+      }
+      if (file) {
+        const issue = fileProblem(error)
+        alert.replaceChildren()
+        add(alert, 'strong', issue.title)
+        add(alert, 'p', issue.body)
+        add(alert, 'button', 'Choose another file').onclick = () => upload.click()
+      } else alert.textContent = error instanceof Error ? error.message : 'Could not check the passport.'
       if (error instanceof PublicationPending) add(alert, 'button', 'Check again').onclick = () => void run()
       alert.hidden = false
+      alert.focus()
       alert.scrollIntoView({ block: 'nearest' })
     }
   } finally {

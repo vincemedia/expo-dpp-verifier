@@ -645,3 +645,70 @@ mark {
 .findings .secondary {
   margin-block: 6px;
 }
+
+.decision {
+  position: relative;
+}
+.decision:has(.info) > :is(h3, small:first-child) {
+  padding-right: 36px;
+}
+.decision > :empty {
+  display: none;
+}
+.decision .info {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  margin: 0;
+  padding: 0;
+  width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  font: 600 1.35rem system-ui;
+  color: var(--accent);
+  background: transparent;
+}
+.decision .info:hover {
+  background: var(--wash);
+}
+.decision .danger {
+  color: var(--danger);
+  font-weight: 600;
+}
+.decision .warning {
+  color: var(--review);
+}
+.decision > p:not(:first-of-type) {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.decision dialog {
+  width: min(92vw, 26rem);
+  max-height: 85dvh;
+  border: none;
+  border-radius: 22px;
+  padding: 24px;
+  color: var(--ink);
+  background: var(--paper);
+}
+.decision dialog::backdrop {
+  background: #080c186b;
+}
+.decision dialog p {
+  margin-block: 4px 16px;
+}
+.product-list {
+  list-style: none;
+  padding: 0;
+}
+.product-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  padding-block: 6px;
+}
+.product-list li small {
+  margin: 0;
+}
