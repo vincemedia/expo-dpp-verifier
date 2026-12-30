@@ -286,6 +286,7 @@ export function Manual({
   openSaved: (r: Result, text: string, exact: boolean) => void
 } & NetworkControl) {
   const c = useColors(),
+    [fileOpen, setFileOpen] = useState(false),
     [text, set] = useState(initial),
     [exact, setExact] = useState(exactMode),
     [error, setError] = useState(''),
@@ -332,7 +333,11 @@ export function Manual({
   return (
     <Page
       header={<Header title={exact ? 'Enter a passport ID' : 'Enter a link'} back={back} />}
-      footer={<Button label="Check passport" disabled={!text.trim()} icon={FileSearch} onPress={submit} />}
+      footer={
+        fileOpen && !text.trim() ? undefined : (
+          <Button label="Check passport" disabled={!text.trim()} icon={FileSearch} onPress={submit} />
+        )
+      }
     >
       <T kind="small" color={c.dim}>
         {exact
@@ -464,7 +469,7 @@ export function Manual({
           </Tap>
         </Fold>
         <Divider />
-        <Offline />
+        <Offline history={history} onToggle={setFileOpen} />
         <Divider />
         <Button
           secondary

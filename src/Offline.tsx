@@ -1,3 +1,4 @@
+import { ProofActions } from './ProofActions'
 import { ProductScope } from './RecordTools'
 import { BranchView } from './BranchView'
 import { snapshots } from './brc280/catalogue'
@@ -13,7 +14,15 @@ import { Button, Fold, T, useColors, Value, stamp } from './ui'
 import { core, replayEvidence, statusOf, type EvidenceBundle, type Result } from './verify'
 import { descriptions, labels, journeyTitle } from './findings'
 
-export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
+export function Offline({
+  bundle,
+  history = [],
+  onToggle
+}: {
+  bundle?: EvidenceBundle
+  history?: Result[]
+  onToggle?: (expanded: boolean) => void
+}) {
   const c = useColors()
   const request = useRef<AbortController | null>(null)
   const [result, setResult] = useState<Result>()
@@ -67,7 +76,11 @@ export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
     }
   }
   return (
-    <Fold icon={FileCheck2} title={bundle ? 'Check saved evidence offline' : 'Open an evidence file'}>
+    <Fold
+      onToggle={onToggle}
+      icon={FileCheck2}
+      title={bundle ? 'Check saved evidence offline' : 'Open an evidence file'}
+    >
       <T kind="small">
         Check signatures and history links on this phone. Offline checks can’t confirm public records, current
         permissions or newer updates.
@@ -93,9 +106,13 @@ export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
               Unpublished draft · Practice only
             </T>
           )}
+          {result.sample && <T kind="small">Fictional sample</T>}
           <T raw>{result.name}</T>
           <Value label={result.network === 'test' ? 'Testnet' : 'Mainnet'} value={result.subject} />
-          <T kind="small">The file supplied this ID. Compare it with the original label.</T>
+          <ProofActions
+            file={result}
+            known={history.find(item => item.subject === result.subject && item.network === result.network)}
+          />
           <T kind="label">Product journey</T>
           <LocalJourney result={result} />
           <ProductScope r={result} />

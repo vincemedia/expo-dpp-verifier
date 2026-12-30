@@ -1228,6 +1228,14 @@ export function Report({
               This incomplete check is shown here only. Your earlier report is still in History.
             </T>
           )}
+          {!!r.bundle && !!r.pending?.lastPublishedVersion && r.pending.lastPublishedVersion <= r.entries.length && (
+            <Panel>
+              <Fold icon={Database} title={'Last published proof · v' + r.pending.lastPublishedVersion}>
+                <T kind="small">The issuer reports this earlier proof is available. It may omit later changes.</T>
+                <RecordTools r={r} rows={versions(r)} index={r.pending.lastPublishedVersion - 1} />
+              </Fold>
+            </Panel>
+          )}
           {!saved && outcome(r) === 'partial' && (
             <Button secondary icon={RefreshCw} label="Check again" onPress={recheck} />
           )}

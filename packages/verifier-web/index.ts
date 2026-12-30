@@ -1,6 +1,13 @@
 import { evidencePanels, experimentPanel } from './evidence'
 import {
   createVerifier,
+  checkProofOnline,
+  compareProofLabel,
+  canCheckOnline,
+  labelMessages,
+  proofPrivacy,
+  PublicationPending,
+  evidenceSummary,
   configuredDirectories,
   parseInput,
   identify,
@@ -31,18 +38,17 @@ import { add } from './ui'
 import { walkthrough } from './tour'
 import { progressView } from './progress'
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
-const client = catalogue(
-  createVerifier({
-    trustProviders: configuredDirectories({
-      async getItem(key) {
-        return localStorage.getItem(key)
-      },
-      async setItem(key, value) {
-        localStorage.setItem(key, value)
-      }
-    })
+const verifier = createVerifier({
+  trustProviders: configuredDirectories({
+    async getItem(key) {
+      return localStorage.getItem(key)
+    },
+    async setItem(key, value) {
+      localStorage.setItem(key, value)
+    }
   })
-)
+})
+const client = catalogue(verifier)
 const link = byId<HTMLInputElement>('link'),
   test = byId<HTMLInputElement>('test'),
   report = byId('report'),
@@ -109,6 +115,74 @@ function show(r: Result, offline = false, pin?: string) {
     add(box, 'summary', name)
     return box
   }
+  let labelMismatch = false
+  if (offline && canCheckOnline(r)) {
+    const compareBox = details('Compare with product')
+    const field = add(add(compareBox, 'label', 'Paste the product QR link'), 'input')
+    field.autocomplete = 'off'
+    field.autocapitalize = 'off'
+    const compare = add(compareBox, 'button', 'Compare IDs')
+    const message = add(compareBox, 'p')
+    message.setAttribute('role', 'status')
+    field.oninput = () => {
+      message.textContent = ''
+      labelMismatch = false
+      update()
+    }
+    compare.onclick = () => {
+      const result = compareProofLabel(r, field.value)
+      labelMismatch = result === 'mismatch'
+      message.textContent = labelMessages[result]
+      update()
+    }
+    field.onkeydown = e => {
+      if (e.key === 'Enter') compare.click()
+    }
+    const live = add(findings, 'div')
+    add(live, 'small', proofPrivacy)
+    const online = add(live, 'button', 'Check this proof online')
+    const status = add(live, 'div')
+    status.setAttribute('role', 'status')
+    online.onclick = async () => {
+      if (active) {
+        active.abort()
+        return
+      }
+      const request = (active = new AbortController())
+      online.textContent = 'Cancel check'
+      status.textContent = 'Checking the signed history…'
+      try {
+        const answer = await checkProofOnline(verifier, r.bundle, request.signal, undefined, label => {
+          status.textContent = label + '…'
+        })
+        if (active !== request) return
+        const current = answer.current
+        status.replaceChildren()
+        add(status, 'strong', answer.message)
+        const summary = evidenceSummary(current)
+        add(status, 'p', summary.issuer + ' · ' + summary.publication)
+        add(
+          status,
+          'small',
+          'File v' + r.entries.length + ' · Public v' + current.entries.length + ' · ' + current.report.checkedAt
+        )
+        add(status, 'button', 'Download online report').onclick = () =>
+          saveFile(
+            exportReport(current, false, purpose, labelMismatch ? 'mismatch' : comparison),
+            'passcheck-online.json'
+          )
+      } catch (e) {
+        status.textContent = request.signal.aborted
+          ? 'Check cancelled.'
+          : e instanceof Error
+            ? e.message
+            : 'Could not check the public records.'
+      } finally {
+        if (active === request) active = undefined
+        online.textContent = 'Check online again'
+      }
+    }
+  }
   const code = id.serial ?? id.lot
   let applyCode: (value: string, scripted?: boolean) => void = () => {}
   if (code) {
@@ -163,7 +237,7 @@ function show(r: Result, offline = false, pin?: string) {
   }
   const support = add(findings, 'div')
   function update() {
-    const decision = guidance(r, purpose, comparison, offline)
+    const decision = guidance(r, purpose, labelMismatch ? 'mismatch' : comparison, offline)
     context.textContent = policies[purpose].label
     title.textContent = decision.title
     title.className = decision.severity
@@ -206,7 +280,8 @@ function show(r: Result, offline = false, pin?: string) {
   }
   const exportButton = add(findings, 'button', 'Download report')
   exportButton.className = 'secondary'
-  exportButton.onclick = () => saveFile(exportReport(r, offline, purpose, comparison), 'passcheck.json')
+  exportButton.onclick = () =>
+    saveFile(exportReport(r, offline, purpose, labelMismatch ? 'mismatch' : comparison), 'passcheck.json')
   if (r.sample) {
     const build = add(findings, 'a', 'Use this in your own app ↗')
     build.href = 'https://github.com/vincemedia/expo-dpp-verifier#build-your-own-verifier'
@@ -308,6 +383,7 @@ async function run(file?: File) {
           : error instanceof Error
             ? error.message
             : 'Could not check the passport.'
+      if (error instanceof PublicationPending) add(alert, 'button', 'Check again').onclick = () => void run()
       alert.hidden = false
       alert.scrollIntoView({ block: 'nearest' })
     }

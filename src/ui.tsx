@@ -351,6 +351,7 @@ export function Fold({
   leading,
   children,
   open = false,
+  onToggle,
   color
 }: {
   icon: LucideIcon
@@ -362,6 +363,7 @@ export function Fold({
   leading?: ReactNode
   children: ReactNode
   open?: boolean
+  onToggle?: (expanded: boolean) => void
   color?: string
 }) {
   const c = useColors(),
@@ -374,7 +376,10 @@ export function Fold({
       <Tap
         label={(rawTitle ? title : t(title)) + (subtitle ? ', ' + (rawSubtitle ? subtitle : t(subtitle)) : '')}
         expanded={show}
-        onPress={() => set(!show)}
+        onPress={() => {
+          set(!show)
+          onToggle?.(!show)
+        }}
         style={{ ...row, minHeight: 53, paddingVertical: 8 }}
       >
         {leading ?? <Icon size={21} color={color ?? c.dim} strokeWidth={1.85} />}

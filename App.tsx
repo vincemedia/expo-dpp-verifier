@@ -22,7 +22,7 @@ import { Home, Manual, Scan, About } from './src/Start'
 import { HistoryPage, PastRow, Report, pruneExports } from './src/Report'
 import { Page, T, Panel, Divider, Header, Tap, Fold, Button, useColors, row, grow, fonts } from './src/ui'
 import { InputError, EvidenceError, SIGNED_SAMPLE, type Network } from './src/identity'
-import { SourceError, NotFound } from './src/sources'
+import { SourceError, PublicationPending, NotFound } from './src/sources'
 import * as Haptics from 'expo-haptics'
 import { createVerifier } from './src/client'
 import { outcome, type Result, type Preview } from './src/verify'
@@ -403,15 +403,18 @@ function Reader() {
         bad = error instanceof InputError,
         absent = error instanceof NotFound,
         blocked = error instanceof EvidenceError
-      const title = offline
-        ? 'Can’t reach the records'
-        : bad
-          ? 'Link not recognised'
-          : absent
-            ? 'No passport found'
-            : blocked
-              ? 'Check blocked'
-              : 'Check interrupted'
+      const pending = error instanceof PublicationPending
+      const title = pending
+        ? 'Update awaiting publication'
+        : offline
+          ? 'Can’t reach the records'
+          : bad
+            ? 'Link not recognised'
+            : absent
+              ? 'No passport found'
+              : blocked
+                ? 'Check blocked'
+                : 'Check interrupted'
       const retry = !bad && !absent && !blocked
       const edit = { label: 'Edit link or network', icon: Keys, onPress: retryManual }
       const { network: net, text, exact } = request.current
@@ -434,12 +437,12 @@ function Reader() {
             title={title}
             body={
               (net === 'test' ? 'Test mode is on. ' : '') +
-              (offline || absent || bad || blocked
+              (pending || offline || absent || bad || blocked
                 ? error.message
                 : 'Passcheck couldn’t read the full history. Try again or ask the seller for the passport link.')
             }
           />
-          {previous && (offline || absent || request.current.previous) && (
+          {previous && (pending || offline || absent || request.current.previous) && (
             <Panel>
               <T kind="label">Open your last saved report</T>
               <PastRow

@@ -1,4 +1,5 @@
 import {
+  productInformation,
   evidenceSummary,
   fieldEvidence,
   versions,
@@ -96,8 +97,22 @@ export function evidencePanels(
   add(scope, 'strong', summary.publicData)
   add(scope, 'p', summary.issuer + ' · ' + summary.publication)
   add(scope, 'small', summary.limits)
+  if (rows.length) {
+    const info = fold(scope, 'Product information')
+    add(info, 'small', 'What’s in the public record. A listed detail may still be incorrect.')
+    for (const field of productInformation(rows.at(-1))) add(info, 'p', field.label + ' · ' + field.status)
+  }
   if (rows.length) fields(scope, r, rows, rows.length - 1)
   const history = fold(parent, 'Product journey')
+  const previous = r.pending?.lastPublishedVersion
+  if (previous && rows[previous - 1]) {
+    action(parent, 'View last published proof · v' + previous, () => {
+      history.open = true
+      const box = history.querySelectorAll(':scope > details')[previous - 1] as HTMLDetailsElement
+      box.open = true
+      box.scrollIntoView({ block: 'start' })
+    })
+  }
   if (record) {
     const position = rows.findIndex(s => s.entry === record)
     const banner = add(parent, 'p')

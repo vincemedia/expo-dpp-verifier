@@ -29,6 +29,7 @@ import {
 } from './evidence'
 import { experiments, runExperiment } from './brc280/demo'
 import type { Result } from './verify'
+import { productInformation } from './productInfo'
 import { shareJson } from './shareJson'
 
 export function TamperDemo() {
@@ -134,6 +135,14 @@ export function ProductScope({ r }: { r: Result }) {
   return (
     <>
       <Scope r={r} />
+      {!!rows.length && (
+        <Fold icon={FileCheck2} title="Product information">
+          <T kind="small">What’s in the public record. A listed detail may still be incorrect.</T>
+          {productInformation(rows.at(-1)).map(item => (
+            <Value key={item.label} label={item.label} value={item.status} />
+          ))}
+        </Fold>
+      )}
       <PublicFields r={r} rows={rows} index={rows.length - 1} />
     </>
   )
