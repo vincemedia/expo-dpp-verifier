@@ -965,6 +965,9 @@ function Journey({ r, previous }: { r: Result; previous?: Result }) {
             </T>
             <RecordTools r={r} rows={rows} index={i} />
             <Fold icon={Database} title="Record and author">
+              <Value label="Recorded by author" value={stamp(e.time)} />
+              <Value label="Block timestamp" value={e.blockTime ? stamp(e.blockTime) : 'Not independently confirmed'} />
+              <Value label="Checked on this device" value={stamp(r.report.checkedAt)} />
               <Value label="Operation" value={e.op} />
               {e.note && e.op !== 'UPDATE' && <Value label="Recorded note" value={e.note} />}
               {e.block != null && <Value label="Block height" value={String(e.block)} />}

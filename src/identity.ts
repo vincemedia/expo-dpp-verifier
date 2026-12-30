@@ -5,7 +5,23 @@ export const SAMPLE = 'https://dpp.bsvblockchain.tech/passport/' + SAMPLE_KEY
 export const SIGNED_SAMPLE = 'https://dpp.bsvb.net/' + SAMPLE_KEY
 const resolvers = new Set(['dpp.bsvblockchain.tech', 'dpp.bsvb.net', 'dpp-proof.bsvb.net', 'id.gs1.org'])
 export class InputError extends Error {}
-export class EvidenceError extends Error {}
+export type EvidenceCode =
+  | 'UNSUPPORTED_FORMAT'
+  | 'INVALID_FILE'
+  | 'PROOF_INCOMPLETE'
+  | 'WRONG_PASSPORT'
+  | 'INVALID_RECORD'
+  | 'HISTORY_MISMATCH'
+  | 'LIMIT_EXCEEDED'
+  | 'CHECK_FAILED'
+export class EvidenceError extends Error {
+  constructor(
+    message: string,
+    readonly code: EvidenceCode = 'CHECK_FAILED'
+  ) {
+    super(message)
+  }
+}
 export const maxLinkLength = 1024
 export function photoPassport(codes: readonly { data: string }[]) {
   if (!codes.length) throw new InputError('No QR code found. Try a clearer photo with the code filling the frame.')
@@ -112,7 +128,10 @@ export function bindSubject(input: Identity, subjects: string[], byKey: boolean)
       return subject
     }
   }
-  throw new EvidenceError('The returned passport does not match the requested passport. Check the label.')
+  throw new EvidenceError(
+    'The returned passport does not match the requested passport. Check the label.',
+    'WRONG_PASSPORT'
+  )
 }
 
 // An explicit manual mode handles opaque IDs without submitting arbitrary QR text.

@@ -159,6 +159,7 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
   }
   const headers = new Map<number, Promise<string>>()
   const coverage = new Map<number, string>()
+  const blockTimes = new Map<number, string>()
   const header = async (height: number) => {
     const [primary, secondary] = await Promise.allSettled([
       explorerRead('/block/' + height + '/header'),
@@ -176,7 +177,8 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
         const json = JSON.parse(reply.value.text)
         const h = other ? (json.status === 'success' ? json.value : null) : json
         const root = other ? h?.merkleRoot : h?.merkleroot
-        if (h?.height === height && typeof root === 'string' && hexId.test(root)) return root.toLowerCase() as string
+        if (h?.height === height && typeof root === 'string' && hexId.test(root))
+          return { root: root.toLowerCase() as string, time: h.time, hash: h.hash }
       } catch {
         /* An unreadable reply is unavailable, not a mismatch. */
       }
@@ -184,12 +186,24 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
     const a = getRoot(primary),
       b = getRoot(secondary, true)
     if (!a && !b) throw new SourceError('Header unavailable.')
-    if (a && b && a !== b) {
+    if (a && b && a.root !== b.root) {
       coverage.set(height, 'conflict')
       return ''
     }
     coverage.set(height, a && b ? 'both' : a ? 'WhatsOnChain' : 'Chaintracks')
-    return (a ?? b)!
+    if (
+      a &&
+      b &&
+      a.time === b.time &&
+      Number.isSafeInteger(a.time) &&
+      a.time > 0 &&
+      a.time <= 0xffffffff &&
+      typeof a.hash === 'string' &&
+      hexId.test(a.hash) &&
+      a.hash === b.hash
+    )
+      blockTimes.set(height, new Date(a.time * 1000).toISOString())
+    return (a ?? b)!.root
   }
   const chainTracker: ChainTracker = {
     async isValidRootForHeight(root, height) {
@@ -220,6 +234,7 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
     used,
     chainTracker,
     coverage,
+    blockTimes,
     observer,
     async lookup(query: { passportId: string } | { gs1Key: string }): Promise<unknown> {
       const r = await indexRead('lookup', JSON.stringify({ service: 'ls_dpp', query }))
@@ -281,5 +296,5 @@ export function connections(network: Network, signal: AbortSignal, retrying?: (w
   }
 }
 type PublicSources = ReturnType<typeof connections>
-export type Connections = Omit<PublicSources, 'coverage' | 'copies' | 'used'> &
-  Partial<Pick<PublicSources, 'coverage' | 'copies' | 'used'>>
+export type Connections = Omit<PublicSources, 'blockTimes' | 'coverage' | 'copies' | 'used'> &
+  Partial<Pick<PublicSources, 'blockTimes' | 'coverage' | 'copies' | 'used'>>

@@ -190,6 +190,11 @@ function readable(r: Result) {
           isText(e.actor) &&
           isText(e.time) &&
           (e.note == null || isText(e.note)) &&
+          (e.blockTime == null ||
+            (isText(e.blockTime) &&
+              Number.isFinite(Date.parse(e.blockTime)) &&
+              e.block != null &&
+              r.headers?.[e.block] === 'both')) &&
           (e.block == null || Number.isSafeInteger(e.block)) &&
           ['pass', 'fail', 'unknown'].includes(e.copy)
       ) &&

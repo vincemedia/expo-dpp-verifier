@@ -31,10 +31,13 @@ for (const [file, hash] of [
 const expectations = JSON.parse(
   readFileSync(new URL('../src/brc280/reference/expectations.schema.json', import.meta.url), 'utf8')
 )
+const portable = JSON.parse(readFileSync(new URL('../docs/proofs/passcheck-1.schema.json', import.meta.url), 'utf8'))
+ajv.addSchema(portable)
+names.portable = portable.$id
 ajv.addSchema(expectations)
 names.brc280 = expectations.$id
 const keys = SUPPORTED_PROFILE_IDS.map((id, i) => JSON.stringify(id) + ':exports.v' + i)
-keys.push('brc280:exports.brc280')
+keys.push('brc280:exports.brc280', 'portable:exports.portable')
 writeFileSync(
   new URL('../src/validators.js', import.meta.url),
   standalone(ajv, names) + '\nmodule.exports={' + keys.join(',') + '}\n'

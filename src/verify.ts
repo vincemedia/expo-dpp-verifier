@@ -24,6 +24,7 @@ export type Entry = {
   note?: string
   actor: string
   block?: number
+  blockTime?: string
   copy: CheckStatus
 }
 export type EvidenceBundle = {
@@ -154,7 +155,8 @@ function unpack(answer: unknown, limit: number) {
   } catch (error) {
     if (error instanceof EvidenceError) throw error
     throw new EvidenceError(
-      'These entries could not be decoded as distinct passport records. No match can be confirmed.'
+      'These entries could not be decoded as distinct passport records. No match can be confirmed.',
+      'INVALID_RECORD'
     )
   }
   return {
@@ -220,7 +222,10 @@ export async function verify(
     )
       throw Error()
   } catch {
-    throw new EvidenceError('The supplied entries do not form one complete history for this passport.')
+    throw new EvidenceError(
+      'The supplied entries do not form one complete history for this passport.',
+      'PROOF_INCOMPLETE'
+    )
   }
   if (
     previous &&
@@ -229,7 +234,10 @@ export async function verify(
       return !tx || tx.id('hex') !== entry.id || findDppOutputs(tx)[0]!.outputIndex !== entry.out
     })
   )
-    throw new EvidenceError('The new history omits or changes an earlier entry. Your previous report is unchanged.')
+    throw new EvidenceError(
+      'The new history omits or changes an earlier entry. Your previous report is unchanged.',
+      'HISTORY_MISMATCH'
+    )
   const genesis = previous?.entries[0]
   cancelled(signal)
   const tip = chain[chain.length - 1]!
@@ -322,6 +330,10 @@ export async function verify(
       actor: state.actorIdentityKey,
       note: label(describeEvent(object(state.eventData))) || undefined,
       block: tx.merklePath?.blockHeight,
+      blockTime:
+        tx.merklePath && !offline && report.checks.some(c => c.name === 'inclusion' && c.status === 'pass')
+          ? provider.blockTimes?.get(tx.merklePath.blockHeight)
+          : undefined,
       copy
     })
   }
@@ -363,33 +375,21 @@ export async function replayEvidence(
   maxEntries = 100
 ) {
   const b = data as EvidenceBundle
-  if (
-    !b ||
-    b.format !== 'passcheck-1' ||
-    (b.network !== 'main' && b.network !== 'test') ||
-    typeof b.subject !== 'string' ||
-    !Array.isArray(b.records) ||
-    !b.records.length ||
-    !Number.isSafeInteger(maxEntries) ||
-    maxEntries < 1 ||
-    maxEntries > 500 ||
-    b.records.length > maxEntries ||
-    (b.policy != null && (!Array.isArray(b.policy) || b.policy.length > 512))
-  )
-    throw new EvidenceError('Choose a Passcheck evidence file with up to ' + maxEntries + ' records.')
+  if (b?.format !== 'passcheck-1') throw new EvidenceError('Choose a Passcheck evidence file.', 'UNSUPPORTED_FORMAT')
+  if (Array.isArray(b.records) && !b.records.length)
+    throw new EvidenceError('This file has no records. Ask for the full proof.', 'PROOF_INCOMPLETE')
+  if (!Number.isSafeInteger(maxEntries) || maxEntries < 1 || maxEntries > 500 || b.records?.length > maxEntries)
+    throw new EvidenceError('Choose a file with up to ' + maxEntries + ' records.', 'LIMIT_EXCEEDED')
+  if (!require('./validators.js').portable(b))
+    throw new EvidenceError('Unexpected or invalid file fields. Ask for the original public proof.', 'INVALID_FILE')
+  try {
+    exactInput(b.subject)
+  } catch {
+    throw new EvidenceError('Invalid passport ID.', 'INVALID_FILE')
+  }
   const outputs = b.records.map(row => {
-    if (
-      !row ||
-      !Number.isSafeInteger(row.outputIndex) ||
-      row.outputIndex < 0 ||
-      row.outputIndex > 0xffffffff ||
-      typeof row.beef !== 'string' ||
-      row.beef.length > 2000000 ||
-      !/^[a-zA-Z0-9+/]+={0,2}$/.test(row.beef)
-    )
-      throw new EvidenceError('This evidence file is damaged.')
     const bytes = Utils.toArray(row.beef, 'base64')
-    if (Utils.toBase64(bytes) !== row.beef) throw new EvidenceError('This evidence file is damaged.')
+    if (Utils.toBase64(bytes) !== row.beef) throw new EvidenceError('This evidence file is damaged.', 'INVALID_RECORD')
     return { beef: bytes, outputIndex: row.outputIndex }
   })
   const result = await verify(

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { replayEvidence, type EvidenceBundle } from '../src/verify'
+import { outcome, replayEvidence, type EvidenceBundle } from '../src/verify'
 import { SIGNED_SAMPLE } from '../src/identity'
 import {
   publication,
@@ -84,4 +84,36 @@ test('Bicycle demo really detects a changed signed field and a truncated invento
   assert.match(runExperiment(1), /Missing record/)
   assert.match(runExperiment(0), /Change detected/)
   assert.throws(() => runExperiment(2))
+})
+
+test('published files replay with their documented results and reject unknown fields at every level', async () => {
+  const read = (name: string) => JSON.parse(readFileSync('docs/proofs/' + name, 'utf8'))
+  for (const [file, expected] of Object.entries(read('expected.json')) as [string, any][]) {
+    const check = replayEvidence(read(file), signal)
+    if (expected.code) await assert.rejects(check, { code: expected.code })
+    else {
+      const r = await check
+      assert.equal(r.entries.length, expected.versions)
+      assert.equal(r.report.checks.find(c => c.name === 'actorSignatures')?.status, expected.actorSignatures)
+      assert.equal(
+        r.entries.every(e => !e.blockTime),
+        true
+      )
+      assert.equal(outcome(r), expected.offline)
+    }
+  }
+  for (const target of ['envelope', 'record', 'policy', 'scope', 'publisher', 'authorisation']) {
+    const b = read('valid.json')
+    const p = b.policy[0]
+    const obj = {
+      envelope: b,
+      record: b.records[0],
+      policy: p,
+      scope: p.scope,
+      publisher: p.publishers[0],
+      authorisation: p.authorisation
+    }[target]
+    obj.verified = true
+    await assert.rejects(replayEvidence(b, signal), { code: 'INVALID_FILE' })
+  }
 })

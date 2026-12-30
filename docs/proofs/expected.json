@@ -1,0 +1,6 @@
+{
+  "valid.json": { "versions": 3, "offline": "partial", "actorSignatures": "pass" },
+  "earlier.json": { "versions": 1, "offline": "partial", "actorSignatures": "pass", "relativeToValid": "earlier" },
+  "incomplete.json": { "code": "PROOF_INCOMPLETE" },
+  "altered.json": { "code": "WRONG_PASSPORT" }
+}

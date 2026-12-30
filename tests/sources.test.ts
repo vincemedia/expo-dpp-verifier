@@ -166,3 +166,25 @@ test('a disconnected copy request gets one bounded retry', async t => {
   assert.equal(await connections('test', new AbortController().signal).copy('a'.repeat(64)), 'abcd')
   assert.equal(attempt, 2)
 })
+
+test('block timestamps require the same header and valid time at both services', async t => {
+  const hash = '1'.repeat(64),
+    root = '2'.repeat(64),
+    time = 1790485000
+  for (const other of [{ time, hash }, { time: time + 1, hash }, { time, hash: root }, { hash }, { time: 0, hash }]) {
+    const mock = t.mock.method(globalThis, 'fetch', async (url: string) =>
+      Response.json(
+        url.includes('chaintracks')
+          ? { status: 'success', value: { height: 120, merkleRoot: root, ...other } }
+          : { height: 120, merkleroot: root, time, hash }
+      )
+    )
+    const api = connections('main', new AbortController().signal)
+    assert.equal(await api.chainTracker.isValidRootForHeight(root, 120), true)
+    assert.equal(
+      api.blockTimes.get(120),
+      other.hash === hash && other.time === time ? new Date(time * 1000).toISOString() : undefined
+    )
+    mock.mock.restore()
+  }
+})

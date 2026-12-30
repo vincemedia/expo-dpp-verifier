@@ -163,6 +163,14 @@ export function evidencePanels(
       const status = feedback(box)
       fields(box, r, rows, index)
       const source = fold(box, 'Record and author')
+      for (const [label, time] of [
+        ['Recorded by author', entry.time],
+        ['Block timestamp', entry.blockTime],
+        ['Checked on this device', r.report.checkedAt]
+      ] as const) {
+        add(source, 'small', label)
+        add(source, 'p', time ? new Date(time).toLocaleString() : 'Not independently confirmed')
+      }
       add(source, 'small', 'Passport output')
       add(source, 'p', current!.entry)
       add(source, 'small', 'Author key')

@@ -22,7 +22,10 @@ export function evidenceFormat(data: unknown) {
   const format = (data as { format?: unknown })?.format
   if (format === proofFormat) return 'brc280'
   if (format === 'passcheck-1') return 'legacy'
-  throw new EvidenceError('Unsupported evidence edition. Ask the issuer for the original public proof.')
+  throw new EvidenceError(
+    'Unsupported evidence edition. Ask the issuer for the original public proof.',
+    'UNSUPPORTED_FORMAT'
+  )
 }
 
 // A trusted registry selects exactly one processor before the first lookup.

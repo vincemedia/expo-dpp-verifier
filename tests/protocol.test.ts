@@ -514,7 +514,10 @@ test('a portable replay verifies signatures, never inherits online status or iss
   t.mock.method(globalThis, 'fetch', async () => {
     throw Error('Network forbidden')
   })
-  const replay = await replayEvidence({ ...b, report: r.report, issuer: 'untrusted' }, new AbortController().signal)
+  await assert.rejects(replayEvidence({ ...b, report: r.report, issuer: 'untrusted' }, new AbortController().signal), {
+    code: 'INVALID_FILE'
+  })
+  const replay = await replayEvidence(b, new AbortController().signal)
   assert.equal(replay.offline, true)
   assert.equal(statusOf(replay, 'actorSignatures'), 'pass')
   assert.equal(statusOf(replay, 'publisherSignatures'), 'pass')

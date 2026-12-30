@@ -7,6 +7,7 @@ const dir = 'packages/verifier-web'
 rmSync(out, { force: true, recursive: true })
 mkdirSync(out, { recursive: true })
 for (const file of ['index.html', 'reader.css', 'art']) cpSync(dir + '/' + file, out + '/' + file, { recursive: true })
+cpSync('docs/proofs/passcheck-1.schema.json', out + '/passcheck-1.schema.json')
 const outfit = 'node_modules/@expo-google-fonts/outfit'
 cpSync(outfit + '/700Bold/Outfit_700Bold.ttf', out + '/outfit.ttf')
 cpSync(outfit + '/LICENSE_FONT', out + '/outfit-license.txt')
