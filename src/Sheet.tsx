@@ -13,11 +13,13 @@ export function Sheet({
   children,
   back,
   info,
+  expanded = false,
   footer
 }: {
   title: string
   close: () => void
   children: ReactNode
+  expanded?: boolean
   info?: { label: string; open: () => void }
   back?: () => void
   footer?: ReactNode
@@ -57,6 +59,7 @@ export function Sheet({
             style={{
               width: '100%',
               maxWidth: 620,
+              height: expanded ? '96%' : undefined,
               alignSelf: 'center',
               flexShrink: 1,
               borderTopLeftRadius: 26,
@@ -78,7 +81,7 @@ export function Sheet({
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
               contentInsetAdjustmentBehavior="never"
-              style={{ flexGrow: 0, flexShrink: 1 }}
+              style={{ flexGrow: expanded ? 1 : 0, flexShrink: 1 }}
               contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 4, paddingBottom: 12, gap: 12 }}
             >
               {children}

@@ -827,7 +827,7 @@ function PassportActions({
         </Sheet>
       )}
       {active === 'journey' && (
-        <Sheet title="Product journey" close={close}>
+        <Sheet expanded title="Product journey" close={close}>
           <Journey r={r} previous={previous} />
         </Sheet>
       )}

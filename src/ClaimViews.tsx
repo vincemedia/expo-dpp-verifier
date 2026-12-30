@@ -141,6 +141,7 @@ export function ClaimSheet({
   const service = organisation.evidence
   const checked = currentEvidence(r, report)
   const controller = useRef<AbortController | null>(null)
+  const [showEvidence, expand] = useState(!!gaps.length)
   const [busy, work] = useState(false),
     [error, fail] = useState(false)
   useEffect(() => () => controller.current?.abort(), [])
@@ -165,6 +166,7 @@ export function ClaimSheet({
   const filtered = all.filter(f => f.label.toLowerCase().includes(query.trim().toLowerCase()))
   return (
     <Sheet
+      expanded
       title="Product claims"
       close={close}
       footer={
@@ -208,7 +210,8 @@ export function ClaimSheet({
             <Fold
               icon={Globe}
               title="Related evidence"
-              open={!!gaps.length}
+              open={showEvidence}
+              onToggle={expand}
               subtitle={checked ? checked.checks.length + ' found' : 'Check other records'}
             >
               {saved || r.offline ? (

@@ -1,0 +1,23 @@
+appId: com.vincemedia.dppverifier
+---
+- stopApp
+- launchApp
+- tapOn: "History"
+- tapOn: "Saved report for Hearth 10.*"
+- scrollUntilVisible:
+    element: "Product journey.*"
+- tapOn: "Product journey.*"
+- tapOn: "Show version 1"
+- assertVisible: "Version 1 of 3"
+- tapOn: "Next version"
+- assertVisible: "Version 2 of 3"
+- tapOn: "Back"
+- scrollUntilVisible:
+    element: "Product claims.*"
+    centerElement: true
+- tapOn: "Product claims.*"
+- assertVisible: "Signed · issuer unknown"
+- tapOn: "Find a claim"
+- inputText: "manufacturer"
+- tapOn: "Manufacturer, Version.*"
+- assertVisible: "CoolestBatteries"
