@@ -28,7 +28,10 @@ for (const layer of ['core', 'react', 'ui']) {
             {
               name: 'clean-defaults',
               setup(b) {
-                b.onLoad({ filter: /(?:enrolled|issuer-directory)\.json$/ }, () => ({ contents: '[]', loader: 'json' }))
+                b.onLoad({ filter: /(?:enrolled|issuer-directory|organisation)\.json$/ }, ({ path }) => ({
+                  contents: path.endsWith('organisation.json') ? '{}' : '[]',
+                  loader: 'json'
+                }))
               }
             }
           ]

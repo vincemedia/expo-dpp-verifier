@@ -2,7 +2,7 @@ import type { Version } from './evidence'
 
 export type InformationProfiles = Record<string, { label: string; fields: string[] }[]>
 const defaults: InformationProfiles = require('./product-information.json')
-function supplied(v: unknown, depth = 0): boolean {
+export function supplied(v: unknown, depth = 0): boolean {
   if (typeof v === 'string') return !!v.trim()
   if (typeof v === 'number') return Number.isFinite(v)
   if (typeof v === 'boolean') return true

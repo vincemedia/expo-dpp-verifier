@@ -1,3 +1,6 @@
+import { signerLevel, checkFields } from './claims'
+import { currentEvidence, organisation, organisationGaps } from './organisation'
+import type { RelatedReport } from './related'
 import { productInformation } from './productInfo'
 import { evidenceSummary, fieldEvidence, versions } from './evidence'
 import { scopeOf } from './identity'
@@ -157,9 +160,10 @@ export function shareSummary(
   r: Result,
   saved: boolean,
   comparison: Comparison = 'unchecked',
-  purpose: Purpose = 'purchase'
+  purpose: Purpose = 'purchase',
+  related?: RelatedReport
 ) {
-  const assessment = guidance(r, purpose, comparison, saved)
+  const assessment = guidance(r, purpose, comparison, saved, related)
   const passed = core.filter(id => statusOf(r, id) === 'pass').length
   return [
     'Passcheck · ' + (r.sample ? 'Sample · ' : '') + r.name,
@@ -220,11 +224,22 @@ export function recheckSummary(previous: Result, current: Result) {
     updates.push(freshness[current.report.observations.latestState])
   return updates.join(' ')
 }
-export function exportReport(r: Result, saved: boolean, purpose?: Purpose, comparison: Comparison = 'unchecked') {
+export function exportReport(
+  r: Result,
+  saved: boolean,
+  purpose?: Purpose,
+  comparison: Comparison = 'unchecked',
+  related?: RelatedReport
+) {
   const rows = versions(r)
   return {
     application: 'Passcheck',
-    localGuidance: purpose ? { purpose, comparison, ...guidance(r, purpose, comparison, saved) } : undefined,
+    localGuidance: purpose ? { purpose, comparison, ...guidance(r, purpose, comparison, saved, related) } : undefined,
+    signer: signerLevel(r),
+    organisation: organisation.name,
+    organisationGaps: organisationGaps(r, comparison === 'match', saved ? undefined : related),
+    fieldChecks: checkFields(rows.at(-1), r.subject, organisation.profiles ?? {}),
+    related: saved ? undefined : currentEvidence(r, related),
     protocol: '@bsv/dpp-protocol 0.3.0-beta.14',
     network: r.network,
     view: r.offline ? 'offline' : saved ? 'saved' : 'live',

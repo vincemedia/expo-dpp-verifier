@@ -1,3 +1,5 @@
+import { organisationGaps } from './organisation'
+import type { RelatedReport } from './related'
 import { assess, type Comparison } from './assessment'
 import { identify, scopeOf } from './identity'
 import { core, outcome, statusOf, type Finding, type Result } from './verify'
@@ -135,8 +137,28 @@ export function defaultPurpose(): Purpose {
   if (!Object.hasOwn(policies, value)) throw Error('Unknown verification policy')
   return value as Purpose
 }
-export function guidance(r: Result, purpose: Purpose, comparison: Comparison = 'unchecked', saved = false) {
+export function guidance(
+  r: Result,
+  purpose: Purpose,
+  comparison: Comparison = 'unchecked',
+  saved = false,
+  related?: RelatedReport
+) {
   const decision = policies[purpose].evaluate(r, comparison, saved)
+  const gaps = organisationGaps(r, comparison === 'match', saved ? undefined : related)
+  if (gaps.length && decision.severity !== 'failed') {
+    const missing = [...decision.missing, ...gaps]
+    if (decision.severity === 'passed')
+      return {
+        ...decision,
+        missing,
+        severity: 'review' as const,
+        title: 'More checks needed',
+        advice: gaps[0] + '. Open Product claims for details.'
+      }
+    if (purpose !== 'purchase') return { ...decision, missing }
+    return { ...decision, ...assess(r, comparison), severity: 'review' as const, missing }
+  }
   if (purpose !== 'purchase') return decision
   const consumer = assess(r, comparison)
   return consumer.severity === 'passed' && decision.severity !== 'passed' ? decision : { ...decision, ...consumer }
