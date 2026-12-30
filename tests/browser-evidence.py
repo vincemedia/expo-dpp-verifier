@@ -1,5 +1,6 @@
 """Offline Playwright checks. Run from the repository root after npm run build:web -- --pages."""
 import base64
+import copy
 import json
 import os
 from pathlib import Path
@@ -24,11 +25,22 @@ def run(engine):
     browser = engine.launch(**options)
     page = browser.new_page(viewport={"width": 360, "height": 800})
     page.set_default_timeout(6000)
-    errors, external = [], []
+    errors, external, lookups = [], [], []
+    allow_lookup = False
     page.on("pageerror", lambda e: errors.append(str(e)))
 
     def serve(route):
         url = route.request.url
+        if allow_lookup and url.startswith("https://dpp-overlay.bsvb.net/"):
+            cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "GET, POST"}
+            if route.request.method == "OPTIONS":
+                return route.fulfill(status=204, headers=cors)
+            if url.endswith("/lookup"):
+                lookups.append(route.request.post_data_json)
+                # A server returning a shorter history must be rejected before external observations.
+                return route.fulfill(json={"outputs": [{"beef": list(base64.b64decode(row["beef"])), "outputIndex": row["outputIndex"]} for row in prefix["records"]]}, headers=cors)
+            if url.endswith("/publisher-policy"):
+                return route.fulfill(json=bundle["policy"], headers=cors)
         if not url.startswith(base):
             external.append(url)
             return route.abort()
@@ -65,6 +77,8 @@ def run(engine):
     open_file(bundle)
     page.wait_for_selector("#report:not([hidden])")
     tap("What was verified?")
+    tap("Product information")
+    assert "Repair instructions · Not listed" in page.inner_text("#report")
     tap("Public fields · v3")
     assert "Hearth 10" in page.locator("#report dl").inner_text()
     tap("Restricted file · fingerprint only")
@@ -89,6 +103,32 @@ def run(engine):
     open_file(prefix)
     page.wait_for_selector("#report:not([hidden])")
     assert "Hearth 10" in page.inner_text("#report")
+    assert "History checks passed" not in page.inner_text("#report")
+    page.click("#again")
+    altered = copy.deepcopy(bundle)
+    altered["records"][0]["outputIndex"] += 1
+    for invalid in [altered, {**bundle, "subject": bundle["subject"]+"X"},
+                    {**bundle, "report": {"status": "pass"}}, {**bundle, "records": []},
+                    {**bundle, "format": "passcheck-999"}]:
+        open_file(invalid)
+        page.wait_for_selector("#error:not([hidden])")
+        assert page.is_hidden("#report")
+    open_file(bundle)
+    tap("Compare with product")
+    field = page.get_by_label("Paste the product QR link")
+    field.fill(bundle["subject"][:-1]+"9")
+    tap("Compare IDs")
+    page.get_by_text("Different passport ID.", exact=False).wait_for()
+    assert "History checks passed" not in page.inner_text("#report")
+    field.fill(bundle["subject"])
+    tap("Compare IDs")
+    page.get_by_text("Item IDs match.", exact=False).wait_for()
+    assert not external and not lookups
+    allow_lookup = True
+    tap("Check this proof online")
+    page.get_by_text("The new history omits", exact=False).wait_for()
+    assert lookups == [{"service": "ls_dpp", "query": {"passportId": bundle["subject"]}}]
+    assert "History checks passed" not in page.inner_text("#report")
     assert not errors and not external, (errors, external)
     print(engine.name, "passed")
     browser.close()

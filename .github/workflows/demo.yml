@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     paths:
+      - docs/proofs/**
+      - tests/browser-evidence.py
       - packages/verifier-core/**
       - packages/verifier-web/**
       - src/**
@@ -36,6 +38,13 @@ jobs:
       - run: npm test
       - run: npx tsc --project packages --noEmit
       - run: npm run build:web -- --pages
+      - name: Check proof imports and tamper warnings in Chromium and WebKit
+        run: |
+          python3 -m venv "$RUNNER_TEMP/reader-tests"
+          source "$RUNNER_TEMP/reader-tests/bin/activate"
+          python -m pip install playwright==1.58.0
+          python -m playwright install --with-deps chromium webkit
+          python tests/browser-evidence.py
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist/web

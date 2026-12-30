@@ -25,7 +25,14 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run test:packages
-      - run: npm run build:web
+      - run: npm run build:web -- --pages
+      - name: Check proof imports and tamper warnings in Chromium and WebKit
+        run: |
+          python3 -m venv "$RUNNER_TEMP/reader-tests"
+          source "$RUNNER_TEMP/reader-tests/bin/activate"
+          python -m pip install playwright==1.58.0
+          python -m playwright install --with-deps chromium webkit
+          python tests/browser-evidence.py
       - run: npm run issuer:setup
       - run: npm run issuer:test
       - run: npx expo export --platform android --output-dir dist/android
