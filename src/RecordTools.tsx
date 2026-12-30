@@ -36,9 +36,11 @@ export function TamperDemo() {
   const c = useColors()
   return (
     <Fold title="Try changing the evidence" icon={FlaskConical}>
-      <T kind="small" color={c.dim}>
-        Experiment on a local copy of the sample bicycle. The original stays untouched.
-      </T>
+      <View accessibilityLiveRegion="polite" style={{ padding: 12, borderRadius: 14, backgroundColor: c.ice }}>
+        <T kind={result ? 'label' : 'small'} color={result ? c.ink : c.dim}>
+          {result || 'Try editing a copy of the sample bicycle. The original stays untouched.'}
+        </T>
+      </View>
       {experiments.map((step, i) => (
         <Button
           secondary
@@ -54,11 +56,6 @@ export function TamperDemo() {
           }}
         />
       ))}
-      {!!result && (
-        <View accessibilityLiveRegion="polite" style={{ padding: 14, backgroundColor: c.ice, borderRadius: 14 }}>
-          <T kind="label">{result}</T>
-        </View>
-      )}
     </Fold>
   )
 }
