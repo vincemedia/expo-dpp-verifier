@@ -24,7 +24,8 @@ jobs:
   build:
     # Forks must choose their own deployment and public trust configuration.
     if: github.repository == 'vincemedia/expo-dpp-verifier' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    # Playwright 1.58 provides Chromium and WebKit dependencies for this image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
