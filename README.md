@@ -64,6 +64,14 @@ A passing history cannot certify authenticity, ownership, safety or regulatory c
 
 Start with one label and one decision. Keep your existing catalogue, ERP, checkout and stock systems.
 
+**Create a branded app** from a local checkout after `npm ci`.
+
+```sh
+npm run create -- ../my-reader --id org.example.reader --name "My Reader"
+```
+
+[Choose product rules, connect a credential service or embed the web widget](docs/organisation.md). Use **Product journey** to move between versions and **Product claims** to see where a value came from. Additional GS1 and credential status checks require an explicitly configured service.
+
 | Your starting point | First step |
 | --- | --- |
 | We are testing 1Color passports | [Issue a practice item and replay its proof in a fork](docs/brc-280.md#create-a-working-example-for-your-fork) |

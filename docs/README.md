@@ -4,6 +4,8 @@
 
 Start with one question your team needs to answer. For example, would you accept a delivery if the signed history passed every check but the printed serial differed by one digit?
 
+[Generate a branded reader, embed the widget or configure organisation checks](organisation.md)
+
 ## Understand
 
 For a product owner or engineer deciding whether independent verification adds value.

@@ -30,6 +30,12 @@ The browser reader keeps the current check in memory. An HTTPS label host can se
 
 If configured, directory hosts receive a request for the signed public directory without a product identifier. The phone or browser stores the last signed snapshot separately from reports. Clearing browser site data or app data also removes the local directory version floor. A verifier may reuse previously matched historical transaction copies in memory for five minutes. The latest transaction and spend status require live checks.
 
+### Optional related evidence
+
+The starter has no external credential service enabled. On a configured live passport, choosing **Check related evidence** sends the public passport ID and network to the organisation’s resolver. The reader retrieves supported public credentials and sends them to the configured verification service. That service may contact issuer, licence and credential status services. These requests may reveal which product you are checking. Review both hosts before proceeding.
+
+The reader keeps these results in memory for up to five minutes of use. A shared JSON report can include credential IDs, issuers, domain names, field names and status results. The original proof file excludes these observations. An embedded widget runs in its host page. Only use a site you trust.
+
 ### Saved checks
 
 The phone app keeps up to 20 results on the device, including saved identifiers, times and, when space allows, public signed transaction data. Pins count towards that limit. The history is not a secure vault. Device backups may include app data depending on the platform and settings. Delete individual results or clear History. That cannot erase public records or copies already shared.
