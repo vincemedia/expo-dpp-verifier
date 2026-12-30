@@ -1,3 +1,4 @@
+import { ownerFileMatch } from '../../src/evidence.ts'
 import { draftReference, inspectDraft } from '../../src/draft.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -39,6 +40,11 @@ test('issue, duplicate protection, local verification, reopen, update, recheck, 
     const preview = await inspectDraft(result.code!, new AbortController().signal)
     assert.equal(draftReference(preview), first.tip.slice(0, 6).toUpperCase())
     assert.equal(draftReference({ ...preview, offline: false }), undefined)
+    const sealed = (await w.get(first.id)).states[0]!.ownerTier!
+    const ciphertext = Buffer.from(sealed.ciphertext, 'base64')
+    assert.ok(ownerFileMatch(preview, 0, ciphertext))
+    ciphertext[0] ^= 1
+    assert.equal(ownerFileMatch(preview, 0, ciphertext), false)
     assert.equal(preview.name, model.name)
     assert.equal(preview.subject, first.id)
     assert.equal(statusOf(preview, 'schema'), 'pass')

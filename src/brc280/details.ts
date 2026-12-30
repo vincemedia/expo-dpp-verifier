@@ -1,3 +1,4 @@
+import { fieldEvidence } from '../evidence'
 import type { BranchReport } from './passport'
 const reasons: Record<string, string> = {
   'private-receipt-missing': 'Recipient acceptance was not supplied',
@@ -55,6 +56,12 @@ export function sections(r: BranchReport) {
   for (const s of r.history) {
     journey(s.body.timestamp.slice(0, 10), eventName(s) + ' · ' + s.body.status)
     if (s.correction) journey('Care instructions', s.correction.before + ' → ' + s.correction.after)
+  }
+  const publicInfo = section('Public fields')
+  if (r.history.length) {
+    publicInfo('Scope', 'Values from the last accepted record. Signatures do not prove these statements are true.')
+    for (const f of fieldEvidence(r.history.map(s => ({ entry: s.recordId, fields: JSON.parse(s.body.publicJSON) }))))
+      publicInfo(f.label + ' · since v' + f.since, f.value)
   }
   const roles = section('Who’s involved')
   roles('Issuer', r.roles?.issuer)

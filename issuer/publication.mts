@@ -13,7 +13,7 @@ export function publicationView(record: PassportRecord, network: 'test' | 'main'
   if (!state) throw new Problem('Unknown passport version.', 404)
   const prefix = states.slice(0, version)
   if (states.some(s => s.network !== 'accepted')) throw new Problem('Awaiting publication.', 409)
-  const selected = { ...record, states: prefix, status: state.op === 'RETIRE' ? 'retired' : 'active' } as PassportRecord
+  const selected = { ...record, states: prefix }
   const product = JSON.parse(state.payloadPublic)
   const ready = prefix.every(s => s.proof != null && s.proofPushed === true)
   const page = passportId + '?version=' + version
@@ -23,6 +23,7 @@ export function publicationView(record: PassportRecord, network: 'test' | 'main'
     network,
     version,
     latestVersion: states.length,
+    latestStatus: record.status,
     entries: prefix.map((s, i) => ({
       version: i + 1,
       record: s.txid + ':' + s.outputIndex,

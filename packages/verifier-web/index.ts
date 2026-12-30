@@ -1,3 +1,4 @@
+import { evidencePanels, experimentPanel } from './evidence'
 import {
   createVerifier,
   configuredDirectories,
@@ -73,7 +74,7 @@ function reset() {
     handoff.hidden = test.checked
   } catch {}
 }
-function show(r: Result, offline = false) {
+function show(r: Result, offline = false, pin?: string) {
   const id = identify(r.subject)
   let comparison: Comparison = 'unchecked',
     purpose = defaultPurpose()
@@ -185,9 +186,7 @@ function show(r: Result, offline = false) {
   if (r.issuer && statusOf(r, 'issuerAuthority') === 'pass') add(summary, 'p', 'Issuer · ' + r.issuer)
   for (const s of r.trustSources ?? []) add(summary, 'small', s.id + ' · ' + s.status)
   add(summary, 'small', recency(r) + ' · ' + r.report.checkedAt)
-  const history = details('Product journey')
-  for (const entry of r.entries)
-    add(history, 'p', [entry.time.slice(0, 10), entry.op, entry.note].filter(Boolean).join(' · '))
+  evidencePanels(findings, r, saveFile, pin)
   const evidence = details('Full evidence report')
   for (const check of r.report.checks) {
     const item = add(evidence, 'details')
@@ -202,7 +201,7 @@ function show(r: Result, offline = false) {
     )
     add(evidence, 'button', 'Download evidence file').onclick = () => saveFile(r.bundle, 'passcheck-evidence.json')
   }
-  if (outcome(r) === 'partial') {
+  if (!offline && outcome(r) === 'partial') {
     add(decisionBox, 'button', 'Retry live check').onclick = () => void run()
   }
   const exportButton = add(findings, 'button', 'Download report')
@@ -215,6 +214,8 @@ function show(r: Result, offline = false) {
   // The illustration shows a simulated label ending in 9. Only offer this
   // exercise on the live, active sample with the expected starting digit.
   if (
+    !pin &&
+    !offline &&
     r.sample &&
     id.serial?.endsWith('8') &&
     purpose === 'purchase' &&
@@ -256,6 +257,7 @@ function showBranch(r: BranchReport) {
   const serial = r.product?.serialNumber
   if (typeof serial === 'string') add(card, 'strong', 'Serial · ' + serial)
   add(box, 'p', historySummary(r))
+  if (r.passportId === trial.enrollment.trust.passportId) experimentPanel(box)
   for (const group of sections(r)) {
     const panel = add(box, 'details')
     add(panel, 'summary', group.title)
@@ -289,8 +291,12 @@ async function run(file?: File) {
           }
         })
     if (controller === active) {
+      const pin =
+        !file && linked && linked.input === link.value && linked.test === test.checked ? linked.record : undefined
+      if (pin && (result.kind !== 'legacy' || !result.report.entries.some(e => e.id + ':' + e.out === pin)))
+        throw new EvidenceError('The requested version is missing. Confirm the original link with the issuer.')
       if (result.kind === 'brc280') showBranch(result.report)
-      else show(result.report, !!file)
+      else show(result.report, !!file, pin)
     }
   } catch (error) {
     if (controller === active) {
@@ -338,6 +344,7 @@ byId('cancel').onclick = () => {
 again.onclick = () => {
   link.value = ''
   test.checked = false
+  linked = undefined
   history.replaceState(null, '', location.pathname)
   reset()
   manual.open = true
@@ -345,11 +352,14 @@ again.onclick = () => {
 }
 link.oninput = test.onchange = reset
 const manual = byId<HTMLDetailsElement>('manual')
+let linked: { input: string; test: boolean; record: string } | undefined
 const fragment = new URLSearchParams(location.hash.slice(1))
 try {
   const input = fragment.get('link') ?? location.origin + location.pathname
   link.value = parseInput(input).requested
   test.checked = fragment.get('network') === 'test'
+  const record = fragment.get('record')
+  if (record) linked = { input: link.value, test: test.checked, record }
   manual.open = true
 } catch {}
 reset()

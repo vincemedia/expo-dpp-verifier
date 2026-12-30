@@ -1,3 +1,5 @@
+import { ProductScope, RecordTools, Scope, TamperDemo } from './RecordTools'
+import { versions } from './evidence'
 import { shareJson } from './shareJson'
 import React, { useState } from 'react'
 import { AccessibilityInfo, Animated, View, Alert, Share, Modal, TextInput, Keyboard, Linking } from 'react-native'
@@ -160,6 +162,7 @@ function CheckOverview({ r }: { r: Result }) {
   const issues = extraIssues(r)
   return (
     <View>
+      <Scope r={r} />
       {issues.map(check => (
         <CheckRow key={check.name} id={check.name} r={r} />
       ))}
@@ -797,7 +800,7 @@ function PassportActions({
           <T kind="small" color={c.dim}>
             {r.sample
               ? 'Hearth 10 is a made-up battery with a real public record. The example uses an older product format.'
-              : 'These details come from the passport. Passcheck can’t confirm they are true.'}
+              : 'Compare these recorded details with the product and its label.'}
           </T>
           {id.gtin && <Value label="Product code (GTIN)" value={id.gtin} copy />}
           {id.gtin && (
@@ -809,6 +812,7 @@ function PassportActions({
           )}
           {id.lot && <Value label="Batch" value={id.lot} copy />}
           {id.serial && <Value label="Serial number" value={id.serial} copy />}
+          <ProductScope r={r} />
           {r.facts.map(([key, v]) => (
             <Value label={key} value={v} key={key} />
           ))}
@@ -887,6 +891,7 @@ function ResultMark({ active, children }: { active: boolean; children: React.Rea
   return <Animated.View style={{ transform: [{ scale }] }}>{children}</Animated.View>
 }
 function Journey({ r, previous }: { r: Result; previous?: Result }) {
+  const rows = React.useMemo(() => versions(r), [r])
   const [shown, show] = useState(5)
   const c = useColors()
   return (
@@ -909,7 +914,7 @@ function Journey({ r, previous }: { r: Result; previous?: Result }) {
             <View style={{ position: 'absolute', left: 15, top: 0, height: 35, width: 2, backgroundColor: c.ice }} />
           )}
           {i < r.entries.length - 1 && (
-            <View style={{ position: 'absolute', left: 15, top: 35, bottom: 0, width: 2, backgroundColor: c.ice }} />
+            <View style={{ position: 'absolute', left: 15, top: 35, height: 24, width: 2, backgroundColor: c.ice }} />
           )}
           <Fold
             icon={Box}
@@ -958,16 +963,19 @@ function Journey({ r, previous }: { r: Result; previous?: Result }) {
                     ? 'The passport was taken out of use.'
                     : 'The publisher added information to the passport.'}
             </T>
-            <Value label="Operation" value={e.op} />
-            {e.note && e.op !== 'UPDATE' && <Value label="Recorded note" value={e.note} />}
-            {e.block != null && <Value label="Block height" value={String(e.block)} />}
-            <Value label="Transaction ID" value={e.id} copy />
-            <Value label="Passport output" value={String(e.out)} />
-            <Value label="Author key" value={e.actor} copy />
-            <T kind="small" color={c.dim}>
-              Transaction copy · {labels[e.copy]}
-            </T>
-            <TransactionLink network={r.network} id={e.id} />
+            <RecordTools r={r} rows={rows} index={i} />
+            <Fold icon={Database} title="Record and author">
+              <Value label="Operation" value={e.op} />
+              {e.note && e.op !== 'UPDATE' && <Value label="Recorded note" value={e.note} />}
+              {e.block != null && <Value label="Block height" value={String(e.block)} />}
+              <Value label="Transaction ID" value={e.id} copy />
+              <Value label="Passport output" value={String(e.out)} />
+              <Value label="Author key" value={e.actor} copy />
+              <T kind="small" color={c.dim}>
+                Transaction copy · {labels[e.copy]}
+              </T>
+              <TransactionLink network={r.network} id={e.id} />
+            </Fold>
           </Fold>
         </View>
       ))}
@@ -1259,6 +1267,7 @@ export function Report({
       {detail === 'checks' && (
         <Sheet title="What did we check?" close={close}>
           <CheckOverview r={r} />
+          {r.sample && <TamperDemo />}
         </Sheet>
       )}
       {detail === 'sharing' && (

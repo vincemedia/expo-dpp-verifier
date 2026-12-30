@@ -1,3 +1,4 @@
+import { ProductScope } from './RecordTools'
 import { BranchView } from './BranchView'
 import { snapshots } from './brc280/catalogue'
 import { openProof, type BranchReport } from './brc280/passport'
@@ -97,6 +98,7 @@ export function Offline({ bundle }: { bundle?: EvidenceBundle }) {
           <T kind="small">The file supplied this ID. Compare it with the original label.</T>
           <T kind="label">Product journey</T>
           <LocalJourney result={result} />
+          <ProductScope r={result} />
           <LocalChecks result={result} />
         </>
       )}

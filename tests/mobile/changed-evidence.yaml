@@ -1,0 +1,13 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- tapOn: "Paste or type a link"
+- scrollUntilVisible:
+    element: "Try a BRC-280 transfer hold"
+    direction: DOWN
+- tapOn: "Try a BRC-280 transfer hold"
+- tapOn: "Try changing the evidence"
+- tapOn: "Change the frame material"
+- assertVisible: "Change detected.*"
+- tapOn: "Hide the transfer hold"
+- assertVisible: "Missing record detected.*"

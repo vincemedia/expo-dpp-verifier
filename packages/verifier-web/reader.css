@@ -602,3 +602,46 @@ mark {
     transform: translateY(8px) scale(0.96);
   }
 }
+
+.findings details {
+  overflow-wrap: anywhere;
+}
+.findings dl {
+  margin: 0;
+}
+.findings dt {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.findings dd {
+  margin: 0.2rem 0 1rem;
+  white-space: pre-wrap;
+}
+.findings .response:empty {
+  display: none;
+}
+.findings .response {
+  background: var(--bg);
+  padding: 14px;
+  border-radius: 14px;
+  color: var(--ink);
+}
+.findings .compare-versions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.findings .compare-versions button {
+  width: 46px;
+  font-size: 1.35rem;
+  padding: 6px;
+  margin: 0;
+}
+.findings .compare-versions button:disabled {
+  opacity: 0.4;
+}
+.findings .secondary {
+  margin-block: 6px;
+}

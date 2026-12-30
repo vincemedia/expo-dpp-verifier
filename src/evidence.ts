@@ -79,7 +79,22 @@ export function versions(r: Result): Version[] {
     return []
   }
 }
-function display(value: unknown) {
+function display(value: unknown, depth = 0): string {
+  if (depth < 2 && Array.isArray(value) && value.length) {
+    const text = value
+      .slice(0, 12)
+      .map(v => display(v, depth + 1))
+      .join(' · ')
+    return text.slice(0, 500) + (text.length > 500 || value.length > 12 ? '…' : '')
+  }
+  if (depth < 2 && value && typeof value === 'object' && Object.keys(value).length) {
+    const pairs = Object.entries(value)
+    const text = pairs
+      .slice(0, 12)
+      .map(([k, v]) => fieldTitle(k) + ' · ' + display(v, depth + 1))
+      .join('  /  ')
+    return text.slice(0, 500) + (text.length > 500 || pairs.length > 12 ? '…' : '')
+  }
   const text = typeof value === 'string' ? value : JSON.stringify(value)
   if (text === undefined) return 'Not recorded'
   const safe = text.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim()
@@ -91,7 +106,7 @@ function fieldTitle(key: string) {
     .replace(/_/g, ' ')
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
-export function fieldEvidence(rows: Version[], index = rows.length - 1) {
+export function fieldEvidence(rows: Pick<Version, 'entry' | 'fields'>[], index = rows.length - 1) {
   const current = rows[index]
   if (!current) return []
   return Object.entries(current.fields).map(([field, value]) => {
@@ -114,7 +129,14 @@ export function versionChanges(before: Version, after: Version) {
     const old = Object.hasOwn(a, key) ? a[key] : undefined
     const next = Object.hasOwn(b, key) ? b[key] : undefined
     if (JSON.stringify(old) === JSON.stringify(next)) continue
-    changes.push({ field: key, label: fieldTitle(key), from: display(old), to: display(next) })
+    const from = display(old),
+      to = display(next)
+    changes.push({
+      field: key,
+      label: fieldTitle(key),
+      from,
+      to: from === to ? 'Value changed · see the full proof' : to
+    })
   }
   if (before.ownerHash !== after.ownerHash)
     changes.push({

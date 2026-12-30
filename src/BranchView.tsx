@@ -1,3 +1,5 @@
+import { TamperDemo } from './RecordTools'
+import { trialId } from './brc280/ids'
 import React from 'react'
 import { Shield, Clock3, Users, FileCheck2, Hand, ClipboardCheck } from 'lucide-react-native'
 import { T, Button, Panel, Value, Fold, Divider, useColors } from './ui'
@@ -33,6 +35,7 @@ export function BranchView({ report: r }: { report: BranchReport }) {
         </T>
       </Panel>
       <Panel>
+        {r.passportId === trialId && <TamperDemo />}
         {sections(r).map(group => (
           <Fold key={group.title} icon={icons[group.title] ?? Shield} title={group.title}>
             {group.rows.map(([key, value], i) => (

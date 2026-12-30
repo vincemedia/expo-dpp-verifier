@@ -1,0 +1,16 @@
+appId: com.vincemedia.dppverifier
+---
+- launchApp
+- tapOn: "Check Hearth 10 sample.*"
+- extendedWaitUntil:
+    visible: "History checks passed.*"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Product journey.*"
+    direction: DOWN
+- tapOn: "Product journey.*"
+- tapOn: "Passport issued.*"
+- scrollUntilVisible:
+    element: "Verify version 1"
+- tapOn: "Verify version 1"
+- assertVisible: "Author signatures and links match.*"

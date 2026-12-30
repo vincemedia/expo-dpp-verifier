@@ -2,10 +2,7 @@ import { Utils } from '@bsv/sdk'
 import { trial } from './catalogue'
 import { checkBranch, openProof, publicProof } from './passport'
 
-export const experiments = [
-  { label: 'Change the frame material', detail: 'Aluminium → Stainless' },
-  { label: 'Hide the transfer hold', detail: 'Remove the last record' }
-] as const
+export const experiments = [{ label: 'Change the frame material' }, { label: 'Hide the transfer hold' }] as const
 // Only operate on the bundled fictional bicycle. No issuer, wallet or network call.
 export function runExperiment(index: number) {
   const { enrollment, proof } = trial
@@ -15,7 +12,7 @@ export function runExperiment(index: number) {
   if (index === 0) {
     const hex = (s: string) => Utils.toHex(Utils.toArray(s, 'utf8'))
     const original = txs[1]!
-    const changed = original.replace(hex('Aluminium'), hex('Stainless'))
+    const changed = original.replace(hex('Aluminium'), hex('Magnesium'))
     if (original === changed) throw Error('Sample field unavailable')
     txs[1] = changed
   } else if (index === 1) txs.pop()
@@ -31,6 +28,6 @@ export function runExperiment(index: number) {
   }
   if (!rejected || (!index && result.continuity !== 'broken')) throw Error('Unexpected verification result')
   return index === 0
-    ? 'Change detected. The edited record failed verification. The original says Aluminium.'
+    ? 'Change detected. Changing Aluminium to Magnesium broke the signed record.'
     : 'Missing record detected. The shorter history differs from the approved copy. The transfer hold still applies.'
 }
