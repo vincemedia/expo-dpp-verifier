@@ -16,6 +16,8 @@ export function publicationView(record: PassportRecord, network: 'test' | 'main'
   const selected = { ...record, states: prefix }
   const product = JSON.parse(state.payloadPublic)
   const ready = prefix.every(s => s.proof != null && s.proofPushed === true)
+  const gap = states.findIndex(s => !s.proof || !s.proofPushed)
+  const lastPublishedVersion = gap === -1 ? states.length : gap
   const page = passportId + '?version=' + version
   const proof = passportId + '/proof?version=' + version
   const history = {
@@ -24,6 +26,8 @@ export function publicationView(record: PassportRecord, network: 'test' | 'main'
     version,
     latestVersion: states.length,
     latestStatus: record.status,
+    code: ready ? 'PROOF_AVAILABLE' : 'BLOCK_PROOF_PENDING',
+    lastPublishedVersion,
     entries: prefix.map((s, i) => ({
       version: i + 1,
       record: s.txid + ':' + s.outputIndex,

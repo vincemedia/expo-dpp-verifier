@@ -52,6 +52,18 @@ const publicPage = (view: ReturnType<typeof publicationView>, network: string, r
     ' · ' +
     (view.ready ? 'Block proof available' : 'Block proof pending') +
     '</p>' +
+    (!view.ready
+      ? '<p>The issuer has not published the full block proof yet. Check again before relying on this version.</p><a href="?version=' +
+        view.version +
+        '">Check again</a>' +
+        (view.history.lastPublishedVersion
+          ? '<p><a href="?version=' +
+            view.history.lastPublishedVersion +
+            '">View last published proof · v' +
+            view.history.lastPublishedVersion +
+            '</a></p>'
+          : '')
+      : '') +
     (view.version < view.latest ? '<a href="' + esc(item.passportId) + '">View the latest version</a>' : '') +
     '<dl>' +
     rows
@@ -143,9 +155,31 @@ export function application(
     const id = 'https://' + w.host + match[1]
     const item = await w.get(id)
     if (item.passportId !== id) throw new Problem('Unknown label.', 404)
+    if (reader) res.set('Access-Control-Allow-Origin', reader)
+    if (item.states.some(s => s.network !== 'accepted')) {
+      res.set('Retry-After', '60').status(409)
+      if (!match[2] && req.accepts(['html', 'application/ld+json']) === 'html')
+        return res
+          .type('html')
+          .send(
+            '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Publication pending</title><link rel="stylesheet" href="/studio.css"><main class="landing card"><h1>Publication pending</h1><p>The issuer has not published the complete record yet.</p><a class="button" href="' +
+              esc(id) +
+              '">Check again</a></main>'
+          )
+      return res.json({ code: 'PUBLICATION_PENDING', subject: id, network: w.network, error: 'Awaiting publication.' })
+    }
     const view = publicationView(item, w.network, req.query.version)
     if (match[2] === 'history') return res.json(view.history)
     if (match[2] === 'proof') {
+      if (!view.ready)
+        return res.set('Retry-After', '60').status(409).json({
+          code: view.history.code,
+          subject: id,
+          network: w.network,
+          version: view.version,
+          lastPublishedVersion: view.history.lastPublishedVersion,
+          error: 'Block proof pending. Check again later.'
+        })
       const data = view.download()
       return res.attachment('passport-v' + view.version + '.json').json(data)
     }
